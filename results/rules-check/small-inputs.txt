@@ -1,0 +1,45 @@
+      511454  inputs with a loan error
+      488936  inputs with a move error
+      883465  inputs with a reflexive Subset tuple
+      193675  inputs with a subset error
+       29547  inputs with all three kinds
+      609033  inputs with no error
+      717079  loan errors in total
+      772138  move errors in total
+     1260918  rule fired: AncestorPath.base
+      883505  rule fired: AncestorPath.step
+     1366079  rule fired: CfgNode
+     1244390  rule fired: KnownPlaceholderSubset.base
+      669055  rule fired: KnownPlaceholderSubset.step
+      511454  rule fired: LoanError
+      892672  rule fired: LoanLiveAt
+      488936  rule fired: MoveError
+     1260558  rule fired: OriginContainsLoanOnEntry.base
+      591568  rule fired: OriginContainsLoanOnEntry.step
+      649580  rule fired: OriginContainsLoanOnEntry.subset
+     1366169  rule fired: OriginLiveOnEntry
+     1259634  rule fired: PathAccessedAt.base
+      765948  rule fired: PathAccessedAt.child
+     1260098  rule fired: PathAssignedAt.base
+      767620  rule fired: PathAssignedAt.child
+     1264801  rule fired: PathBeginsWithVar.base
+      827146  rule fired: PathBeginsWithVar.child
+     1260098  rule fired: PathMaybeInitializedOnExit.base
+      787909  rule fired: PathMaybeInitializedOnExit.step
+     1260283  rule fired: PathMaybeUninitializedOnExit.base
+      788662  rule fired: PathMaybeUninitializedOnExit.step
+     1260283  rule fired: PathMovedAt.base
+      766330  rule fired: PathMovedAt.child
+     1265089  rule fired: Subset.base
+      652554  rule fired: Subset.step
+      940275  rule fired: Subset.trans
+      193675  rule fired: SubsetError
+      341853  rule fired: VarDropLiveOnEntry.base
+      250455  rule fired: VarDropLiveOnEntry.step
+     1259881  rule fired: VarLiveOnEntry.base
+      798679  rule fired: VarLiveOnEntry.step
+      703659  rule fired: VarMaybePartlyInitializedOnEntry
+      916773  rule fired: VarMaybePartlyInitializedOnExit
+      601487  subset errors in total
+     1500000  ~ inputs
+mismatches: 0   (39.9s)

@@ -1,0 +1,92 @@
+The 20,000 most used packages of crates.io, 2026-12-26 and 27. See "The most used packages" in rustc/README.md.
+
+== sum.py
+{'crates': 146762, 'with warnings': 27053, 'warnings': 719741, 'rustc fails': 448, 'same': 146730, 'functions': 89694099, 'described': 89694099, 'accepted': 89676528, 'errors': 0, 'others': 1476992, 'quick': 82961513, 'exact': 2497195306, 'compared both ways': 146313}
+packages: 29405 names: 19879
+processor time of 122630 crates that both compile: rustc 95025 s, vp-rustc 90030 s; memory, largest: 10.25 and 9.77 GB; both ways: 114637 s, largest 9.82 GB
+39 findings [(('rustc', 'vp-rustc'), 32), (('compare',), 7)]
+   c02-g18 uniffi_bindgen 0.33.0 uniffi_bindgen rustc 0 vp 0 both ways 1 ['compare']
+   c03-g18 uniffi_bindgen 0.33.0 uniffi_bindgen rustc 0 vp 0 both ways 1 ['compare']
+   c04-g04 docify_macros 0.4.1 docify_macros rustc 1 vp 1 both ways None ['rustc', 'vp-rustc']
+   c08-g09 libvips 2.3.0 libvips rustc 0 vp 0 both ways 0 ['rustc', 'vp-rustc']
+   c08-g10 libc 0.1.12 libc rustc 0 vp 0 both ways 0 ['rustc', 'vp-rustc']
+   c09-g02 zksync_bellman 0.32.10 zksync_bellman rustc 0 vp 0 both ways 0 ['rustc', 'vp-rustc']
+   c10-g06 bellperson 0.27.0 build_script_build rustc 1 vp 0 both ways 0 ['rustc', 'vp-rustc']
+   c10-g06 neptune 11.0.0 build_script_build rustc 1 vp 0 both ways 0 ['rustc', 'vp-rustc']
+   c10-g06 uniffi_bindgen 0.32.2 uniffi_bindgen rustc 0 vp 0 both ways 1 ['compare']
+   c11-g16 sqlx-conditional-queries-macros 0.4.0 sqlx_conditional_queries_macros rustc 1 vp 1 both ways None ['rustc', 'vp-rustc']
+   c11-g17 sqlx-conditional-queries-macros 0.4.0 sqlx_conditional_queries_macros rustc 1 vp 1 both ways None ['rustc', 'vp-rustc']
+   c12-g05 bellperson 0.27.0 build_script_build rustc 1 vp 0 both ways 0 ['rustc', 'vp-rustc']
+   c12-g05 neptune 11.0.0 build_script_build rustc 1 vp 0 both ways 0 ['rustc', 'vp-rustc']
+   c12-g06 uniffi_bindgen 0.32.2 uniffi_bindgen rustc 0 vp 0 both ways 1 ['compare']
+   c12-g12 halo2curves 0.8.0 halo2curves rustc 0 vp 0 both ways 0 ['rustc', 'vp-rustc']
+   c12-g16 bellperson 0.27.0 build_script_build rustc 1 vp 0 both ways 0 ['rustc', 'vp-rustc']
+   c12-g16 neptune 11.0.0 build_script_build rustc 1 vp 0 both ways 0 ['rustc', 'vp-rustc']
+   c13-g05 zksync_bellman 0.32.11 zksync_bellman rustc 0 vp 0 both ways 0 ['rustc', 'vp-rustc']
+   c13-g11 trie-db 0.24.0 trie_db rustc 1 vp 1 both ways None ['rustc', 'vp-rustc']
+   c13-g13 zksync_bellman 0.32.11 zksync_bellman rustc 0 vp 0 both ways 0 ['rustc', 'vp-rustc']
+   c13-g15 trie-db 0.25.1 trie_db rustc 1 vp 1 both ways None ['rustc', 'vp-rustc']
+   c14-g03 string_enum 0.3.4 string_enum rustc 1 vp 1 both ways None ['rustc', 'vp-rustc']
+   c14-g04 fastly-sys 0.12.1 fastly_sys rustc 0 vp 0 both ways 0 ['rustc', 'vp-rustc']
+   c14-g19 zksync_bellman 0.32.11 zksync_bellman rustc 0 vp 0 both ways 0 ['rustc', 'vp-rustc']
+   c14-x trie-db 0.24.0 trie_db rustc 1 vp 1 both ways None ['rustc', 'vp-rustc']
+   c15-g15 zksync_bellman 0.32.11 zksync_bellman rustc 0 vp 0 both ways 0 ['rustc', 'vp-rustc']
+   c15-x zksync_bellman 0.32.10 zksync_bellman rustc 0 vp 0 both ways 0 ['rustc', 'vp-rustc']
+   c16-g04 diplomat-tool 0.18.0 diplomat_tool rustc 0 vp 0 both ways 1 ['compare']
+   c16-y spl-token-client 0.22.0 spl_token_client rustc 1 vp 1 both ways None ['rustc', 'vp-rustc']
+   c17-g01 bellman_ce 0.8.0 bellman_ce rustc 0 vp 0 both ways 0 ['rustc', 'vp-rustc']
+   c17-g05 zksync_bellman 0.32.11 zksync_bellman rustc 0 vp 0 both ways 0 ['rustc', 'vp-rustc']
+   c17-g15 spl-token-client 0.22.0 spl_token_client rustc 1 vp 1 both ways None ['rustc', 'vp-rustc']
+   c17-g18 uniffi_bindgen 0.33.0 uniffi_bindgen rustc 0 vp 0 both ways 1 ['compare']
+   c17-g18 uniffi-bindgen-java 0.6.1 uniffi_bindgen_java rustc 0 vp 0 both ways 1 ['compare']
+   c18-g04 stylo 0.8.0 style rustc 1 vp 1 both ways None ['rustc', 'vp-rustc']
+   c18-g14 trie-db 0.24.0 trie_db rustc 1 vp 1 both ways None ['rustc', 'vp-rustc']
+   c18-g16 swc_ecma_parser_macros 0.4.1 swc_ecma_parser_macros rustc 1 vp 1 both ways None ['rustc', 'vp-rustc']
+   c19-g03 clippy_utils 0.1.103 clippy_utils rustc 1 vp 1 both ways None ['rustc', 'vp-rustc']
+   c19-g19 zksync_bellman 0.32.10 zksync_bellman rustc 0 vp 0 both ways 0 ['rustc', 'vp-rustc']
+172 crates much slower: [('wesl', '0.6.0', 9.7, 78.21), ('wesl', '0.6.0', 6.296, 73.732), ('wesl', '0.6.0', 7.679, 55.202), ('wesl', '0.6.0', 9.141, 37.691), ('wesl', '0.6.0', 9.456, 36.91), ('wesl', '0.6.0', 11.034, 37.188), ('uniffi_bindgen', '0.33.0', 18.706, 44.316), ('wesl', '0.6.0', 5.062, 30.517), ('wesl', '0.6.0', 4.77, 29.804), ('zngur-parser', '0.11.0', 9.698, 34.41), ('wesl', '0.6.0', 10.285, 31.735), ('magnetar-proto', '2.4.1', 4.902, 23.452)]
+
+== check.py: the findings by cause
+7 the comparison of both ways fails
+      3 uniffi_bindgen 0.33.0 checked 0/0/1
+      2 uniffi_bindgen 0.32.2 linked 0/0/1
+      1 diplomat-tool 0.18.0 checked 0/0/1
+      1 uniffi-bindgen-java 0.6.1 checked 0/0/1
+23 only folders differ
+      5 zksync_bellman 0.32.11 checked 0/0/0
+      3 zksync_bellman 0.32.10 checked 0/0/0
+      3 trie-db 0.24.0 checked 1/1/None
+      2 spl-token-client 0.22.0 checked 1/1/None
+      1 docify_macros 0.4.1 linked 1/1/None
+      1 libvips 2.3.0 checked 0/0/0
+      1 libc 0.1.12 checked 0/0/0
+      1 trie-db 0.25.1 checked 1/1/None
+      1 string_enum 0.3.4 linked 1/1/None
+      1 fastly-sys 0.12.1 checked 0/0/0
+      1 bellman_ce 0.8.0 checked 0/0/0
+      1 stylo 0.8.0 checked 1/1/None
+      1 swc_ecma_parser_macros 0.4.1 linked 1/1/None
+      1 clippy_utils 0.1.103 checked 1/1/None
+6 linking fails
+      3 bellperson 0.27.0 linked 1/0/0
+      3 neptune 11.0.0 linked 1/0/0
+2 DIFFERENT ['note: erroneous constant encountered\n  --> /cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-conditional-queries-macros-0.4.0/src/lib.rs:37:9\n   |\n', '|']
+      2 sqlx-conditional-queries-macros 0.4.0 linked 1/1/None
+1 DIFFERENT ['|', 'text: implementing asm, bls12381_scalar', 'text: implementing asm, bn256_base']
+      1 halo2curves 0.8.0 checked 0/0/0
+19506 prepared, 18876 of these checked, 630 never reached, for example [('accessibility', '0.2.0'), ('accesskit_ios', '0.3.0'), ('accesskit_macos', '0.27.3'), ('accesskit_windows', '0.35.3'), ('alloy-rpc-types-anvil', '2.9.1'), ('alloy-transport-ws', '2.9.1'), ('alpm', '5.0.2'), ('alpm-utils', '5.0.0')]
+305 packages fail with rustc [('core-graphics-types', 11), ('boojum', 11), ('windows-future', 9), ('sp-core', 9), ('cairo-vm', 8), ('arrow-arith', 6), ('size-of', 6), ('gix-hash', 5)]
+
+== slow.py: slower crates, only those compiled after the repairs
+117370 crates after the repair; 2128 built at least three times and over 0.5 s; median of the medians 0.959
+slower than 1.25: 2  faster than 1/1.25: 29
+   wesl 0.6.0 14 builds, median 3.11 smallest 1.96 rustc 6.6 s
+   wast 264.0.0 13 builds, median 1.27 smallest 0.84 rustc 3.7 s
+   redis 1.8.5 6 builds, median 1.25 smallest 0.93 rustc 4.9 s
+   isolang 2.4.0 4 builds, median 1.23 smallest 0.96 rustc 2.7 s
+   nom 8.0.0 3 builds, median 1.23 smallest 0.94 rustc 3.2 s
+   wit-component 0.227.1 3 builds, median 1.22 smallest 1.05 rustc 1.4 s
+   bnum 0.12.1 3 builds, median 1.19 smallest 0.73 rustc 2.6 s
+   wayland-server 0.31.14 3 builds, median 1.19 smallest 0.92 rustc 1.3 s
+   jsonrpsee-core 0.24.11 3 builds, median 1.18 smallest 0.83 rustc 0.8 s
+14 built less often, over 1.8 every time: [('zngur-parser', '0.11.0', 3.55, 9.698), ('magnetar-proto', '2.4.1', 4.78, 4.902), ('pep-508', '0.5.1', 2.03, 15.937), ('socketioxide', '0.19.2', 3.33, 5.286), ('xee-xpath-ast', '0.1.4', 2.61, 5.02), ('netgauze-bgp-pkt', '0.14.0', 1.93, 7.5), ('nrf52811-pac', '0.12.2', 1.91, 7.042), ('rusoto_s3', '0.48.0', 1.9, 2.854), ('swc_ecma_ast', '25.0.0', 1.97, 2.599), ('languageserver-types', '0.54.0', 1.99, 2.16), ('jsonschema-macros-core', '0.67.0', 1.82, 2.521), ('noodles-cram', '0.105.0', 1.9, 1.753)]

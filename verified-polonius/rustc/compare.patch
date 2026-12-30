@@ -1,0 +1,87 @@
+--- a/src/diagnostics/mod.rs
++++ b/src/diagnostics/mod.rs
+@@ -97,6 +97,12 @@
+     /// Buffer of diagnostics to be reported. Each one is paired with a span for sorting purposes;
+     /// by default it's the primary span.
+     buffered_diags: Vec<(Span, Diag<'diag>)>,
++}
++
++impl BorrowckDiagnosticsBuffer<'_, '_> {
++    pub(crate) fn len(&self) -> usize {
++        self.buffered_move_errors.len() + self.buffered_mut_errors.len() + self.buffered_diags.len()
++    }
+ }
+ 
+ impl<'diag, 'tcx> BorrowckDiagnosticsBuffer<'diag, 'tcx> {
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -78,6 +78,7 @@
+ 
+ mod borrow_set;
+ mod borrowck_errors;
++mod compare;
+ mod constraints;
+ mod dataflow;
+ mod def_use;
+@@ -628,7 +629,9 @@
+         mbcx.report_region_errors(nll_errors);
+     }
+ 
+-    if !mbcx.visit_without_errors() {
++    let is_satisfied = mbcx.visit_without_errors();
++    let quick_visit = compare::QuickVisit::new(&mut mbcx, is_satisfied);
++    {
+         let flow_results = get_flow_results(tcx, body, &move_data, &borrow_set, &regioncx);
+         visit_results(
+             body,
+@@ -638,6 +641,7 @@
+         );
+     }
+ 
++    quick_visit.compare(&mbcx);
+     mbcx.report_move_errors();
+ 
+     // All of this is only about the variables that do not need their `mut`.
+--- a/src/nll.rs
++++ b/src/nll.rs
+@@ -186,6 +186,24 @@
+                 drops,
+                 may_have_conditions: is_nested && !root_cx.is_exact(),
+             };
++            {
++                let mut facts = PoloniusFacts::default();
++                facts.drop_of_var_derefs_origin = function.drops.to_vec();
++                let mut everywhere = Some(Vec::new());
++                polonius::legacy::emit_facts(
++                    &mut facts,
++                    &mut everywhere,
++                    infcx.tcx,
++                    location_table,
++                    body,
++                    borrow_set,
++                    move_data,
++                    regioncx,
++                    &subsets,
++                );
++                let everywhere = everywhere.unwrap();
++                crate::compare::quick_check(&function, facts, everywhere, location_table);
++            }
+             if let Some(conditions) = function.accept() {
+                 if !conditions.is_empty() {
+                     root_cx.set_estimated();
+--- a/src/region_infer/quick.rs
++++ b/src/region_infer/quick.rs
+@@ -65,6 +65,13 @@
+             OUTLINE.set(outline);
+         }
+         accepted.then_some(conditions)
++    }
++
++    /// The outline itself, unless it is clear already that the answer would be no.
++    pub(crate) fn outline(&self) -> Option<(Vec<u32>, Conditions)> {
++        let mut outline = Outline::default();
++        outline.describe(self)?;
++        Some((outline.words, outline.conditions))
+     }
+ }
+ 

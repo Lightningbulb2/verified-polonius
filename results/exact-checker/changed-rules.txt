@@ -1,0 +1,68 @@
+tiny: catches 54 of 55 mutants (1 s)
+raw: catches 54 of 55 mutants (7 s)
+mir: catches 44 of 55 mutants (178 s)
+exh1: catches 21 of 55 mutants (33 s)
+exh2: catches 23 of 55 mutants (48 s)
+exh3: catches 27 of 55 mutants (42 s)
+exh4: catches 19 of 55 mutants (41 s)
+exh5: catches 9 of 55 mutants (50 s)
+exh8: catches 35 of 55 mutants (26 s)
+| mutant | tiny | raw | mir | exh1 | exh2 | exh3 | exh4 | exh5 | exh8 |
+|---|---|---|---|---|---|---|---|---|---|
+| `NoKill`: loans are never killed | 17 (2.3%) | 4 (9.6%) | 6 (24.4%) | 5 (17.4%) | 6 (45.1%) | – | – | – | 2 (22.7%) |
+| `KillAtTarget`: a kill at the target of an edge stops the loan, not one at its source | 152 (3.1%) | 4 (8.9%) | 10 (5.7%) | 3 (18.4%) | 4 (41.0%) | – | – | – | 2 (22.7%) |
+| `LoansFlowBackward`: loans propagate against the cfg edges | 14 (15.5%) | 2 (26.4%) | 1 (44.9%) | 4 (20.2%) | 2 (39.8%) | 2 (45.0%) | – | – | 23 (22.5%) |
+| `LoanFlowIgnoresLiveness`: loans propagate into origins that are dead at the target | 428 (0.5%) | 193 (2.5%) | 4 (1.1%) | 50 (1.3%) | 2 (7.7%) | 50 (2.0%) | – | – | 149 (0.7%) |
+| `LoanLiveIgnoresLiveness`: a loan is live as soon as any origin holds it, dead or not | 2 (20.0%) | 12 (13.7%) | – | 3 (55.1%) | 1 (40.8%) | 1 (17.3%) | 1 (92.7%) | 1 (25.1%) | 1 (68.3%) |
+| `NoLoanThroughSubset`: loans do not flow along subsets | 24 (2.0%) | 11 (3.2%) | 1 (38.2%) | 7 (16.2%) | 12 (29.2%) | 2 (18.2%) | – | – | 2 (45.2%) |
+| `LoansNotAlongEdges`: loans never leave the point where they were issued | 5 (14.9%) | 2 (22.9%) | 1 (38.2%) | 3 (19.3%) | 4 (37.6%) | 2 (45.0%) | – | – | 18 (22.5%) |
+| `KillHidesError`: a loan is not reported at a point where it is killed | 17 (5.8%) | 3 (10.0%) | – | 3 (65.5%) | 3 (64.8%) | – | – | – | 4 (43.1%) |
+| `KillSparesFreshLoan`: a kill does not stop a loan issued at the same point | 17 (1.9%) | 6 (6.9%) | 10 (5.7%) | 5 (16.7%) | 6 (38.2%) | – | – | – | 2 (22.7%) |
+| `IssueNeedsLiveOrigin`: a loan issued into an origin that is dead there is lost | 24 (2.6%) | 11 (3.4%) | 1 (38.2%) | 7 (20.8%) | 8 (31.8%) | 12 (16.5%) | – | – | 2 (44.9%) |
+| `LoanFlowNeedsLiveTarget`: loans flow along subsets only into origins that are live there | 256 (0.1%) | 1334 (0.1%) | 4 (27.9%) | 64 (1.4%) | 20 (5.0%) | 636 (0.5%) | – | – | 60 (0.9%) |
+| `LocationInsensitive`: every subset_base tuple holds at every point | 18 (6.9%) | 4 (18.6%) | 4 (21.2%) | 12 (10.5%) | 12 (22.4%) | 3 (20.3%) | – | – | 3 (34.5%) |
+| `BackEdgesIgnored`: subsets and loans do not follow cfg edges to earlier points | 13 (5.5%) | 4 (7.6%) | 1 (22.4%) | 7 (2.9%) | 102 (1.6%) | 31 (8.7%) | – | – | 21 (1.7%) |
+| `NoSubsetTransitivity`: subsets are not closed transitively at a point | 36 (3.6%) | 4 (8.7%) | 12 (19.3%) | – | 2302 (0.1%) | 3 (16.9%) | – | – | 28 (9.8%) |
+| `TransitivityNeedsLiveMiddle`: no transitivity through an origin that is dead at the point | 248 (0.9%) | 32 (2.5%) | 12 (15.8%) | – | 5298 (rare) | 3 (7.4%) | – | – | 28 (5.7%) |
+| `SubsetsNotAlongEdges`: subsets never propagate along the cfg | 36 (6.2%) | 1 (13.1%) | 12 (14.8%) | 213 (0.1%) | 102 (1.0%) | 6 (14.6%) | – | – | 85 (2.5%) |
+| `SubsetsFlowBackward`: subsets propagate against the cfg edges | 36 (6.2%) | 1 (14.1%) | 12 (18.9%) | 1490 (0.2%) | 41 (1.4%) | 3 (13.5%) | – | – | 126 (2.5%) |
+| `SubsetIgnoresLiveness1`: a subset propagates even if origin1 is dead at the target | 64 (0.3%) | 67 (2.1%) | 130 (1.1%) | 12 (4.2%) | 22 (8.4%) | 58 (2.7%) | – | – | 3 (1.5%) |
+| `SubsetIgnoresLiveness2`: a subset propagates even if origin2 is dead at the target | 196 (0.1%) | 123 (1.2%) | 288 (0.3%) | 148 (0.2%) | 52 (1.8%) | 512 (0.9%) | – | – | 4177 (0.1%) |
+| `SubsetNeedsLiveAtSource`: a subset propagates only if both origins are live at the source too | 4535 (rare) | 858 (0.1%) | 20 (5.5%) | 213 (0.1%) | 102 (0.8%) | 72 (0.9%) | – | – | 118 (0.3%) |
+| `PairsIgnored`: pairs of `subset_everywhere` hold nowhere | 16 (7.1%) | 6 (7.8%) | 12 (17.1%) | – | – | – | – | – | 2 (39.5%) |
+| `PairsReversed`: pairs of `subset_everywhere` are read backwards | 16 (5.9%) | 6 (7.3%) | 12 (11.7%) | – | – | – | – | – | 4 (42.4%) |
+| `PairsNeedControlFlow`: pairs of `subset_everywhere` hold only at points with an edge | 16 (3.1%) | 32 (2.6%) | – | – | – | – | – | – | 2 (36.7%) |
+| `PairsAtFirstPoint`: pairs of `subset_everywhere` hold only at the first point | 16 (1.8%) | 32 (4.2%) | 12 (10.5%) | – | – | – | – | – | 2 (36.1%) |
+| `PairsReplaceRows`: a pair in `subset_everywhere` makes the table `subset_base` count as empty | 24 (2.7%) | 6 (5.3%) | 4 (24.0%) | – | – | – | – | – | 19 (16.2%) |
+| `KnownNotTransitive`: declared subsets are not closed transitively | 522 (0.5%) | 389 (0.4%) | 414 (0.1%) | – | – | 22 (7.8%) | – | – | – |
+| `KnownReversed`: a declared `a: b` allows b <= a instead of a <= b | 18 (3.5%) | 4 (5.8%) | 2 (28.3%) | – | – | 7 (25.9%) | – | – | 30 (9.7%) |
+| `KnownSymmetric`: a declared `a: b` allows both directions | 18 (2.7%) | 29 (4.2%) | 12 (13.4%) | – | – | 7 (18.7%) | – | – | – |
+| `ReflexiveSubsetError`: a universal region that is a subset of itself is an error | 5 (29.2%) | 1 (27.8%) | 1 (93.0%) | – | – | 2 (43.0%) | – | – | 26 (21.9%) |
+| `SubsetErrorNeedsPlaceholderFact`: universal regions without a `placeholder` fact are skipped | 69 (2.5%) | 1 (5.5%) | – | – | – | – | – | – | 28 (9.8%) |
+| `SubsetErrorOnlyFirstUniversal`: origin2 of a subset error need not be universal | 24 (7.6%) | 2 (22.6%) | 1 (97.1%) | – | – | 2 (38.3%) | – | – | 26 (43.7%) |
+| `UniversalNotLive`: universal regions are not kept live | 5 (16.6%) | 1 (22.1%) | 12 (21.1%) | – | – | 3 (33.7%) | – | – | 8 (13.4%) |
+| `UniversalLiveEverywhere`: universal regions are live at all points, not only cfg nodes | 19 (5.4%) | 12 (1.9%) | – | – | – | 9 (6.5%) | – | – | 8 (36.2%) |
+| `UniversalLiveAtSourcesOnly`: universal regions are live at sources of cfg edges only | 36 (8.1%) | 1 (12.9%) | 12 (14.4%) | – | – | 3 (12.9%) | – | – | 8 (5.6%) |
+| `DefinitionIgnored`: a definition does not end the liveness of a variable | 63 (2.1%) | 20 (3.3%) | 4 (4.8%) | 2 (41.3%) | 2 (40.2%) | 12 (3.5%) | 4 (32.7%) | – | 2 (3.6%) |
+| `DefinitionAtTarget`: a definition at the target of an edge ends liveness, not at its source | 590 (0.1%) | 5 (2.0%) | 55 (0.9%) | – | – | – | 3 (31.1%) | – | – |
+| `DefinitionBeatsUse`: a variable used and defined at one point is not live there | 25 (10.3%) | 5 (7.9%) | 55 (0.9%) | 2 (90.6%) | 2 (85.2%) | 5 (30.6%) | 3 (57.8%) | – | 2 (60.1%) |
+| `LivenessIgnoresBackEdges`: liveness does not follow cfg edges to earlier points | 329 (0.2%) | 162 (1.0%) | 110 (2.9%) | – | – | – | 3 (10.6%) | – | – |
+| `DropIgnoresInitialization`: a drop makes a variable live even if it is certainly moved | 127 (1.9%) | 141 (1.7%) | – | – | – | – | 4 (44.2%) | 1 (25.1%) | – |
+| `DropUsesInitOnExit`: a drop looks at initialization on exit of its own point, not on entry | 127 (0.2%) | 220 (0.2%) | – | – | – | – | 4 (39.5%) | 3 (55.7%) | – |
+| `DropFlowIgnoresInitialization`: drop-liveness flows back through points where the variable is uninitialized | 9151 (rare) | 1256 (0.1%) | 1790 (rare) | – | – | – | 3 (6.4%) | – | – |
+| `DropIgnoresDefinition`: drop-liveness flows back through definitions | 63 (rare) | 20 (0.4%) | 3702 (rare) | – | – | – | 4 (37.7%) | – | – |
+| `DropUsesUseOrigins`: a drop touches the origins of a use | 163 (0.3%) | 333 (0.6%) | 921 (0.1%) | – | – | – | 2 (67.7%) | 2 (74.9%) | – |
+| `UseUsesDropOrigins`: a use touches only the origins of a drop | 49 (8.2%) | 5 (10.9%) | 4 (30.8%) | 2 (90.6%) | 2 (85.2%) | 5 (30.6%) | 2 (87.4%) | – | 2 (60.1%) |
+| `MoveOnlyExactPath`: moving a path does not move its children | 30 (3.2%) | 7 (8.7%) | 1553 (rare) | – | – | – | 6 (33.3%) | 4 (56.2%) | – |
+| `AssignOnlyExactPath`: assigning a path does not initialize its children | 24 (0.3%) | 2 (1.8%) | 7 (2.1%) | – | – | – | 33 (5.6%) | 47 (4.1%) | – |
+| `AccessOnlyExactPath`: accessing a path does not access its children | 14 (3.6%) | 7 (8.9%) | 1553 (rare) | – | – | – | – | – | – |
+| `OnlyDirectChildren`: operations reach children but not grandchildren | 78 (0.6%) | 7 (4.4%) | – | – | – | – | – | 16 (10.1%) | – |
+| `VarOnlyRootPath`: a variable is initialized only through its root path | 3438 (rare) | 658 (0.1%) | – | – | – | – | 3 (19.5%) | 15 (4.1%) | – |
+| `MoveErrorUsesOwnExit`: a move error looks at the exit of the accessing point, not of its predecessors | 9 (23.0%) | 7 (16.1%) | 4 (60.5%) | – | – | – | 3 (89.0%) | 3 (27.3%) | – |
+| `AssignDoesNotReinitialize`: an assignment does not stop a path from being uninitialized | 24 (2.1%) | 2 (4.1%) | 2 (83.9%) | – | – | – | 7 (25.6%) | – | – |
+| `MoveDoesNotDeinitialize`: a move does not stop a path from being initialized | 9151 (rare) | 1422 (rare) | 1790 (rare) | – | – | – | 4 (6.4%) | – | – |
+| `InitIgnoresBackEdges`: initialization does not follow cfg edges to earlier points | 113 (1.6%) | 113 (2.0%) | 52 (3.3%) | – | – | – | 15 (3.7%) | – | – |
+| `MoveAtSource`: a move at the source of an edge stops initialization, not one at its target | 7604 (rare) | 1422 (rare) | – | – | – | – | 12 (5.3%) | – | – |
+| `AncestorsNotClosed`: `ancestor_path` holds only direct parents | – | – | – | – | – | – | – | – | – |
+
+survivors: [AncestorsNotClosed], of which equivalent: [AncestorsNotClosed]

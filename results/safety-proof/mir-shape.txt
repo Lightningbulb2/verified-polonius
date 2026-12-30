@@ -1,0 +1,12 @@
+$ scripts/mir-shape.sh $(scripts/crates.sh)      # the same 273 crates as in real-functions.txt
+
+All 11 unusual functions in Testing/unusual.rs were found.
+   892169 assignments
+   183380 borrows
+   195276 calls
+   101868 drops
+    85783 functions
+        0 not as expected
+  1507289 storage statements
+
+exit 0

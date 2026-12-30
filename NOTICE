@@ -1,0 +1,31 @@
+Verified Polonius
+Copyright 2026 Lightningbulb2
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+
+This repository contains code of others, all of it used under the Apache License, Version 2.0:
+
+1. The Rust compiler, version 1.101.0
+   Copyright (c) The Rust Project Contributors
+   https://github.com/rust-lang/rust, licensed under Apache-2.0 OR MIT
+
+   verified-polonius/rustc/1.101.0/borrowck.patch and verified-polonius/rustc/compare.patch change the crate
+   `rustc_borrowck` and contain parts of it. The files in verified-polonius/rustc/src are new, but they are made for that
+   crate and follow its code in places. verified-polonius/rustc/build.sh downloads the compiler itself from the Rust
+   project. It is not in this repository.
+
+2. Copies of four crates from crates.io, unchanged, in verified-polonius/vendor (made with `cargo vendor`)
+   polonius-engine 0.13.0   The Rust Project Developers, Polonius Developers                       Apache-2.0/MIT
+   datafrog 2.0.1           Frank McSherry, The Rust Project Developers, Datafrog Developers       Apache-2.0/MIT
+   log 0.4.35               The Rust Project Developers                                            MIT OR Apache-2.0
+   rustc-hash 1.1.0         The Rust Project Developers                                            Apache-2.0/MIT
+
+   Their folders have their license texts, except for polonius-engine, which is published without one.
+
+3. The rules in verified-polonius/lean/VP/Spec.lean and Alpha.lean were written in Lean after the source of
+   polonius-engine and of the Rust compiler, and the comments there name the source of each rule.
+
+
+The Rust project does not know this project, and has neither reviewed nor approved it. "Rust" and "Cargo" are trademarks of
+the Rust Foundation.

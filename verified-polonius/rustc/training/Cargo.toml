@@ -1,0 +1,27 @@
+# The programs that profile.sh watches vp-rustc compile. Many kinds of code, and none of the crates that
+# bench/in-rustc.sh measures, nor anything that needs them: otherwise the measurement would be too good.
+[package]
+name = "vp-training"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+clap_builder = "=4.6.10"
+gimli = "=0.33.0"
+http = "=1.6.0"
+indexmap = "=2.15.0"
+itertools = "=0.14.0"
+markdown = "=1.0.0"
+minijinja = "=3.1.0"
+ndarray = "=0.17.2"
+num-bigint = "=0.4.8"
+petgraph = "=0.8.3"
+rayon = "=1.12.0"
+regalloc2 = "=0.15.4"
+syn = { version = "=2.0.119", features = ["full", "visit", "visit-mut", "fold", "extra-traits"] }
+taffy = "=0.17.0"
+time = { version = "=0.3.55", features = ["formatting", "parsing", "macros"] }
+tokio = { version = "=1.55.0", features = ["full"] }
+
+[workspace]

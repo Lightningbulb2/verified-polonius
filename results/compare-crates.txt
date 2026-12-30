@@ -1,0 +1,28 @@
+rustc/compare.sh crates: every function of 1,289 packages, checked in the fast way and as before. In a fresh copy of the repository
+on Ubuntu 24.04, 2026-12-29.
+
+checks the packages in both ways
+1289 packages, failed: redb
+tests the outlines
+  968,497 functions have an outline
+  968,497 of these outlines describe the function
+  953,024 are accepted by the quick check, in 1.29 s
+   15,473 more are accepted under conditions, which the creators of these closures have to fulfil
+        0 have errors according to the exact checker, which takes 26.86 s for all
+      176 more functions have no outline, because rustc saw that the quick check would say no
+
+== the same with a build that also compares what the facts say about each end of a function, and about each yield, with what
+rustc's own code looks for there ("loans at ends"). That build was made for this test only. The times are smaller because
+12 checkers ran at the same time, and not 32.
+
+1289 packages, failed: redb
+loans at ends: return 909937, unwinding 909590, coroutine dropped 7611, tail call 0, yield 0
+4.7G
+  968,497 functions have an outline
+  968,497 of these outlines describe the function
+  953,024 are accepted by the quick check, in 0.69 s
+   15,473 more are accepted under conditions, which the creators of these closures have to fulfil
+        0 have errors according to the exact checker, which takes 13.38 s for all
+      176 more functions have no outline, because rustc saw that the quick check would say no
+all outlines are right
+

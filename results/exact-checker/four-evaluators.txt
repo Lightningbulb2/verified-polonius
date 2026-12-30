@@ -1,0 +1,213 @@
+tiny seed 21 size 4: 3000000 functions in 24.0 s, 26.8 tuples on average
+  with loan errors 32.3%, subset errors 16.5%, move errors 20.4%, no error 49.8%
+  390431 functions have subset errors and a separate placeholder loan for every universal region; Hybrid differs from Naive on 0 of these
+
+  Hybrid misses subset_errors: 15985 functions, first at index 35
+  reproduce: selfcheck run tiny --seed 21 --size 4 --start 35 --count 1
+  minimal instance:
+function minimal points=1 origins=2 loans=0 vars=0 paths=0
+  universal_region(0)
+  universal_region(1)
+  subset_everywhere(1, 0)
+end
+
+  Naive        S 0 1 0
+  oracle       S 0 1 0
+  DatafrogOpt  S 0 1 0
+  Hybrid       -
+
+tiny seed 22 size 4: 4000000 functions in 31.9 s, 26.8 tuples on average
+  with loan errors 32.2%, subset errors 16.6%, move errors 20.4%, no error 49.8%
+  521738 functions have subset errors and a separate placeholder loan for every universal region; Hybrid differs from Naive on 0 of these
+
+  Hybrid misses subset_errors: 21250 functions, first at index 159
+  reproduce: selfcheck run tiny --seed 22 --size 4 --start 159 --count 1
+  minimal instance:
+function minimal points=1 origins=2 loans=0 vars=0 paths=0
+  universal_region(0)
+  universal_region(1)
+  subset_base(0, 1, 0)
+end
+
+  Naive        S 0 0 1
+  oracle       S 0 0 1
+  DatafrogOpt  S 0 0 1
+  Hybrid       -
+
+raw seed 21 size 12: 400000 functions in 23.9 s, 54.5 tuples on average
+  with loan errors 38.5%, subset errors 21.3%, move errors 23.2%, no error 39.9%
+  61341 functions have subset errors and a separate placeholder loan for every universal region; Hybrid differs from Naive on 0 of these
+
+  Hybrid misses subset_errors: 1883 functions, first at index 82
+  reproduce: selfcheck run raw --seed 21 --size 12 --start 82 --count 1
+  minimal instance:
+function minimal points=1 origins=2 loans=0 vars=0 paths=0
+  universal_region(0)
+  universal_region(1)
+  subset_everywhere(0, 1)
+end
+
+  Naive        S 0 0 1
+  oracle       S 0 0 1
+  DatafrogOpt  S 0 0 1
+  Hybrid       -
+
+raw seed 22 size 12: 600000 functions in 31.4 s, 54.6 tuples on average
+  with loan errors 38.5%, subset errors 21.2%, move errors 23.2%, no error 39.9%
+  91674 functions have subset errors and a separate placeholder loan for every universal region; Hybrid differs from Naive on 0 of these
+
+  Hybrid misses subset_errors: 2948 functions, first at index 235
+  reproduce: selfcheck run raw --seed 22 --size 12 --start 235 --count 1
+  minimal instance:
+function minimal points=1 origins=2 loans=0 vars=0 paths=0
+  universal_region(0)
+  universal_region(1)
+  subset_base(1, 0, 0)
+end
+
+  Naive        S 0 1 0
+  oracle       S 0 1 0
+  DatafrogOpt  S 0 1 0
+  Hybrid       -
+
+mir seed 21 size 10: 24000 functions in 41.4 s, 332.4 tuples on average
+  with loan errors 53.2%, subset errors 21.3%, move errors 14.8%, no error 32.2%
+  5121 functions have subset errors and a separate placeholder loan for every universal region; Hybrid differs from Naive on 0 of these
+  Naive, DatafrogOpt, Hybrid and the oracle agree on all of them
+
+mir seed 22 size 10: 40000 functions in 53.7 s, 330.4 tuples on average
+  with loan errors 52.8%, subset errors 21.3%, move errors 14.6%, no error 32.9%
+  8529 functions have subset errors and a separate placeholder loan for every universal region; Hybrid differs from Naive on 0 of these
+  Naive, DatafrogOpt, Hybrid and the oracle agree on all of them
+
+fz-mix seed 22 size 0: 60000 functions in 122.7 s, 54.9 tuples on average
+  with loan errors 31.3%, subset errors 15.8%, move errors 19.0%, no error 50.5%
+  7524 functions have subset errors and a separate placeholder loan for every universal region; Hybrid differs from Naive on 0 of these
+
+  Hybrid misses subset_errors: 315 functions, first at index 536
+  reproduce: selfcheck run fz-mix --seed 22 --size 0 --start 536 --count 1
+  minimal instance:
+function minimal points=1 origins=2 loans=0 vars=0 paths=0
+  universal_region(0)
+  universal_region(1)
+  subset_base(1, 0, 0)
+end
+
+  Naive        S 0 1 0
+  oracle       S 0 1 0
+  DatafrogOpt  S 0 1 0
+  Hybrid       -
+
+fz-line seed 22 size 0: 8000 functions in 24.9 s, 34.9 tuples on average
+  with loan errors 16.9%, subset errors 0.0%, move errors 81.9%, no error 15.7%
+  0 functions have subset errors and a separate placeholder loan for every universal region; Hybrid differs from Naive on 0 of these
+  Naive, DatafrogOpt, Hybrid and the oracle agree on all of them
+
+fz-rows seed 22 size 0: 100000 functions in 19.8 s, 54.7 tuples on average
+  with loan errors 49.3%, subset errors 21.3%, move errors 0.0%, no error 41.3%
+  19177 functions have subset errors and a separate placeholder loan for every universal region; Hybrid differs from Naive on 0 of these
+
+  Hybrid misses subset_errors: 819 functions, first at index 90
+  reproduce: selfcheck run fz-rows --seed 22 --size 0 --start 90 --count 1
+  minimal instance:
+function minimal points=1 origins=2 loans=0 vars=0 paths=0
+  universal_region(0)
+  universal_region(1)
+  subset_everywhere(0, 1)
+end
+
+  Naive        S 0 0 1
+  oracle       S 0 0 1
+  DatafrogOpt  S 0 0 1
+  Hybrid       -
+
+fz-slots seed 22 size 0: 20000 functions in 133.5 s, 807.5 tuples on average
+  with loan errors 63.3%, subset errors 11.8%, move errors 0.0%, no error 33.5%
+  2112 functions have subset errors and a separate placeholder loan for every universal region; Hybrid differs from Naive on 0 of these
+
+  Hybrid misses subset_errors: 41 functions, first at index 933
+  reproduce: selfcheck run fz-slots --seed 22 --size 0 --start 933 --count 1
+  minimal instance:
+function minimal points=1 origins=2 loans=0 vars=0 paths=0
+  universal_region(0)
+  universal_region(1)
+  subset_base(1, 0, 0)
+end
+
+  Naive        S 0 1 0
+  oracle       S 0 1 0
+  DatafrogOpt  S 0 1 0
+  Hybrid       -
+
+fz-wide seed 22 size 0: 2000 functions in 65.1 s, 646.1 tuples on average
+  with loan errors 63.2%, subset errors 50.9%, move errors 57.1%, no error 5.3%
+  923 functions have subset errors and a separate placeholder loan for every universal region; Hybrid differs from Naive on 0 of these
+
+  Hybrid misses subset_errors: 29 functions, first at index 12
+  reproduce: selfcheck run fz-wide --seed 22 --size 0 --start 12 --count 1
+  minimal instance:
+function minimal points=1 origins=2 loans=0 vars=0 paths=0
+  universal_region(0)
+  universal_region(1)
+  subset_base(1, 0, 0)
+end
+
+  Naive        S 0 1 0
+  oracle       S 0 1 0
+  DatafrogOpt  S 0 1 0
+  Hybrid       -
+
+fz-many seed 22 size 0: 4000 functions in 63.1 s, 672.3 tuples on average
+  with loan errors 62.4%, subset errors 40.7%, move errors 10.9%, no error 13.9%
+  1467 functions have subset errors and a separate placeholder loan for every universal region; Hybrid differs from Naive on 0 of these
+
+  Hybrid misses subset_errors: 50 functions, first at index 35
+  reproduce: selfcheck run fz-many --seed 22 --size 0 --start 35 --count 1
+  minimal instance:
+function minimal points=1 origins=2 loans=0 vars=0 paths=0
+  universal_region(0)
+  universal_region(1)
+  subset_base(1, 0, 0)
+end
+
+  Naive        S 0 1 0
+  oracle       S 0 1 0
+  DatafrogOpt  S 0 1 0
+  Hybrid       -
+
+exh8 seed 0 size 0: 4194304 functions in 23.7 s, 29.0 tuples on average
+  with loan errors 90.1%, subset errors 9.7%, move errors 0.0%, no error 9.6%
+  0 functions have subset errors and a separate placeholder loan for every universal region; Hybrid differs from Naive on 0 of these
+
+  Hybrid misses subset_errors: 396 functions, first at index 13246
+  reproduce: selfcheck run exh8 --seed 0 --size 0 --start 13246 --count 1
+  minimal instance:
+function minimal points=1 origins=2 loans=0 vars=0 paths=0
+  universal_region(0)
+  universal_region(1)
+  subset_base(0, 1, 0)
+end
+
+  Naive        S 0 0 1
+  oracle       S 0 0 1
+  DatafrogOpt  S 0 0 1
+  Hybrid       -
+
+exh8 seed 0 size 0: 4194304 functions in 20.7 s, 29.0 tuples on average
+  with loan errors 90.1%, subset errors 9.7%, move errors 0.0%, no error 9.6%
+  0 functions have subset errors and a separate placeholder loan for every universal region; Hybrid differs from Naive on 0 of these
+
+  Hybrid misses subset_errors: 388 functions, first at index 4223787
+  reproduce: selfcheck run exh8 --seed 0 --size 0 --start 4223787 --count 1
+  minimal instance:
+function minimal points=1 origins=2 loans=0 vars=0 paths=0
+  universal_region(0)
+  universal_region(1)
+  subset_everywhere(0, 1)
+end
+
+  Naive        S 0 0 1
+  oracle       S 0 0 1
+  DatafrogOpt  S 0 0 1
+  Hybrid       -
+

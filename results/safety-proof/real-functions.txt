@@ -1,0 +1,250 @@
+scripts/real-crates.sh, for all crates in one cargo registry that need no other crate (scripts/crates.sh lists them), 2026-12-29.
+220 of these 273 compile alone. What became of each function:
+
+  safe         it passes the check, so rustc_safe applies to it
+  unreachable  it is not certain that a program never gets to a place that rustc marked as unreachable
+  refused      the core language does not have something that is in it
+  stopped      the check takes longer than 100 seconds. This is one function in xkeysym. The documentation does not count this
+               crate: without it there are 219 crates and 63,813 functions, and 53,280 of them pass
+
+  53325 safe
+  10455 refused
+     78 unreachable
+      1 stopped
+refused because of:
+   5479 call of an unsafe function
+   4530 unsafe
+    250 raw pointer followed
+    178 call of an unsafe function; raw pointer followed
+      5 other expression
+      5 async or generator
+      4 other jump
+      1 part of a library type (std::process::Child)
+      1 call with a result of another type (Named(0, [], [8, 9, 10]), Named(0, [], [12, 12]))
+      1 call of an unsafe function; other jump; raw pointer followed
+      1 call of an unsafe function; other jump
+
+Each crate:
+
+                                           functions         safe      refused  unreachable      stopped
+adler2-2.0.1                                      17           17            0            0            0
+aho-corasick-1.1.5                               932          814          118            0            0
+alloc-no-stdlib-3.0.0                             15           15            0            0            0
+allocator-api2-0.2.21                            375          241          134            0            0
+ambient-authority-0.0.2                            3            3            0            0            0
+anyhow-1.0.105                                   123           74           49            0            0
+arrayvec-0.7.9                                   169          124           45            0            0
+as-raw-xcb-connection-1.0.1                        8            7            1            0            0
+ash-0.38.0+1.3.281                             14667        12186         2481            0            0
+async-task-4.8.0                                 117           68           49            0            0
+atomic-0.5.3                                     116            7          109            0            0
+atomic-waker-1.1.2                                 7            5            2            0            0
+autocfg-1.5.2                                     73           72            1            0            0
+base62-2.3.0                                      65           42           23            0            0
+base64-0.23.1                                    151          151            0            0            0
+base64ct-1.8.3                                   161          158            3            0            0
+bit-vec-0.9.1                                    153          148            4            1            0
+bit_field-0.10.4                                  55           55            0            0            0
+bitflags-2.13.2                                   98           98            0            0            0
+borsh-1.8.1                                      193          190            3            0            0
+built-0.8.1                                       67           67            0            0            0
+bumpalo-3.20.4                                   149           93           56            0            0
+bytemuck-1.25.2                                  101           39           62            0            0
+byteorder-1.5.1                                  169          126           33           10            0
+byteorder-lite-0.1.0                             171          161            0           10            0
+bytes-1.12.2                                     812          657          155            0            0
+color_quant-1.1.0                                 18           18            0            0            0
+compression-core-0.4.34                           43           35            8            0            0
+const-oid-0.10.3                                  87           85            1            1            0
+constant_time_eq-0.6.2                            23           16            7            0            0
+convert_case-0.4.0                                39           39            0            0            0
+core_detect-1.0.0                                 69           68            1            0            0
+crossbeam-utils-0.8.23                           242          114          128            0            0
+cursor-icon-1.2.0                                 14           14            0            0            0
+daachorse-3.0.3                                  334          296           38            0            0
+dary_heap-0.3.9                                   73           53           20            0            0
+dasp_sample-0.11.0                               607          607            0            0            0
+data-url-0.3.2                                    62           61            0            1            0
+deflate64-0.1.12                                  88           88            0            0            0
+der-0.8.3                                       1245         1238            5            2            0
+downcast-rs-1.2.1                                  5            5            0            0            0
+dpi-0.1.2                                        174          170            4            0            0
+dunce-1.0.5                                        4            4            0            0            0
+dyn-clone-1.0.20                                  11            7            4            0            0
+either-1.19.0                                    176          173            3            0            0
+embedded-io-0.6.1                                 61           59            1            1            0
+endi-1.1.1                                        53           53            0            0            0
+equivalent-1.0.3                                   2            2            0            0            0
+esaxx-rs-0.1.10                                   22           22            0            0            0
+event-listener-2.5.3                              33           22           11            0            0
+extended-0.1.0                                    12           12            0            0            0
+fastrand-2.5.0                                   131          129            2            0            0
+fax-0.2.7                                         77           77            0            0            0
+fearless_simd-0.4.1                             7162         4759         2403            0            0
+find-msvc-tools-0.1.18                            50           50            0            0            0
+fixedbitset-0.5.7                                166          119           47            0            0
+float-cmp-0.9.0                                   28           28            0            0            0
+float-ord-0.3.2                                   13           10            3            0            0
+float_next_after-1.0.0                             6            6            0            0            0
+foldhash-0.2.0                                    83           77            6            0            0
+font-types-0.12.7                                567          566            1            0            0
+futures-core-0.3.34                               26           23            3            0            0
+futures-io-0.3.34                                 37           37            0            0            0
+futures-sink-0.3.34                               20           18            2            0            0
+futures-task-0.3.34                               83           50           33            0            0
+glob-0.3.4                                        89           88            1            0            0
+glow-0.17.0                                     2725          889         1836            0            0
+grid-0.18.0                                       92           88            4            0            0
+hashbrown-0.17.2                                 706          514          192            0            0
+hayro-ccitt-0.3.0                                 63           63            0            0            0
+hayro-jpeg2000-0.3.5                             560          559            1            0            0
+heck-0.5.0                                        35           35            0            0            0
+hex-0.4.3                                        181          181            0            0            0
+hexf-parse-0.2.1                                  17           17            0            0            0
+home-0.5.12                                       20           20            0            0            0
+httparse-1.10.1                                  108           77           31            0            0
+iana-time-zone-0.1.65                             21           21            0            0            0
+ident_case-1.0.1                                   7            7            0            0            0
+imgref-1.12.3                                    105           97            8            0            0
+inventory-0.3.27                                   8            4            4            0            0
+io-lifetimes-3.0.1                                29           21            8            0            0
+ipnet-2.12.3                                     267          264            3            0            0
+itoa-1.0.19                                       26            8           18            0            0
+lazy_static-1.5.1                                  3            2            1            0            0
+lebe-0.5.3                                       144           52           92            0            0
+libm-0.2.16                                     1126         1084           42            0            0
+linebender_resource_handle-0.1.1                  22           22            0            0            0
+litemap-0.8.3                                    167          167            0            0            0
+litrs-1.0.0                                      320          319            1            0            0
+log-0.4.35                                       129          124            5            0            0
+lru-slab-0.1.3                                    43           39            4            0            0
+maybe-owned-0.3.4                                 80           80            0            0            0
+memchr-2.8.4                                     590          312          278            0            0
+memoffset-0.9.1                                    1            1            0            0            0
+mime-0.3.18                                       65           65            0            0            0
+minimal-lexical-0.2.1                            115          106            9            0            0
+mint-0.5.9                                       414          300           84           30            0
+mio-1.2.6                                         88           86            2            0            0
+nanorand-0.7.0                                    51           50            1            0            0
+nohash-hasher-0.2.0                               15           15            0            0            0
+normpath-1.5.2                                   160          159            1            0            0
+num-traits-0.2.19                               2215         2189           24            2            0
+once_cell-1.21.4                                  86           70           14            2            0
+onig_sys-69.9.3                                   49           49            0            0            0
+openssl-probe-0.2.2                               10            8            2            0            0
+option-ext-0.2.0                                   3            3            0            0            0
+parking-2.2.1                                     19           19            0            0            0
+parlance-0.1.1                                   232          230            2            0            0
+pathfinder_simd-0.5.7                           1328          757          571            0            0
+percent-encoding-2.3.2                            37           34            3            0            0
+pico-args-0.5.0                                   45           45            0            0            0
+pin-project-lite-0.2.19                            7            3            4            0            0
+pkg-config-0.3.34                                 77           76            0            1            0
+pollster-1.0.1                                    10            7            3            0            0
+potential_utf-0.1.6                               46           42            4            0            0
+precomputed-hash-0.1.1                             2            2            0            0            0
+presser-0.3.1                                     32           19           13            0            0
+psm-0.1.32                                         3            3            0            0            0
+pxfm-0.2.3                                      1241         1045          196            0            0
+quick-error-2.0.1                                  3            3            0            0            0
+rand_core-0.9.5                                   72           72            0            0            0
+rangemap-1.10.0                                  281          281            0            0            0
+raw-window-handle-0.6.2                          250          238           12            0            0
+reborrow-0.5.5                                    13           13            0            0            0
+regex-automata-0.4.19                            830          816           14            0            0
+regex-lite-0.1.9                                 281          280            1            0            0
+regex-syntax-0.8.12                             1036         1024           12            0            0
+renderdoc-sys-1.1.0                               10           10            0            0            0
+rgb-0.8.53                                       492          413           79            0            0
+roxmltree-0.20.0                                 333          333            0            0            0
+rustc-hash-2.1.5                                  21           21            0            0            0
+ruzstd-0.9.1                                     429          406           20            3            0
+ryu-1.0.23                                        40           27           13            0            0
+same-file-1.0.6                                   31           28            3            0            0
+scoped-tls-1.0.1                                   8            7            1            0            0
+scopeguard-1.2.0                                   9            6            2            1            0
+seahash-4.1.0                                     36           32            4            0            0
+self_cell-1.3.0                                   20            6           14            0            0
+semver-1.0.28                                    120          105           15            0            0
+send_wrapper-0.6.0                                13           11            2            0            0
+serde_spanned-1.1.3                               16           16            0            0            0
+sha1_smol-1.0.1                                   73           72            1            0            0
+shlex-2.0.1                                       51           45            5            1            0
+signature-3.0.0                                   21           18            3            0            0
+simd-adler32-0.3.10                              156          132           24            0            0
+simdutf8-0.1.5                                   106           28           78            0            0
+siphasher-1.0.6                                  164          158            6            0            0
+slab-0.4.12                                       73           69            4            0            0
+smallvec-1.16.7                                  177          130           47            0            0
+smol_str-0.2.2                                    76           65           11            0            0
+spin-0.9.9                                         3            3            0            0            0
+str_indices-0.4.4                                 67           42           25            0            0
+streaming-iterator-0.1.9                         376          375            0            1            0
+strict-num-0.1.1                                 118          110            8            0            0
+strsim-0.11.1                                     44           44            0            0            0
+strum-0.27.2                                       6            6            0            0            0
+subtle-2.6.1                                      83           81            2            0            0
+sval-2.22.0                                      600          592            8            0            0
+svg_fmt-0.4.5                                    120          120            0            0            0
+sync_wrapper-1.0.3                                13           11            2            0            0
+sys-locale-0.3.2                                  10           10            0            0            0
+take-until-0.2.0                                   5            5            0            0            0
+termcolor-1.4.1                                  211          211            0            0            0
+tinyvec-1.13.3                                   262          261            0            1            0
+toml_datetime-1.1.3+spec-1.1.0                    74           74            0            0            0
+toml_write-0.1.2                                 102          100            0            2            0
+toml_writer-1.2.0+spec-1.1.0                     134          132            0            2            0
+tower-layer-0.3.3                                 31           31            0            0            0
+tower-service-0.3.3                                4            4            0            0            0
+tracing-core-0.1.37                              434          422           12            0            0
+triomphe-0.1.17                                  236          160           76            0            0
+try-lock-0.2.5                                    13            7            6            0            0
+ttf-parser-0.25.1                               1000          998            0            2            0
+typed-path-0.13.0                               1173         1133           40            0            0
+typeid-1.0.3                                      11           10            1            0            0
+typenum-1.20.1                                   711          711            0            0            0
+unarray-0.1.4                                     13            4            9            0            0
+unicase-2.10.0                                    68           68            0            0            0
+unicode-bidi-0.3.18                              180          179            1            0            0
+unicode-bidi-mirroring-0.4.0                       7            7            0            0            0
+unicode-ccc-0.4.0                                  4            4            0            0            0
+unicode-id-0.3.7                                   6            6            0            0            0
+unicode-ident-1.0.27                               2            0            2            0            0
+unicode-linebreak-0.1.5                           18           18            0            0            0
+unicode-properties-0.1.5                           2            2            0            0            0
+unicode-script-0.5.9                              52           52            0            0            0
+unicode-segmentation-1.14.0                      192          192            0            0            0
+unicode-vo-0.1.0                                   4            4            0            0            0
+unicode-width-0.2.3                               36           36            0            0            0
+unicode_categories-0.1.1                          36           36            0            0            0
+unsafe-libyaml-0.2.11                            346          129          217            0            0
+untrusted-0.9.0                                   33           33            0            0            0
+utf-8-0.7.6                                       25           22            3            0            0
+utf16_iter-1.0.5                                  33           25            8            0            0
+utf8-zero-0.8.1                                   25           22            3            0            0
+utf8_iter-1.0.4                                   31           27            4            0            0
+utf_types-1.0.0                                  280          232           48            0            0
+uuid-1.30.0                                      305          292           13            0            0
+value-bag-1.14.1                                 293          292            1            0            0
+version_check-0.9.5                               87           87            0            0            0
+waker-fn-1.2.0                                     3            3            0            0            0
+wayland-sys-0.31.11                                5            5            0            0            0
+weezl-0.1.12                                     167          167            0            0            0
+winnow-1.0.5                                     539          519           20            0            0
+write16-1.0.0                                      5            5            0            0            0
+writeable-0.6.4                                  202          191            7            4            0
+x11rb-protocol-0.13.2                           3066         3065            1            0            0
+xcursor-0.3.12                                    55           55            0            0            0
+xkeysym-0.2.1                                     46           45            0            0            1
+xml-rs-0.8.29                                    451          451            0            0            0
+xmlwriter-0.1.0                                   37           37            0            0            0
+y4m-0.8.0                                         58           57            1            0            0
+yazi-0.2.2                                       190          190            0            0            0
+zcheapstr-1.4.0                                   37           33            4            0            0
+zeno-0.3.3                                       264          263            1            0            0
+zerofrom-0.1.8                                    49           49            0            0            0
+zeroize-1.9.2                                     73           53           20            0            0
+zmij-1.0.23                                       56           37           19            0            0
+zune-core-0.5.6                                  256          255            1            0            0
+zune-inflate-0.2.56                              193          193            0            0            0
+220 crates                                     63859        53325        10455           78            1

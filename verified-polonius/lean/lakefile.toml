@@ -1,0 +1,22 @@
+name = "vp"
+version = "0.1.0"
+defaultTargets = ["VP", "vpcheck"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[lean_lib]]
+name = "VP"
+roots = ["VP"]
+moreLeancArgs = ["-O3", "-DNDEBUG"]
+
+[[lean_exe]]
+name = "vpcheck"
+root = "Main"
+moreLeancArgs = ["-O3", "-DNDEBUG"]
+
+[[lean_exe]]
+name = "outlinetest"
+root = "OutlineTestMain"
+moreLeancArgs = ["-O3", "-DNDEBUG"]

@@ -1,0 +1,52 @@
+491 mutants of the rules, corpus of 120000 inputs (56.8s)
+477 change an error on some input, 14 do not
+
+rule dropped -> number of inputs (of 120000) on which some error changes:
+    14523  AncestorPath.base: rule dropped
+        0  AncestorPath.step: rule dropped
+    39234  PathMovedAt.base: rule dropped
+     9750  PathMovedAt.child: rule dropped
+     5289  PathAssignedAt.base: rule dropped
+     1189  PathAssignedAt.child: rule dropped
+    39195  PathAccessedAt.base: rule dropped
+    10723  PathAccessedAt.child: rule dropped
+     1364  PathBeginsWithVar.base: rule dropped
+       81  PathBeginsWithVar.child: rule dropped
+     1364  PathMaybeInitializedOnExit.base: rule dropped
+      271  PathMaybeInitializedOnExit.step: rule dropped
+    39195  PathMaybeUninitializedOnExit.base: rule dropped
+     9298  PathMaybeUninitializedOnExit.step: rule dropped
+     8029  VarLiveOnEntry.base: rule dropped
+     1743  VarLiveOnEntry.step: rule dropped
+     1364  VarDropLiveOnEntry.base: rule dropped
+      420  VarDropLiveOnEntry.step: rule dropped
+    12163  CfgNode: disjunct dropped: EX other. cfg_edge(point, other)
+     3251  CfgNode: disjunct dropped: EX other. cfg_edge(other, point)
+    41317  OriginLiveOnEntry: disjunct dropped: EX var. (VarDropLiveOnEntry(var, point) & drop_of_var_derefs_origin(var, origin))
+     1364  OriginLiveOnEntry: disjunct dropped: (EX var. (VarLiveOnEntry(var, point) & use_of_var_derefs_origin(var, origin)) | (universal_region(origin) & CfgNode(point)))
+    26277  OriginLiveOnEntry: disjunct dropped: (EX var. (VarDropLiveOnEntry(var, point) & drop_of_var_derefs_origin(var, origin)) | EX var. (VarLiveOnEntry(var, point) & use_of_var_derefs_origin(var, origin)))
+     8029  OriginLiveOnEntry: disjunct dropped: (EX var. (VarDropLiveOnEntry(var, point) & drop_of_var_derefs_origin(var, origin)) | (universal_region(origin) & CfgNode(point)))
+    17229  Subset.base: rule dropped
+     2196  Subset.trans: rule dropped
+     8632  Subset.step: rule dropped
+    41133  OriginContainsLoanOnEntry.base: rule dropped
+     2102  OriginContainsLoanOnEntry.subset: rule dropped
+    14790  OriginContainsLoanOnEntry.step: rule dropped
+     3128  KnownPlaceholderSubset.base: rule dropped
+      106  KnownPlaceholderSubset.step: rule dropped
+
+mutants that never change an error (in brackets: inputs on which an intermediate relation changes):
+  [0] AncestorPath.base: conclusion, other variable: AncestorPath(child, child)
+  [0] AncestorPath.step: rule dropped
+  [0] AncestorPath.step: other variable: AncestorPath(parent, child) became AncestorPath(grandparent, child)
+  [0] AncestorPath.step: other variable: child_path(parent, grandparent) became child_path(child, grandparent)
+  [0] AncestorPath.step: conclusion, other variable: AncestorPath(parent, child)
+  [0] AncestorPath.step: conclusion, other variable: AncestorPath(child, child)
+  [0] AncestorPath.step: conclusion, other variable: AncestorPath(grandparent, parent)
+  [0] AncestorPath.step: conclusion, other variable: AncestorPath(grandparent, grandparent)
+  [0] PathMovedAt.child: other relation: PathMovedAt(parent, point) became path_moved_at_base(parent, point)
+  [0] PathAssignedAt.child: other relation: PathAssignedAt(parent, point) became path_assigned_at_base(parent, point)
+  [0] PathAccessedAt.child: other relation: PathAccessedAt(parent, point) became path_accessed_at_base(parent, point)
+  [0] PathBeginsWithVar.child: other relation: PathBeginsWithVar(parent, var) became path_is_var(parent, var)
+  [0] KnownPlaceholderSubset.base: conclusion, other variable: KnownPlaceholderSubset(origin1, origin1)
+  [0] KnownPlaceholderSubset.step: other relation: known_placeholder_subset(origin2, origin3) became KnownPlaceholderSubset(origin2, origin3)

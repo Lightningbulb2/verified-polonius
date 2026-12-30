@@ -1,0 +1,22 @@
+1. 13436 lines in 30 files, no forbidden word
+2. compiled from scratch, no warnings
+3. 3026 theorems checked; 0 declarations use other axioms
+4. every proof replayed by leanchecker, which also found the planted false theorem
+
+What is proved:
+    theorem check_correct {f : Facts} {out : Output} (h : check f = some out) : out.Correct f
+    theorem check_written_out {f : Facts} {t : Rel3} {out : Output}
+        (ht : ∀ a b p, t.Has a b p ↔ Spec.SubsetBase f a b p) (h : check f = some out) :
+        out.Correct { f with subset_base := t, subset_everywhere := ⟨.empty⟩ }
+    theorem check_total {f : Facts} (h : check f = none) : ¬ f.WF
+    theorem checkBoth_correct {out : Output} (h : checkBoth f d = some out) :
+        (∀ l p, (l, p) ∈ out.loanErrors ↔ BothError f d l p) ∧
+          (∀ o1 o2 p, (o1, o2, p) ∈ out.subsetErrors ↔ Spec.SubsetError f o1 o2 p) ∧
+          ∀ m p, (m, p) ∈ out.moveErrors ↔ Spec.MoveError f m p
+    theorem checkBoth_total (h : checkBoth f d = none) : ¬ f.WF
+    theorem accept_sound {conditions : Bool} (d : c.Describes f) (h : accept c conditions = true) :
+        (∀ l p, ¬ Spec.LoanError f l p) ∧
+          ∀ a b p, Spec.SubsetError f a b p → conditions = true ∧ c.Condition a b
+    theorem no_errors (d : c.Describes f) (h : accept c = true) :
+        (∀ l p, ¬ Spec.LoanError f l p) ∧ ∀ a b p, ¬ Spec.SubsetError f a b p
+    theorem describes_iff : describes c f = true ↔ c.Describes f

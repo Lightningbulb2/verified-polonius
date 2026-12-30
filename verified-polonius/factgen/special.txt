@@ -1,0 +1,142 @@
+# Hand-written corner cases that belong in every regression bundle.
+
+# Nothing at all.
+function special-empty points=0 origins=0 loans=0 vars=0 paths=0
+end
+
+# Ids, but no points: only relations without points can have tuples.
+function special-no-points points=0 origins=3 loans=5 vars=2 paths=3
+  universal_region(0)
+  universal_region(2)
+  known_placeholder_subset(0, 1)
+  known_placeholder_subset(1, 0)
+  placeholder(0, 3)
+  placeholder(2, 4)
+  use_of_var_derefs_origin(0, 1)
+  drop_of_var_derefs_origin(1, 2)
+  child_path(1, 0)
+  child_path(2, 1)
+  path_is_var(0, 0)
+end
+
+# Points, but no control flow: a universal region is live only at points of `cfg_edge`, so the loan
+# is not live and there is no loan error. The undeclared subset is still an error.
+function special-point-outside-cfg points=1 origins=2 loans=3 vars=0 paths=0
+  universal_region(0)
+  universal_region(1)
+  placeholder(0, 1)
+  placeholder(1, 2)
+  loan_issued_at(0, 0, 0)
+  loan_invalidated_at(0, 0)
+  subset_base(0, 1, 0)
+end
+
+# The same with one self-loop: now the point is in the cfg and the loan is live.
+function special-self-loop points=1 origins=2 loans=3 vars=0 paths=0
+  universal_region(0)
+  universal_region(1)
+  placeholder(0, 1)
+  placeholder(1, 2)
+  cfg_edge(0, 0)
+  loan_issued_at(0, 0, 0)
+  loan_invalidated_at(0, 0)
+  subset_base(0, 1, 0)
+end
+
+# Reflexive subsets are never errors, even for a universal region without any declared relation.
+function special-reflexive points=2 origins=1 loans=1 vars=0 paths=0
+  universal_region(0)
+  placeholder(0, 0)
+  cfg_edge(0, 1)
+  subset_base(0, 0, 0)
+  subset_base(0, 0, 1)
+end
+
+# `0 <= 1 <= 2` is declared in two steps; the subset `0 <= 2` needs the transitive closure.
+function special-known-closure points=2 origins=3 loans=3 vars=0 paths=0
+  universal_region(0)
+  universal_region(1)
+  universal_region(2)
+  placeholder(0, 0)
+  placeholder(1, 1)
+  placeholder(2, 2)
+  cfg_edge(0, 1)
+  known_placeholder_subset(0, 1)
+  known_placeholder_subset(1, 2)
+  subset_base(0, 2, 0)
+  subset_base(2, 0, 1)
+end
+
+# Every tuple three times.
+function special-duplicates points=3 origins=1 loans=1 vars=1 paths=1
+  cfg_edge(0, 1)
+  cfg_edge(1, 2)
+  cfg_edge(0, 1)
+  cfg_edge(1, 2)
+  cfg_edge(0, 1)
+  cfg_edge(1, 2)
+  loan_issued_at(0, 0, 0)
+  loan_issued_at(0, 0, 0)
+  loan_issued_at(0, 0, 0)
+  loan_invalidated_at(1, 0)
+  loan_invalidated_at(1, 0)
+  loan_invalidated_at(1, 0)
+  var_used_at(0, 2)
+  var_used_at(0, 2)
+  var_used_at(0, 2)
+  use_of_var_derefs_origin(0, 0)
+  use_of_var_derefs_origin(0, 0)
+  use_of_var_derefs_origin(0, 0)
+  path_is_var(0, 0)
+  path_is_var(0, 0)
+  path_is_var(0, 0)
+  path_moved_at_base(0, 0)
+  path_moved_at_base(0, 0)
+  path_moved_at_base(0, 0)
+  path_accessed_at_base(0, 2)
+  path_accessed_at_base(0, 2)
+  path_accessed_at_base(0, 2)
+end
+
+# A pair that holds everywhere, but there is no point.
+function special-pair-without-points points=0 origins=2 loans=2 vars=0 paths=0
+  universal_region(0)
+  universal_region(1)
+  placeholder(0, 0)
+  placeholder(1, 1)
+  subset_everywhere(0, 1)
+end
+
+# A pair holds at every point, also at one outside the control flow: an error at both points.
+function special-pair-outside-cfg points=2 origins=2 loans=2 vars=0 paths=0
+  universal_region(0)
+  universal_region(1)
+  placeholder(0, 0)
+  placeholder(1, 1)
+  cfg_edge(0, 0)
+  subset_everywhere(0, 1)
+end
+
+# `0 <= 1` everywhere and `1 <= 2` at point 1 only: `0 <= 2` is an error there and nowhere else.
+function special-pair-and-row points=2 origins=3 loans=2 vars=0 paths=0
+  universal_region(0)
+  universal_region(2)
+  placeholder(0, 0)
+  placeholder(2, 1)
+  cfg_edge(0, 1)
+  subset_everywhere(0, 1)
+  subset_base(1, 2, 1)
+end
+
+# The same pair in both tables, twice in one of them, and an origin with itself.
+function special-pair-in-both-tables points=2 origins=2 loans=1 vars=1 paths=0
+  cfg_edge(0, 1)
+  var_used_at(0, 1)
+  use_of_var_derefs_origin(0, 1)
+  loan_issued_at(0, 0, 0)
+  loan_invalidated_at(1, 0)
+  subset_base(0, 1, 0)
+  subset_everywhere(0, 1)
+  subset_everywhere(1, 1)
+  subset_everywhere(0, 1)
+end

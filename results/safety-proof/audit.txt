@@ -1,0 +1,69 @@
+$ scripts/audit.sh
+
+1. 15778 lines in 29 files, no forbidden word
+2. compiled from scratch, no warnings
+3. Safety: 3689 theorems checked; 0 declarations use other axioms
+3. VP: 2150 theorems checked; 0 declarations use other axioms
+4. 49 files replayed by leanchecker, which also found the planted false theorem
+
+What is proved:
+    theorem accepted_step {K : Crate} (valid : K.valid = true)
+        (accepted : ∀ F ∈ K, ∀ loan point, ¬ VP.Alpha.BothError (F.facts K) F.directions loan point)
+        (declared : ∀ F ∈ K, ∀ a b point, ¬ VP.Spec.SubsetError (F.facts K) a b point) (sol : Nat → Node → Option Gaps)
+        (inputs : List Int) {m : Machine} (reached : Reaches K (K.start inputs) m) {e : Err} (h : m.step K = .error e) :
+        Allowed (K.Fills sol) (K ≠ [] ∧ K.Tests) e
+    theorem accepted_safe {K : Crate} (valid : K.valid = true)
+        (accepted : ∀ F ∈ K, ∀ loan point, ¬ VP.Alpha.BothError (F.facts K) F.directions loan point)
+        (declared : ∀ F ∈ K, ∀ a b point, ¬ VP.Spec.SubsetError (F.facts K) a b point)
+        (inputs : List Int) {m : Machine} (reached : Reaches K (K.start inputs) m) :
+        m.step K ≠ .error .freed ∧ m.step K ≠ .error .gone ∧ m.step K ≠ .error .loop
+    theorem accepted_filled {K : Crate} (valid : K.valid = true) (main : K.main.sig.inputs = [])
+        (accepted : ∀ F ∈ K, ∀ loan point, ¬ VP.Alpha.BothError (F.facts K) F.directions loan point)
+        (declared : ∀ F ∈ K, ∀ a b point, ¬ VP.Spec.SubsetError (F.facts K) a b point)
+        (filled : ∀ F ∈ K, ∃ g, F.fills g = true)
+        (inputs : List Int) {m : Machine} (reached : Reaches K (K.start inputs) m) : m.step K ≠ .error .uninit
+    theorem accepted_tested {K : Crate} (valid : K.valid = true) (main : K ≠ [])
+        (accepted : ∀ F ∈ K, ∀ loan point, ¬ VP.Alpha.BothError (F.facts K) F.directions loan point)
+        (declared : ∀ F ∈ K, ∀ a b point, ¬ VP.Spec.SubsetError (F.facts K) a b point)
+        (tested : ∀ F ∈ K, ∃ g, F.tests g = true)
+        (inputs : List Int) {m : Machine} (reached : Reaches K (K.start inputs) m) :
+        m.step K ≠ .error .variant ∧ m.step K ≠ .error .invalid
+    theorem official_safe {K : Crate} (valid : K.valid = true)
+        (accepted : ∀ F ∈ K, ∀ loan point, ¬ VP.Spec.LoanError (F.facts K) loan point)
+        (declared : ∀ F ∈ K, ∀ a b point, ¬ VP.Spec.SubsetError (F.facts K) a b point)
+        (inputs : List Int) {m : Machine} (reached : Reaches K (K.start inputs) m) :
+        m.step K ≠ .error .freed ∧ m.step K ≠ .error .gone ∧ m.step K ≠ .error .loop
+    theorem next_safe {K : Crate} (valid : K.valid = true)
+        (accepted : ∀ F ∈ K, ∀ loan point, ¬ VP.Alpha.LoanError (F.facts K) F.directions loan point)
+        (declared : ∀ F ∈ K, ∀ a b point, ¬ VP.Spec.SubsetError (F.facts K) a b point)
+        (inputs : List Int) {m : Machine} (reached : Reaches K (K.start inputs) m) :
+        m.step K ≠ .error .freed ∧ m.step K ≠ .error .gone ∧ m.step K ≠ .error .loop
+    theorem split_safe {K : Crate} (valid : K.valid = true)
+        (accepted : ∀ F ∈ K, ∃ (F' : Fn) (own : List (Region × Region)), F'.splits K own = true ∧
+          F'.map (declaredAs own) = F ∧
+          (∀ loan point, ¬ VP.Alpha.BothError (F'.splitFacts K own) F'.directions loan point) ∧
+          ∀ a b point, ¬ VP.Spec.SubsetError (F'.splitFacts K own) a b point)
+        (inputs : List Int) {m : Machine} (reached : Reaches K (K.start inputs) m) :
+        m.step K ≠ .error .freed ∧ m.step K ≠ .error .gone ∧ m.step K ≠ .error .loop
+    theorem no_errors {f : VP.Facts} {d : VP.Directions} {out : VP.Output} (checked : VP.Alpha.checkBoth f d = some out)
+        (loans : out.loanErrors = #[]) (subsets : out.subsetErrors = #[]) :
+        (∀ loan point, ¬ VP.Alpha.BothError f d loan point) ∧ ∀ a b point, ¬ VP.Spec.SubsetError f a b point
+    theorem checked_safe {K : Crate} (valid : K.valid = true)
+        (checked : ∀ F ∈ K, ∃ out, VP.Alpha.checkBoth (F.facts K) F.directions = some out ∧
+          out.loanErrors = #[] ∧ out.subsetErrors = #[])
+        (inputs : List Int) {m : Machine} (reached : Reaches K (K.start inputs) m) :
+        m.step K ≠ .error .freed ∧ m.step K ≠ .error .gone ∧ m.step K ≠ .error .loop
+    theorem split_checked_safe {K : Crate} (valid : K.valid = true)
+        (checked : ∀ F ∈ K, ∃ (F' : Fn) (own : List (Region × Region)) (out : VP.Output), F'.splits K own = true ∧
+          F'.map (declaredAs own) = F ∧ VP.Alpha.checkBoth (F'.splitFacts K own) F'.directions = some out ∧
+          out.loanErrors = #[] ∧ out.subsetErrors = #[])
+        (inputs : List Int) {m : Machine} (reached : Reaches K (K.start inputs) m) :
+        m.step K ≠ .error .freed ∧ m.step K ≠ .error .gone ∧ m.step K ≠ .error .loop
+    theorem rustc_safe {K : Crate} (valid : K.valid = true) (main : ∃ F, K[0]? = some F ∧ F.sig.inputs = [])
+        (checked : ∀ F ∈ K, ∃ (r : Real) (φ : Filling), r.passes = true ∧ F = φ.fn r.generic ∧ φ.fits r.generic K r.known = true)
+        (inputs : List Int) {m : Machine} (reached : Reaches K (K.start inputs) m) : ∃ next, m.step K = .ok next
+    theorem declared_everywhere {f : VP.Facts} (declared : ∀ a b, f.universal_region.Has a → f.universal_region.Has b →
+        Everywhere f a b → a = b ∨ VP.Spec.KnownPlaceholderSubset f a b) (a b point : Nat) :
+        ¬ VP.Spec.SubsetError f a b point
+
+exit 0

@@ -1,0 +1,24 @@
+Wrong versions of the definitions, to test the tests: is there a random program that is accepted with the wrong version and then goes
+wrong in the model? scripts/fuzz.sh with the number of the version as its last argument shows such programs. What is wrong in each
+version is said in the files below.
+
+== the facts (Testing/Random.lean): found for 30 of 34
+with at most 6,000 programs: 1, 2, 3, 4, 5, 8, 11, 12, 13, 14, 15, 16, 17, 23, 24, 25, 30, 31, 32
+with more programs: 6 (seed 143), 7 (seed 113), 9 (seed 102), 10 (seed 118), 18 (seed 106), 19 (seed 102), 20 (seed 102), 21 (seed 123), 22 (seed 104), 26 (seed 103), 28 (seed 102)
+not found: 27, 29, 33, 34
+
+== the check for missing values (Testing/Gaps.lean): found for 20 of 21
+with at most 6,000 programs: 101, 104, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 118, 119, 120, 121
+with more programs: 102 (seed 104), 103 (seed 103), 116 (seed 103), 117 (seed 103)
+not found: 105
+
+== the check for the variants of enums (Testing/Variants.lean): found for 23 of 23
+with at most 6,000 programs: 201, 202, 203, 204, 205, 206, 207, 208, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223
+with more programs: 209 (seed 106)
+
+Seeds: 5,000 programs each, for example `scripts/fuzz.sh 1 5000 143 6` for version 6 of the facts with seed 143.
+Not found, and why:
+  27   only rejects too much, so nothing can go wrong
+  29   random programs are hardly ever like this; Testing/Examples.lean has one (stashedBeforePanic)
+  33, 34   no program is known that goes wrong because of this, see the README of safety-proof
+  105  Testing/Examples.lean has a program for it

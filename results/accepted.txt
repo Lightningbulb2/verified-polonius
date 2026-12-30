@@ -1,0 +1,12 @@
+35 programs
+default accepts 6
+next accepts 21
+legacy accepts 25
+verified accepts 26
+accepted by legacy and verified, but not by the others:
+  issue-46589.rs
+  polonius/flow-sensitive-invariance.rs
+  polonius/iterating-updating-cursor-issue-108704.rs
+  polonius/iterating-updating-cursor-issue-57165.rs
+  polonius/iterating-updating-cursor-issue-63908.rs
+only one of the two: 	polonius/nll-legacy-unnecessary-error.rs

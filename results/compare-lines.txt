@@ -1,0 +1,107 @@
+rustc/compare-ui.py --lines for all of rustc's tests in tests/ui
+
+only vp-rustc rejects: borrowck/alias-liveness/alias-static-interface-lifetime-151861.rs: 68, 82, 99
+only vp-rustc rejects: borrowck/alias-liveness/gat-outlives-env.rs (edition2015): 28, 39
+only vp-rustc rejects: borrowck/alias-liveness/gat-outlives-env.rs (edition2024): 28, 39
+only vp-rustc rejects: borrowck/alias-liveness/gat-outlives-env.rs (polonius_alpha): 28, 39
+only vp-rustc rejects: borrowck/alias-liveness/gat-outlives.rs (edition2024): 18
+only vp-rustc rejects: borrowck/alias-liveness/gat-outlives.rs (polonius_alpha): 18
+only vp-rustc rejects: borrowck/alias-liveness/gat-static-unnormalized.rs (old): 32, 43
+only vp-rustc rejects: borrowck/alias-liveness/gat-static-unnormalized.rs (next): 32, 43
+only vp-rustc rejects: borrowck/alias-liveness/gat-static.rs: 17, 25
+only vp-rustc rejects: borrowck/alias-liveness/higher-ranked.rs: 19
+only vp-rustc rejects: borrowck/alias-liveness/opaque-capture.rs: 13, 14
+only vp-rustc rejects: borrowck/alias-liveness/rpit-static.rs: 11, 17
+only vp-rustc rejects: borrowck/alias-liveness/rtn-static.rs: 11, 19
+only vp-rustc rejects: borrowck/alias-liveness/unrelated-bounds-liveness.rs: 39, 68, 128, 138, 166, 195, 216
+only vp-rustc rejects: closures/closure-expected-type/expect-region-supply-region-2.rs: 20
+only vp-rustc rejects: coroutine/resume-arg-outlives.rs: 24
+only vp-rustc rejects: ergonomic-clones/closure/expect-region.rs: 21
+only the default rejects: fn/fn_def_coercion.rs: 10, 11, 30
+only vp-rustc rejects: fn/fn_def_coercion.rs: 12
+only the default rejects: nll/get_default.rs (nll): 25, 41
+only the default rejects: nll/get_default.rs (polonius): 25, 41
+only the default rejects: nll/get_default.rs (legacy): 25, 41
+only the default rejects: nll/issue-46589.rs (nll): 26
+only the default rejects: nll/issue-46589.rs (polonius): 26
+only the default rejects: nll/issue-46589.rs (legacy): 26
+only the default rejects: nll/polonius/filtering-lending-iterator-issue-92985.rs (nll): 50
+only the default rejects: nll/polonius/filtering-lending-iterator-issue-92985.rs (polonius): 50
+only the default rejects: nll/polonius/filtering-lending-iterator-issue-92985.rs (legacy): 50
+only the default rejects: nll/polonius/flow-sensitive-invariance.rs (nll): 22
+only the default rejects: nll/polonius/flow-sensitive-invariance.rs (polonius): 22
+only the default rejects: nll/polonius/flow-sensitive-invariance.rs (legacy): 22
+only the default rejects: nll/polonius/iterating-updating-cursor-issue-108704.rs (nll): 42
+only the default rejects: nll/polonius/iterating-updating-cursor-issue-108704.rs (polonius): 42
+only the default rejects: nll/polonius/iterating-updating-cursor-issue-108704.rs (legacy): 42
+only the default rejects: nll/polonius/iterating-updating-cursor-issue-57165.rs (nll): 31
+only the default rejects: nll/polonius/iterating-updating-cursor-issue-57165.rs (polonius): 31
+only the default rejects: nll/polonius/iterating-updating-cursor-issue-57165.rs (legacy): 31
+only the default rejects: nll/polonius/iterating-updating-cursor-issue-63908.rs (nll): 44
+only the default rejects: nll/polonius/iterating-updating-cursor-issue-63908.rs (polonius): 44
+only the default rejects: nll/polonius/iterating-updating-cursor-issue-63908.rs (legacy): 44
+only the default rejects: nll/polonius/iterating-updating-mutref.rs (nll): 77
+only the default rejects: nll/polonius/iterating-updating-mutref.rs (polonius): 77
+only the default rejects: nll/polonius/iterating-updating-mutref.rs (legacy): 77
+only vp-rustc rejects: nll/polonius/lending-iterator-sanity-checks.rs (nll): 60
+only vp-rustc rejects: nll/polonius/lending-iterator-sanity-checks.rs (polonius): 60
+only the default rejects: nll/polonius/location-insensitive-constraints-issue-70044.rs (nll): 23
+only the default rejects: nll/polonius/location-insensitive-constraints-issue-70044.rs (polonius): 23
+only the default rejects: nll/polonius/location-insensitive-constraints-issue-70044.rs (legacy): 23
+only the default rejects: nll/polonius/nll-legacy-unnecessary-error.rs (nll): 20
+only the default rejects: nll/polonius/nll-legacy-unnecessary-error.rs (polonius): 20
+only the default rejects: nll/polonius/nll-legacy-unnecessary-error.rs (legacy): 20
+only the default rejects: nll/polonius/nll-problem-case-2-issue-92038.rs (nll): 17
+only the default rejects: nll/polonius/nll-problem-case-2-issue-92038.rs (polonius): 17
+only the default rejects: nll/polonius/nll-problem-case-2-issue-92038.rs (legacy): 17
+only the default rejects: nll/polonius/nll-problem-case-3-issue-112087.rs (nll): 24
+only the default rejects: nll/polonius/nll-problem-case-3-issue-112087.rs (polonius): 24
+only the default rejects: nll/polonius/nll-problem-case-3-issue-112087.rs (legacy): 24
+only the default rejects: nll/polonius/nll-problem-case-3-issue-123839.rs (nll): 38
+only the default rejects: nll/polonius/nll-problem-case-3-issue-123839.rs (polonius): 38
+only the default rejects: nll/polonius/nll-problem-case-3-issue-123839.rs (legacy): 38
+only the default rejects: nll/polonius/nll-problem-case-3-issue-124070.rs (nll): 29
+only the default rejects: nll/polonius/nll-problem-case-3-issue-124070.rs (polonius): 29
+only the default rejects: nll/polonius/nll-problem-case-3-issue-124070.rs (legacy): 29
+only the default rejects: nll/polonius/nll-problem-case-3-issue-124254.rs (nll): 31
+only the default rejects: nll/polonius/nll-problem-case-3-issue-124254.rs (polonius): 31
+only the default rejects: nll/polonius/nll-problem-case-3-issue-124254.rs (legacy): 31
+only the default rejects: nll/polonius/nll-problem-case-3-issue-21906.rs (nll): 27, 28, 46, 65, 83, 98, 99
+only the default rejects: nll/polonius/nll-problem-case-3-issue-21906.rs (polonius): 27, 28, 46, 65, 83, 98, 99
+only the default rejects: nll/polonius/nll-problem-case-3-issue-21906.rs (legacy): 27, 28, 46, 65, 83, 98, 99
+only the default rejects: nll/polonius/nll-problem-case-3-issue-51526.rs (nll): 27
+only the default rejects: nll/polonius/nll-problem-case-3-issue-51526.rs (polonius): 27
+only the default rejects: nll/polonius/nll-problem-case-3-issue-51526.rs (legacy): 27
+only the default rejects: nll/polonius/nll-problem-case-3-issue-51545.rs (nll): 18
+only the default rejects: nll/polonius/nll-problem-case-3-issue-51545.rs (polonius): 18
+only the default rejects: nll/polonius/nll-problem-case-3-issue-51545.rs (legacy): 18
+only the default rejects: nll/polonius/nll-problem-case-3-issue-54663.rs (nll): 21
+only the default rejects: nll/polonius/nll-problem-case-3-issue-54663.rs (polonius): 21
+only the default rejects: nll/polonius/nll-problem-case-3-issue-54663.rs (legacy): 21
+only the default rejects: nll/polonius/nll-problem-case-3-issue-58787.rs (nll): 35, 36, 42, 43, 51, 52, 58, 67, 74
+only the default rejects: nll/polonius/nll-problem-case-3-issue-58787.rs (polonius): 35, 36, 42, 43, 51, 52, 58, 67, 74
+only the default rejects: nll/polonius/nll-problem-case-3-issue-58787.rs (legacy): 35, 36, 42, 43, 51, 52, 58, 67, 74
+only the default rejects: nll/polonius/nll-problem-case-3-issue-68934.rs (nll): 36
+only the default rejects: nll/polonius/nll-problem-case-3-issue-68934.rs (polonius): 36
+only the default rejects: nll/polonius/nll-problem-case-3-issue-68934.rs (legacy): 36
+only the default rejects: nll/polonius/polonius-smoke-test.rs (polonius): 32
+only the default rejects: nll/polonius/polonius-smoke-test.rs (legacy): 32
+only the default rejects: reborrow/custom_marker_mut_field_borrow.rs: 16
+only the default rejects: reborrow/custom_marker_place_conflict_field.rs: 14
+only vp-rustc rejects: regions/region-multiple-lifetime-bounds-on-fns-where-clause.rs: 10
+only the default rejects: unboxed-closures/unboxed-closures-failed-recursive-fn-1.rs: 15, 28
+ 22401 compilations
+  1557   with borrow errors
+   283 skipped, needs a proc macro of the test suite
+    20 location-insensitive analysis: timeout
+    50 location-insensitive analysis: crash
+    21 with lines: only vp-rustc rejects
+    11 default accepted, verified rejected
+    69 with lines: only the default rejects
+    60 default rejected, verified accepted
+     2 default rejected, verified crash
+     0 MISSING IN THE INPUT
+
+real	22m21.600s
+user	53m45.637s
+sys	44m8.345s

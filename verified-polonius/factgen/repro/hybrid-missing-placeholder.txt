@@ -1,0 +1,9 @@
+# Official Hybrid misses a subset error that Naive and DatafrogOpt report.
+# Universal region 1 flows into universal region 0 without a declared bound, but region 1 has no
+# `placeholder` fact. The location-insensitive pre-pass looks for undeclared subsets only by
+# following placeholder loans, finds nothing, and Hybrid returns early.
+function hybrid-missing-placeholder points=1 origins=2 loans=0 vars=0 paths=0
+  universal_region(0)
+  universal_region(1)
+  subset_base(1, 0, 0)
+end

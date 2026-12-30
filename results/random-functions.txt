@@ -1,0 +1,30 @@
+Random functions, many of them with yield or become, each compared with a twin in which the variables go away at the end of a block
+(twins.py). "new-official" is the final program with the official engine, without the rules of -Zpolonius=next.
+
+6000 functions
+next: rejects 2825 functions and 2825 twins; only the function: 0, only the twin: 0   {'E0515': 3982, 'E0597': 1178, 'E0626': 1851}
+new: rejects 2825 functions and 2825 twins; only the function: 0, only the twin: 0   {'E0515': 3982, 'E0597': 1178, 'E0626': 1819}
+
+1000 functions
+next: rejects 477 functions and 477 twins; only the function: 0, only the twin: 0   {'E0515': 665, 'E0597': 201, 'E0626': 257}
+new: rejects 477 functions and 477 twins; only the function: 0, only the twin: 0   {'E0515': 666, 'E0597': 200, 'E0626': 256}
+new-official: rejects 487 functions and 487 twins; only the function: 0, only the twin: 0   {'E0515': 697, 'E0597': 280, 'E0626': 265}
+borrows with errors: next 969, official rules 1074, both 965, new 969; in both, but not in new: 0; in new, but not in both: 4
+      in new, but not in both: seed 70017, borrow 4: async fn o24<'a>(r: &'a i32, s: &'a i32, v: &mut Vec<&'a i32>, mut x: i32) -> &'a i32 { let mut y = 1; let mut p = &y; let mut q = &y; let mut w = Two(r, s); if c() { if c() { wait().await; read(p); wait().await; } else { read(s); wait().await; w.0 = same(&y); } read(w.0); w = Two(&x, same(&y)); } else { read(r); } v.push(w.0); loop { w = Two(same(w.0), p); wait().await; let g1 = Loud(r); } w.0 = &y; return p; }
+      in new, but not in both: seed 70019, borrow 1: async fn o29<'a>(r: &'a i32, s: &'a i32, v: &mut Vec<&'a i32>, mut x: i32) -> &'a i32 { let mut y = 1; let mut p = s; let mut q = r; let mut w = Two(r, s); wait().await; if c() { q = r; wait().await; p = w.0; } else { let g1 = Loud(&x); p = &y; read(same(&y)); } w.1 = &y; if c() { if c() { let g2 = Loud(s); read(q); p = r; p = same(&y); } else { let g3 = Loud(p); w.1 = &y; p = q; w = Two(s, &y); } loop { p = &x; p = &y; w.0 = same(&y); } read(s); } else { q = r; } wait().await; return p; }
+      in new, but not in both: seed 70018, borrow 10: async fn o34<'a>(r: &'a i32, s: &'a i32, v: &mut Vec<&'a i32>, mut x: i32) -> &'a i32 { let mut y = 1; let mut p = &y; let mut q = &y; let mut w = Two(r, s); let g1 = Loud(w.0); if c() { q = r; q = s; q = &y; } else { q = q; wait().await; p = w.1; v.push(r); } if c() { read(q); read(s); p = same(&x); wait().await; } else { wait().await; w.0 = &y; let g2 = Loud(&y); } w = Two(same(w.0), &x); q = s; if c() { while c() { v.push(s); w.0 = same(r); } w.0 = &x; w = Two(same(&x), &x); } else { loop { v.push(w.1); } } return same(&x); }
+new-official rejects 10 functions that next accepts: {'async': 2, 'function': 2, 'tail': 2, 'pinned': 3, 'coroutine': 1}
+new-official rejects 10 functions that new accepts: {'async': 2, 'function': 2, 'tail': 2, 'pinned': 3, 'coroutine': 1}
+
+6000 functions
+next: rejects 2930 functions and 2930 twins; only the function: 0, only the twin: 0   {'E0515': 4267, 'E0597': 1160, 'E0626': 1917}
+new: rejects 2930 functions and 2930 twins; only the function: 0, only the twin: 0   {'E0515': 4268, 'E0597': 1160, 'E0626': 1883}
+
+4000 functions
+next: rejects 1938 functions and 1938 twins; only the function: 0, only the twin: 0   {'E0515': 2765, 'E0597': 792, 'E0626': 1178}
+new: rejects 1938 functions and 1938 twins; only the function: 0, only the twin: 0   {'E0515': 2769, 'E0597': 789, 'E0626': 1162}
+
+2,000 more
+2000 functions
+next: rejects 966 functions and 966 twins; only the function: 0, only the twin: 0   {'E0515': 1392, 'E0597': 374, 'E0626': 486}
+new: rejects 966 functions and 966 twins; only the function: 0, only the twin: 0   {'E0515': 1392, 'E0597': 374, 'E0626': 485}

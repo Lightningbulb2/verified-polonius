@@ -1,0 +1,10 @@
+# The same, although both universal regions have a `placeholder` fact: they share one loan. Region 0
+# is known to contain loan 0 because it is its own placeholder loan, so the pre-pass does not notice
+# that region 1 brings it in.
+function hybrid-shared-placeholder points=1 origins=2 loans=1 vars=0 paths=0
+  universal_region(0)
+  universal_region(1)
+  placeholder(0, 0)
+  placeholder(1, 0)
+  subset_base(1, 0, 0)
+end

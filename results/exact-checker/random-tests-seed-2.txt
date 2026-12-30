@@ -1,0 +1,76 @@
+== building
+built $VP_SCRATCH/fuzz-2/vpraw
+built $VP_SCRATCH/fuzz-2/vpraw-checked
+built $VP_SCRATCH/fuzz-2/vpraw-cov: 10932 branches in 215 functions
+== known cases
+== random functions, valid and malformed
+seed 2, 8 jobs, 161 s. Every function: Naive and the Lean checker.
+kind      functions   rows    loan  subset    move    none id out of  refused  +oracle +checked +vpcheck
+                    (mean)  errors  errors  errors             range
+tiny         592992     26   32.2%   16.6%   20.4%   49.8%         0        0    37062   148248   148256
+raw          433440     54   38.4%   21.3%   23.1%   39.9%         0        0    27090   108360   108384
+mir           56800    331   53.1%   21.5%   14.7%   32.8%         0        0     3547    14200    14208
+fz-mix       274857     54   31.5%   15.8%   19.1%   50.4%         0        0    17181    68716    68722
+fz-line       54720     35   16.9%    0.0%   82.4%   15.4%         0        0     3420    13680    13696
+fz-rows      459776     54   49.0%   21.4%    0.0%   41.6%         0        0    28736   114944   114944
+fz-slots     119520    801   63.5%   11.8%    0.0%   33.2%         0        0     6288    29880    29888
+fz-wide       36560    646   62.8%   50.6%   58.5%    5.3%         0        0     2167     9140     9152
+fz-many       53120    661   62.2%   40.1%   11.2%   13.7%         0        0     3133    13280    13280
+bad          236353    204   39.3%   16.0%   20.3%   39.0%    170923   139106     3992   236353    33792
+all         2318138    130   40.3%   18.8%   17.4%   41.7%    170923   139106   132616   756801   554322
+
+How far they got (of the functions run in the counting build):
+kind        counted     moves >63 paths     loans     exact  branches of the checker that ran
+tiny         148248     38.0%      0.0%     54.8%     40.5%  432 of 743
+raw          108360     60.7%      0.1%     72.9%     52.0%  473 of 743
+mir           14200     98.6%      0.0%     79.7%     63.5%  429 of 743
+fz-mix        68713     48.6%      5.0%     57.9%     41.3%  473 of 743
+fz-line       13680     94.4%     82.6%     41.9%     16.9%  387 of 743
+fz-rows      114944      0.0%      0.0%     62.7%     59.1%  395 of 743
+fz-slots      29880      0.0%      0.0%     84.1%     82.0%  418 of 743
+fz-wide        9140     70.3%     26.7%     77.0%     85.5%  496 of 743
+fz-many       13280     13.6%      6.8%     71.7%     79.4%  496 of 743
+bad           59088     23.0%     12.1%     34.0%     18.0%  500 of 743
+all kinds together: 500 of 743 branches
+
+Of these 579533 functions, how many had exactly so many
+                                  62      63      64      65     126     127     128     129
+  loans                          559     592     684     642     550     893     628     334
+  origins                       1934    2136    2190    2250    1989    2273    2220     566
+  origins in the exact stage     189     181     238     210      40     105      94      80
+  paths                          171     217     244     265     195     249     256     101
+  points                         629      76     584      91     182     218     148      27
+  slots                           77      76     127     117      16      64      67      72
+  universal origins              298     294     338     289     312     356     297      13
+  variables                     2194    2358    2217    2230    2107    2289    2152     147
+and how many had
+  no error                                     241774   41.7%
+  1 error                                       92207   15.9%
+  10 to 99 errors                               57963   10.0%
+  100 errors or more                             7276    1.3%
+  a table with a row twice                     423087   73.0%
+  a point that is its own successor            162341   28.0%
+  a point not reachable from the first         128951   22.3%
+  loans or subsets at a point without edges    158819   27.4%
+  universal origin without any other fact        4574    0.8%
+  universal origin without `placeholder`        44930    7.8%
+  loan issued in a universal origin            175927   30.4%
+  loan killed where it is issued               139411   24.1%
+  loan issued more than once                   218988   37.8%
+  subset of an origin in itself                253057   43.7%
+  rows of a subset at every point               92591   16.0%
+  rows of a subset at every point but one       54380    9.4%
+  a pair that holds everywhere                 243148   42.0%
+  a pair that holds everywhere and has rows as well    78493   13.5%
+  a pair that holds everywhere, but no point     1465    0.3%
+  path assigned and moved at one point          98342   17.0%
+  nested paths                                 170565   29.4%
+no disagreement
+
+== functions developed from those that made the checker do something new
+evolved, seed 2, 55 s: 9569 functions; 90% reached the exact stage; 70% had loan errors, 43% subset errors, 21% move errors. 1048 kept because they did something new.
+
+== damaged bundle files
+damaged bundles, seed 2, 40 s: 12418 files. 4387 read to the end, 7934 rejected with a message, 97 not judged because of a huge count, 0 wrong. 3401 functions refused.
+
+PASSED: nothing wrong found (seed 2)

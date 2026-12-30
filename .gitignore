@@ -1,0 +1,13 @@
+# What the scripts download or build: verified-polonius-build/README.md says what lands there.
+/verified-polonius-build/*
+!/verified-polonius-build/README.md
+.lake/
+target/
+__pycache__/
+
+# rustc's own tests, if they were fetched as docs/usage.md says.
+/rust-tests/
+
+# Earlier versions, kept on the author's computer only.
+/verified-polonius-old/
+/safety-proof/archive/

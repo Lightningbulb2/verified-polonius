@@ -1,0 +1,15 @@
+bench/in-rustc.sh: seconds of borrow checking in rustc's modes and in vp-rustc, for each crate of corpus/mini. One run, 2026-12-29.
+
+| crate | default | `next` | `legacy` | of that the engine | `vp-rustc` | of that the checker |
+|---|---|---|---|---|---|---|
+| ttf_parser | 0.23 s | 0.27 s | 14.50 s | 14.12 s | 0.22 s | 0.01 s |
+| regex_automata | 0.33 s | 0.35 s | 6.52 s | 6.03 s | 0.31 s | 0.01 s |
+| miniz_oxide | 0.04 s | 0.04 s | 3.75 s | 3.69 s | 0.03 s | 0.00 s |
+| regex_syntax | 0.13 s | 0.15 s | 2.18 s | 2.03 s | 0.12 s | 0.01 s |
+| aho_corasick | 0.10 s | 0.11 s | 1.84 s | 1.71 s | 0.09 s | 0.00 s |
+| winnow | 0.11 s | 0.12 s | 1.21 s | 1.10 s | 0.10 s | 0.00 s |
+| memchr | 0.05 s | 0.05 s | 0.91 s | 0.84 s | 0.04 s | 0.00 s |
+| weezl | 0.02 s | 0.03 s | 0.80 s | 0.77 s | 0.02 s | 0.00 s |
+| adler2 | 0.00 s | 0.00 s | 0.06 s | 0.05 s | 0.00 s | 0.00 s |
+| all together | 1.02 s | 1.13 s | 31.78 s | 30.35 s | 0.94 s | 0.04 s |
+| without building the MIR | 0.69 s | 0.75 s | 30.74 s | | 0.53 s | |

@@ -1,0 +1,46 @@
+$ scripts/fuzz.sh
+
+    45462 accepted
+    30024 accepted, and no value is missing
+    40144 accepted, and the variants are certain
+    15946 accepted, and the variants are certain, with match
+    25817 accepted by all three checks
+      110 accepted only because a part is used without the rest
+      164 accepted only by Alpha
+      138 accepted only by the official rules
+    13881 accepted, with calls
+     3565 accepted, with loans in a called function
+     3442 accepted, with types that contain themselves
+       20 errors, but none in common
+     3036 not valid
+    28285 rejected
+      462 rejected only for lifetimes
+     3217 rejected, really wrong
+    36992   run after all three checks: end
+    14642   run after all three checks: steps
+    10408   run after all three checks that looks into an enum
+    62433   run: end
+     1849   run: invalid
+    20992   run: steps
+     1857   run: uninit
+     3793   run: variant
+    12690   run with a call: end
+       68   run with a call: invalid
+     2832   run with a call: steps
+      548   run with a call: uninit
+      280   run with a call: variant
+     9435   run with a return: end
+       67   run with a return: invalid
+     1167   run with a return: steps
+       54   run with a return: uninit
+      260   run with a return: variant
+    59074   run with certain variants: end
+    19647   run with certain variants: steps
+     1567   run with certain variants: uninit
+    39239   run without missing values: end
+     1807   run without missing values: invalid
+    15295   run without missing values: steps
+     3707   run without missing values: variant
+16 of 16 processes finished, 0 found an accepted program that goes wrong
+
+exit 0

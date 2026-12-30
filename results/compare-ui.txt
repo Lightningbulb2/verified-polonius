@@ -1,0 +1,202 @@
+rustc/compare-ui.py for all of rustc's tests in tests/ui
+
+official engine out of time: array-slice-vec/subslice-patterns-const-eval-match.rs (verified: accepted)
+changed by the repairs: borrowck/alias-liveness/alias-static-interface-lifetime-151861.rs: official crash, now rejected
+default accepted, verified rejected: borrowck/alias-liveness/alias-static-interface-lifetime-151861.rs
+changed by the repairs: borrowck/alias-liveness/gat-outlives-env.rs (edition2015): official crash, now rejected
+changed by the repairs: borrowck/alias-liveness/gat-outlives-env.rs (edition2024): official crash, now rejected
+changed by the repairs: borrowck/alias-liveness/gat-outlives-env.rs (polonius_alpha): official crash, now rejected
+changed by the repairs: borrowck/alias-liveness/gat-outlives.rs (edition2024): official crash, now rejected
+default accepted, verified rejected: borrowck/alias-liveness/gat-outlives.rs (edition2024)
+changed by the repairs: borrowck/alias-liveness/gat-outlives.rs (polonius_alpha): official crash, now rejected
+default accepted, verified rejected: borrowck/alias-liveness/gat-outlives.rs (polonius_alpha)
+changed by the repairs: borrowck/alias-liveness/gat-static-unnormalized.rs (old): official crash, now rejected
+default accepted, verified rejected: borrowck/alias-liveness/gat-static-unnormalized.rs (old)
+changed by the repairs: borrowck/alias-liveness/gat-static-unnormalized.rs (next): official crash, now rejected
+default accepted, verified rejected: borrowck/alias-liveness/gat-static-unnormalized.rs (next)
+changed by the repairs: borrowck/alias-liveness/gat-static.rs: official crash, now rejected
+default accepted, verified rejected: borrowck/alias-liveness/gat-static.rs
+changed by the repairs: borrowck/alias-liveness/higher-ranked-use-bound.rs: official crash, now accepted
+changed by the repairs: borrowck/alias-liveness/higher-ranked.rs: official crash, now rejected
+default accepted, verified rejected: borrowck/alias-liveness/higher-ranked.rs
+changed by the repairs: borrowck/alias-liveness/nested-rpit.rs: official crash, now accepted
+changed by the repairs: borrowck/alias-liveness/opaque-capture.rs: official crash, now rejected
+default accepted, verified rejected: borrowck/alias-liveness/opaque-capture.rs
+changed by the repairs: borrowck/alias-liveness/rpit-static-use-bound.rs: official crash, now accepted
+changed by the repairs: borrowck/alias-liveness/rpit-static.rs: official crash, now rejected
+default accepted, verified rejected: borrowck/alias-liveness/rpit-static.rs
+changed by the repairs: borrowck/alias-liveness/rpitit-static.rs: official crash, now accepted
+changed by the repairs: borrowck/alias-liveness/rtn-static.rs: official crash, now rejected
+default accepted, verified rejected: borrowck/alias-liveness/rtn-static.rs
+changed by the repairs: borrowck/alias-liveness/unrelated-bounds-liveness.rs: official crash, now rejected
+default accepted, verified rejected: borrowck/alias-liveness/unrelated-bounds-liveness.rs
+changed by the repairs: borrowck/dont-kill-shallow-borrows-on-child-writes.rs: official accepted, now rejected
+official engine out of time: borrowck/multiple-mutable-borrows-error-65131.rs (verified: rejected)
+changed by the repairs: borrowck/overwrite-anon-late-param-regions.rs: official crash, now rejected
+official engine out of time: cast/supported-cast.rs (verified: accepted)
+changed by the repairs: closures/opaque-upvar.rs (next): official crash, now accepted
+changed by the repairs: closures/supertrait-hint-cycle.rs (old): official crash, now accepted
+official engine out of time: closures/supertrait-hint-cycle.rs (next) (verified: timeout)
+changed by the repairs: coroutine/delayed-obligations-emit.rs (next): official crash, now rejected
+changed by the repairs: coroutine/layout-error.rs: official crash, now rejected
+changed by the repairs: coroutine/resume-arg-outlives.rs: official crash, now rejected
+official engine out of time: debuginfo/debuginfo-inline-callsite-location-macro-1.rs (verified: accepted)
+official engine out of time: debuginfo/debuginfo-inline-callsite-location-macro-2.rs (verified: accepted)
+official engine out of time: derives/six-hundred-fields.rs (verified: accepted)
+changed by the repairs: drop/lint-tail-expr-drop-order-borrowck.rs: official accepted, now rejected
+official engine out of time: expr/if/expr-stack-overflow.rs (verified: accepted)
+changed by the repairs: feature-gates/feature-gate-type_alias_impl_trait.rs: official crash, now rejected
+official engine out of time: float/classify-runtime-const.rs (opt) (verified: accepted)
+official engine out of time: float/classify-runtime-const.rs (noopt) (verified: accepted)
+changed by the repairs: impl-trait/bivariant-lifetime-liveness.rs: official crash, now accepted
+changed by the repairs: impl-trait/impl-fn-hrtb-bounds-2.rs (edition2015): official crash, now rejected
+changed by the repairs: impl-trait/impl-fn-parsing-ambiguities.rs: official crash, now rejected
+changed by the repairs: impl-trait/impl-fn-predefined-lifetimes.rs (edition2015): official crash, now rejected
+changed by the repairs: impl-trait/impl-fn-predefined-lifetimes.rs (edition2024): official crash, now rejected
+changed by the repairs: impl-trait/impl-fn-rpit-opaque-107883.rs: official crash, now accepted
+changed by the repairs: impl-trait/impl_fn_associativity.rs: official crash, now accepted
+changed by the repairs: impl-trait/issues/issue-99073-2.rs: official crash, now rejected
+changed by the repairs: impl-trait/issues/issue-99073.rs: official crash, now rejected
+changed by the repairs: impl-trait/nested_impl_trait.rs: official crash, now rejected
+changed by the repairs: impl-trait/non-defining-uses/as-projection-term.rs (next): official crash, now accepted
+changed by the repairs: impl-trait/non-defining-uses/recursive-call.rs (next): official crash, now accepted
+changed by the repairs: impl-trait/non-defining-uses/shex_compat-regression-test.rs (next): official crash, now accepted
+changed by the repairs: impl-trait/recursive-bound-eval.rs (next): official crash, now accepted
+changed by the repairs: impl-trait/recursive-coroutine-boxed.rs (next): official crash, now accepted
+changed by the repairs: impl-trait/recursive-coroutine-indirect.rs (next): official crash, now rejected
+changed by the repairs: impl-trait/rpit/early_bound.rs (current): official crash, now rejected
+changed by the repairs: impl-trait/rpit/early_bound.rs (next): official crash, now accepted
+official engine out of time: intrinsics/intrinsics-integer.rs (verified: accepted)
+changed by the repairs: lint/lint-unnecessary-parens.rs: official crash, now rejected
+official engine out of time: macros/stringify.rs (verified: accepted)
+official engine out of time: match/match-stack-overflow-72933-.rs (verified: accepted)
+default rejected, verified accepted: nll/issue-46589.rs (nll)
+default rejected, verified accepted: nll/issue-46589.rs (polonius)
+default rejected, verified accepted: nll/issue-46589.rs (legacy)
+default rejected, verified accepted: nll/polonius/filtering-lending-iterator-issue-92985.rs (nll)
+default rejected, verified accepted: nll/polonius/filtering-lending-iterator-issue-92985.rs (polonius)
+default rejected, verified accepted: nll/polonius/filtering-lending-iterator-issue-92985.rs (legacy)
+default rejected, verified accepted: nll/polonius/flow-sensitive-invariance.rs (nll)
+default rejected, verified accepted: nll/polonius/flow-sensitive-invariance.rs (polonius)
+default rejected, verified accepted: nll/polonius/flow-sensitive-invariance.rs (legacy)
+default rejected, verified accepted: nll/polonius/iterating-updating-cursor-issue-108704.rs (nll)
+default rejected, verified accepted: nll/polonius/iterating-updating-cursor-issue-108704.rs (polonius)
+default rejected, verified accepted: nll/polonius/iterating-updating-cursor-issue-108704.rs (legacy)
+default rejected, verified accepted: nll/polonius/iterating-updating-cursor-issue-57165.rs (nll)
+default rejected, verified accepted: nll/polonius/iterating-updating-cursor-issue-57165.rs (polonius)
+default rejected, verified accepted: nll/polonius/iterating-updating-cursor-issue-57165.rs (legacy)
+default rejected, verified accepted: nll/polonius/iterating-updating-cursor-issue-63908.rs (nll)
+default rejected, verified accepted: nll/polonius/iterating-updating-cursor-issue-63908.rs (polonius)
+default rejected, verified accepted: nll/polonius/iterating-updating-cursor-issue-63908.rs (legacy)
+default rejected, verified accepted: nll/polonius/iterating-updating-mutref.rs (nll)
+default rejected, verified accepted: nll/polonius/iterating-updating-mutref.rs (polonius)
+default rejected, verified accepted: nll/polonius/iterating-updating-mutref.rs (legacy)
+changed by the repairs: nll/polonius/lending-iterator-sanity-checks.rs (nll): official crash, now rejected
+changed by the repairs: nll/polonius/lending-iterator-sanity-checks.rs (polonius): official crash, now rejected
+default rejected, verified accepted: nll/polonius/location-insensitive-constraints-issue-70044.rs (nll)
+default rejected, verified accepted: nll/polonius/location-insensitive-constraints-issue-70044.rs (polonius)
+default rejected, verified accepted: nll/polonius/location-insensitive-constraints-issue-70044.rs (legacy)
+accepted because `next` accepts it: nll/polonius/nll-legacy-unnecessary-error.rs (nll)
+changed by the repairs: nll/polonius/nll-legacy-unnecessary-error.rs (nll): official rejected, now accepted
+default rejected, verified accepted: nll/polonius/nll-legacy-unnecessary-error.rs (nll)
+accepted because `next` accepts it: nll/polonius/nll-legacy-unnecessary-error.rs (polonius)
+changed by the repairs: nll/polonius/nll-legacy-unnecessary-error.rs (polonius): official rejected, now accepted
+default rejected, verified accepted: nll/polonius/nll-legacy-unnecessary-error.rs (polonius)
+accepted because `next` accepts it: nll/polonius/nll-legacy-unnecessary-error.rs (legacy)
+changed by the repairs: nll/polonius/nll-legacy-unnecessary-error.rs (legacy): official rejected, now accepted
+default rejected, verified accepted: nll/polonius/nll-legacy-unnecessary-error.rs (legacy)
+default rejected, verified accepted: nll/polonius/nll-problem-case-2-issue-92038.rs (nll)
+default rejected, verified accepted: nll/polonius/nll-problem-case-2-issue-92038.rs (polonius)
+default rejected, verified accepted: nll/polonius/nll-problem-case-2-issue-92038.rs (legacy)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-112087.rs (nll)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-112087.rs (polonius)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-112087.rs (legacy)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-123839.rs (nll)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-123839.rs (polonius)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-123839.rs (legacy)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-124070.rs (nll)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-124070.rs (polonius)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-124070.rs (legacy)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-124254.rs (nll)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-124254.rs (polonius)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-124254.rs (legacy)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-21906.rs (nll)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-21906.rs (polonius)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-21906.rs (legacy)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-51526.rs (nll)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-51526.rs (polonius)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-51526.rs (legacy)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-51545.rs (nll)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-51545.rs (polonius)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-51545.rs (legacy)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-54663.rs (nll)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-54663.rs (polonius)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-54663.rs (legacy)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-58787.rs (nll)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-58787.rs (polonius)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-58787.rs (legacy)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-68934.rs (nll)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-68934.rs (polonius)
+default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-68934.rs (legacy)
+official engine out of time: numbers-arithmetic/num-wrapping.rs (verified: accepted)
+official engine out of time: numbers-arithmetic/saturating-float-casts-impl.rs (verified: rejected)
+official engine out of time: numbers-arithmetic/saturating-float-casts-wasm.rs (verified: accepted)
+official engine out of time: numbers-arithmetic/saturating-float-casts.rs (verified: accepted)
+official engine out of time: parser/survive-peano-lesson-queue.rs (verified: accepted)
+default rejected, verified crash: reborrow/custom_marker_mut_field_borrow.rs
+default rejected, verified crash: reborrow/custom_marker_place_conflict_field.rs
+changed by the repairs: reborrow/reborrow-generic-mut-field-aliasing.rs: official accepted, now rejected
+official engine out of time: recursion/issue-86784.rs (verified: accepted)
+official engine out of time: recursion/many-statements-no-overflow.rs (verified: accepted)
+changed by the repairs: traits/next-solver/coroutine_query_cycle.rs: official crash, now accepted
+changed by the repairs: traits/next-solver/normalize/always_rerun_normalizing_opaques.rs: official crash, now accepted
+changed by the repairs: traits/next-solver/opaques/ambig-in-mir-typeck.rs: official crash, now accepted
+changed by the repairs: traits/next-solver/opaques/eventually-constrained-region.rs: official crash, now accepted
+changed by the repairs: traits/next-solver/opaques/implied-bounds-cyclic-reasoning.rs (current): official crash, now rejected
+changed by the repairs: traits/next-solver/opaques/implied-bounds-cyclic-reasoning.rs (next): official crash, now rejected
+changed by the repairs: traits/next-solver/opaques/implied-bounds-opaque-hidden-in-closure-sig.rs (next): official crash, now accepted
+changed by the repairs: traits/next-solver/opaques/non-defining-use-borrowck-issue-145748.rs: official crash, now accepted
+changed by the repairs: traits/next-solver/opaques/report-all-unexpected-hidden-errors.rs: official crash, now rejected
+changed by the repairs: type-alias-impl-trait/closure_args.rs: official crash, now accepted
+changed by the repairs: type-alias-impl-trait/closure_args2.rs: official crash, now accepted
+changed by the repairs: type-alias-impl-trait/closure_infer.rs: official crash, now accepted
+changed by the repairs: type-alias-impl-trait/const_generic_type.rs (infer): official crash, now rejected
+changed by the repairs: type-alias-impl-trait/defined-in-closure-external-lifetime.rs (current): official crash, now rejected
+changed by the repairs: type-alias-impl-trait/defined-in-closure-external-lifetime.rs (next): official crash, now rejected
+changed by the repairs: type-alias-impl-trait/destructure_tait-ice-113594.rs (current): official crash, now accepted
+changed by the repairs: type-alias-impl-trait/duplicate-lifetimes-from-rpit-containing-tait2.rs: official crash, now accepted
+changed by the repairs: type-alias-impl-trait/error-tainting-issue-122904.rs (old): official crash, now rejected
+changed by the repairs: type-alias-impl-trait/hkl_forbidden.rs: official crash, now rejected
+changed by the repairs: type-alias-impl-trait/hkl_forbidden4.rs: official crash, now rejected
+changed by the repairs: type-alias-impl-trait/in-assoc-ty-early-bound.rs: official crash, now rejected
+changed by the repairs: type-alias-impl-trait/in-assoc-ty-early-bound2.rs: official crash, now rejected
+changed by the repairs: type-alias-impl-trait/issue-63263-closure-return.rs: official crash, now accepted
+changed by the repairs: type-alias-impl-trait/issue-65679-inst-opaque-ty-from-val-twice.rs: official crash, now accepted
+changed by the repairs: type-alias-impl-trait/issue-96572-unconstrained.rs (default): official crash, now accepted
+changed by the repairs: type-alias-impl-trait/itiat-allow-nested-closures.rs (ok): official crash, now accepted
+changed by the repairs: type-alias-impl-trait/nested_in_closure.rs: official crash, now accepted
+changed by the repairs: type-alias-impl-trait/recursive-drop-elaboration-2.rs (old): official crash, now rejected
+changed by the repairs: type-alias-impl-trait/recursive-drop-elaboration.rs (old): official crash, now rejected
+changed by the repairs: type-alias-impl-trait/split-paths-may-dangle.rs: official crash, now accepted
+changed by the repairs: type-alias-impl-trait/static-lifetime-through-closure-issue-122775.rs: official crash, now accepted
+changed by the repairs: type-alias-impl-trait/taint-polymorphization-ice.rs (current): official crash, now rejected
+changed by the repairs: type-alias-impl-trait/tait-normalize.rs (current): official crash, now accepted
+DIFFERENT: unsafe-binders/cat-projection.rs (e2021): crash, verified: accepted
+changed by the repairs: unsafe-binders/cat-projection.rs (e2021): official crash, now accepted
+ 22377 same output with both engines
+  9205   accepted
+ 11629   rejected
+   283 skipped, needs a proc macro of the test suite
+  1494   rejected with borrow errors
+    20 official engine out of time
+    49   crash
+    86 changed by the repairs
+    11 default accepted, verified rejected
+    60 default rejected, verified accepted
+     3 accepted because `next` accepts it
+     2 default rejected, verified crash
+     1 DIFFERENT
+
+real	26m52.929s
+user	92m4.441s
+sys	68m1.399s

@@ -1,0 +1,18 @@
+[package]
+name = "vph"
+version = "0.1.0"
+edition = "2021"
+description = "Baseline harness: rustc fact dumps -> bundles, and the official polonius-engine run on them"
+publish = false
+
+[dependencies]
+polonius-engine = "=0.13.0"
+log = "0.4"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+debug = 1
+
+[workspace]

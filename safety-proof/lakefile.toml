@@ -1,0 +1,40 @@
+name = "safety"
+version = "0.1.0"
+defaultTargets = ["Safety", "Testing", "fuzz", "against-rustc", "native", "real-functions", "link"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "vp"
+path = "deps/vp"
+
+[[lean_lib]]
+name = "Safety"
+roots = ["Safety"]
+
+# Tests, not part of the proof.
+[[lean_lib]]
+name = "Testing"
+roots = ["Testing.Random", "Testing.Examples", "Testing.Mutate", "Testing.Gaps", "Testing.Variants", "Testing.Read", "Testing.Write"]
+
+[[lean_exe]]
+name = "fuzz"
+root = "Testing.Fuzz"
+
+[[lean_exe]]
+name = "against-rustc"
+root = "Testing.Rustc"
+
+[[lean_exe]]
+name = "native"
+root = "Testing.Native"
+
+[[lean_exe]]
+name = "real-functions"
+root = "Testing.Real"
+
+[[lean_exe]]
+name = "link"
+root = "Testing.Link"

@@ -1,0 +1,25 @@
+live: all 2^17 = 131072 inputs, mismatches (errors or any intermediate relation): 0   (888.8ms)
+           0  inputs with a loan error
+           0  inputs with a move error
+           0  inputs with a subset error
+
+init: all 2^22 = 4194304 inputs, mismatches (errors or any intermediate relation): 0   (22.6s)
+           0  inputs with a loan error
+     2780544  inputs with a move error
+           0  inputs with a subset error
+
+drop: all 2^22 = 4194304 inputs, mismatches (errors or any intermediate relation): 0   (41.8s)
+           0  inputs with a loan error
+           0  inputs with a move error
+           0  inputs with a subset error
+
+loans: all 2^22 = 4194304 inputs, mismatches (errors or any intermediate relation): 0   (40.2s)
+     3675136  inputs with a loan error
+           0  inputs with a move error
+      638976  inputs with a subset error
+
+closure: all 2^22 = 4194304 inputs, mismatches (errors or any intermediate relation): 0   (48.0s)
+     1572864  inputs with a loan error
+           0  inputs with a move error
+      972288  inputs with a subset error
+

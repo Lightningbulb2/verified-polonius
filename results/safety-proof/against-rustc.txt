@@ -1,0 +1,32 @@
+$ scripts/against-rustc.sh
+
+   19941 functions
+   19748 the-same
+       0 different
+     193 no-facts,-rustc-crashed
+     396 no-messages-from-Polonius-next
+    3060 not-compared-with-Polonius-next
+     395 no-messages-from-vp-rustc
+   13379 without-errors-for-vp-rustc
+       2 accepted-only-by-the-official-rules
+      41 accepted-only-by-Polonius-next
+     723 not-the-same-errors-for-both-rule-sets
+       0 accepted-by-only-one-of-Alpha-and-Polonius-next
+       1 accepted-by-Alpha-only-without-own-lifetimes
+ 1340700 control-flow
+   23567 loans
+   88761 invalidated
+   32999 killed
+  171141 used
+  577994 defined
+    4687 dropped
+       0 drop-needs
+  552710 live-loans
+   18091 errors
+   20707 undeclared
+   10531 errors-of-Polonius-next
+   14736 errors-of-vp-rustc
+     407 undeclared-for-vp-rustc
+Each of 31 wrong versions was noticed.
+
+exit 0

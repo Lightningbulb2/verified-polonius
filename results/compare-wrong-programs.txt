@@ -1,0 +1,57 @@
+The same as compare-crates.txt for wrong programs.
+
+== all of rustc's tests in tests/ui (50 crash with every compiler in this mode or because of unfinished features; 1 is out of time)
+ 22,401 compilations
+  8,647   ended with 0
+ 13,703   ended with 1
+    283 skipped
+     50   ended with 101
+      1   ended with None
+loans at ends: return 33454, unwinding 32812, coroutine dropped 817, tail call 3, yield 151
+   68,605 functions have an outline
+   68,605 of these outlines describe the function
+   68,028 are accepted by the quick check, in 0.03 s
+      577 more are accepted under conditions, which the creators of these closures have to fulfil
+        0 have errors according to the exact checker, which takes 0.80 s for all
+    2,052 more functions have no outline, because rustc saw that the quick check would say no
+The 7 functions of anon-const-type-of-issue-158818.rs are missing here: it is compiled with -Zthreads=0, and several threads wrote into
+one file. With one thread, all 7 outlines describe their functions. That makes 68,612.
+
+== real libraries with inserted errors (rustc/insert-errors.py --kind borrows --share 0.5 --seed 1)
+   1234 libraries
+ 848438 borrows added
+  11909 lines with wrong borrows or lifetimes, says rustc
+     39 lines that only rustc rejects
+      0 lines that only vp-rustc rejects
+loans at ends: return 1160120, unwinding 1155907, coroutine dropped 8823, tail call 0, yield 0
+4.7G
+  944,680 functions have an outline
+  944,680 of these outlines describe the function
+  929,937 are accepted by the quick check, in 1.09 s
+   14,743 more are accepted under conditions, which the creators of these closures have to fulfil
+        0 have errors according to the exact checker, which takes 23.47 s for all
+    8,790 more functions have no outline, because rustc saw that the quick check would say no
+all outlines are right
+
+== real libraries with inserted errors (rustc/insert-errors.py --kind ends --share 0.5 --seed 1)
+crash or out of time: comrak-1.4.0: rustc 1, vp-rustc None
+crash or out of time: libbz2-rs-sys-0.2.8: rustc 1, vp-rustc None
+crash or out of time: naga-31.0.1: rustc 1, vp-rustc None
+crash or out of time: nu-protocol-0.118.0: rustc 1, vp-rustc None
+crash or out of time: rustfft-6.4.1: rustc 1, vp-rustc None
+crash or out of time: rustpython-parser-0.4.0: rustc 1, vp-rustc None
+   1234 libraries
+ 848438 borrows added
+ 450067 lines with wrong borrows or lifetimes, says rustc
+    349 lines that only rustc rejects
+      6 lines that only vp-rustc rejects
+      6 crash or out of time
+loans at ends: return 1212937, unwinding 1208730, coroutine dropped 9784, tail call 0, yield 0
+4.2G
+  823,036 functions have an outline
+  823,036 of these outlines describe the function
+  806,558 are accepted by the quick check, in 0.45 s
+   16,478 more are accepted under conditions, which the creators of these closures have to fulfil
+        0 have errors according to the exact checker, which takes 9.64 s for all
+  136,214 more functions have no outline, because rustc saw that the quick check would say no
+all outlines are right

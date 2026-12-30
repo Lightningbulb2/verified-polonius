@@ -1,0 +1,17 @@
+placeholder facts random: 1000000 inputs
+  DatafrogOpt loan errors differ from Naive on 0 inputs
+  DatafrogOpt subset errors differ from Naive on 0 inputs
+  DatafrogOpt move errors differ from Naive on 0 inputs
+  Hybrid loan errors differ from Naive on 0 inputs
+  Hybrid subset errors differ from Naive on 23287 inputs
+    smallest: universal_region[1, 0] subset_base[(1, 0, 0)] 
+    Naive: loan {} subset {(1, 0, 0)} move {}
+    other: loan {} subset {} move {}
+  Hybrid move errors differ from Naive on 0 inputs
+placeholder facts as rustc emits them: 1000000 inputs
+  DatafrogOpt loan errors differ from Naive on 0 inputs
+  DatafrogOpt subset errors differ from Naive on 0 inputs
+  DatafrogOpt move errors differ from Naive on 0 inputs
+  Hybrid loan errors differ from Naive on 0 inputs
+  Hybrid subset errors differ from Naive on 0 inputs
+  Hybrid move errors differ from Naive on 0 inputs

@@ -1,0 +1,8 @@
+$ scripts/native.sh
+
+4000 programs, 16000 runs at each level: 7200 get to the end, 984 end with a panic, 766 are aborted, 7050 are stopped;
+in 2522 a function is called, and in 2339 memory is freed
+All runs are the same as in the model.
+Each of 11 mistakes in the model was noticed.
+
+exit 0

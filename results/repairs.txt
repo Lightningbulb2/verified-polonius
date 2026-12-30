@@ -1,0 +1,178 @@
+== vp-rustc
+ok   accepted.rs: 0 of 0 errors found
+ok   caller.rs: 9 of 9 errors found
+ok   conditions.rs: 16 of 16 errors found
+ok   conflicts.rs: 8 of 8 errors found
+ok   ends.rs: 31 of 31 errors found
+ok   hidden.rs: 14 of 14 errors found
+ok   interface.rs: 8 of 8 errors found
+ok   moves.rs: 11 of 11 errors found
+ok   opaque.rs: 7 of 7 errors found
+ok   other.rs: 11 of 11 errors found
+ok   reasons.rs: 7 of 7 errors found
+
+== rustc
+FAIL accepted.rs: 0 of 0 errors found
+       unexpected: line 130: cannot borrow `*all` as mutable more than once at a time
+       unexpected: line 140: cannot borrow `*all` as mutable more than once at a time
+ok   caller.rs: 9 of 9 errors found
+FAIL conditions.rs: 16 of 16 errors found
+       unexpected: line 68: lifetime may not live long enough
+       unexpected: line 70: lifetime may not live long enough
+       unexpected: line 65: one or more lifetime errors were found in this item
+       unexpected: line 79: lifetime may not live long enough
+       unexpected: line 81: lifetime may not live long enough
+       unexpected: line 76: one or more lifetime errors were found in this item
+       unexpected: line 57: lifetime may not live long enough
+       unexpected: line 59: lifetime may not live long enough
+       unexpected: line 54: one or more lifetime errors were found in this item
+       unexpected: line 91: lifetime may not live long enough
+       unexpected: line 93: lifetime may not live long enough
+       unexpected: line 88: one or more lifetime errors were found in this item
+       unexpected: line 193: lifetime may not live long enough
+       unexpected: line 195: lifetime may not live long enough
+       unexpected: line 189: one or more lifetime errors were found in this item
+ok   conflicts.rs: 8 of 8 errors found
+FAIL ends.rs: 30 of 31 errors found
+       missed: line 342: borrow may still be in use when coroutine yields
+       unexpected: line 93: cannot return value referencing function parameter `x`
+       unexpected: line 101: cannot return value referencing local variable `x`
+       unexpected: line 105: `x` does not live long enough
+       unexpected: line 105: `x` does not live long enough
+       unexpected: line 114: borrow may still be in use when coroutine yields
+       unexpected: line 118: cannot return value referencing function parameter `x`
+       unexpected: line 34: cannot return value referencing function parameter `x`
+       unexpected: line 42: cannot return value referencing local variable `x`
+       unexpected: line 49: cannot return value referencing function parameter `x`
+       unexpected: line 56: cannot return value referencing function parameter `x`
+       unexpected: line 66: cannot return value referencing function parameter `x`
+       unexpected: line 74: cannot return value referencing function parameter `x`
+       unexpected: line 81: `x` does not live long enough
+       unexpected: line 154: cannot return value referencing function parameter `x`
+       unexpected: line 161: thread-local variable borrowed past end of function
+ok   hidden.rs: 14 of 14 errors found
+FAIL interface.rs: 5 of 8 errors found
+       missed: line 93: cannot assign to `value` because it is borrowed
+       missed: line 108: cannot assign to `value` because it is borrowed
+       missed: line 122: cannot assign to `value` because it is borrowed
+ok   moves.rs: 11 of 11 errors found
+FAIL opaque.rs: 7 of 7 errors found
+       unexpected: line 100: cannot borrow `*map` as mutable more than once at a time
+       unexpected: line 101: cannot borrow `*map` as mutable more than once at a time
+       unexpected: line 106: `x` does not live long enough
+FAIL other.rs: 10 of 11 errors found
+       missed: line 41: cannot borrow `value` as mutable because it is also borrowed as immutable
+FAIL reasons.rs: 6 of 7 errors found
+       missed: line 32: lifetime may not live long enough
+
+== rustc -Zpolonius=next
+ok   accepted.rs: 0 of 0 errors found
+FAIL caller.rs: 7 of 9 errors found
+       missed: line 36: cannot assign to `*value` because it is borrowed
+       missed: line 45: cannot assign to `*value` because it is borrowed
+FAIL conditions.rs: 16 of 16 errors found
+       unexpected: line 68: lifetime may not live long enough
+       unexpected: line 70: lifetime may not live long enough
+       unexpected: line 65: one or more lifetime errors were found in this item
+       unexpected: line 79: lifetime may not live long enough
+       unexpected: line 81: lifetime may not live long enough
+       unexpected: line 76: one or more lifetime errors were found in this item
+       unexpected: line 57: lifetime may not live long enough
+       unexpected: line 59: lifetime may not live long enough
+       unexpected: line 54: one or more lifetime errors were found in this item
+       unexpected: line 91: lifetime may not live long enough
+       unexpected: line 93: lifetime may not live long enough
+       unexpected: line 88: one or more lifetime errors were found in this item
+       unexpected: line 193: lifetime may not live long enough
+       unexpected: line 195: lifetime may not live long enough
+       unexpected: line 189: one or more lifetime errors were found in this item
+ok   conflicts.rs: 8 of 8 errors found
+FAIL ends.rs: 27 of 31 errors found
+       missed: line 342: borrow may still be in use when coroutine yields
+       missed: line 399: cannot return value referencing function parameter `x`
+       missed: line 414: `x` does not live long enough
+       missed: line 428: cannot return value referencing function parameter `x`
+FAIL hidden.rs: 7 of 14 errors found
+       missed: line 39: cannot assign to `value` because it is borrowed
+       missed: line 92: cannot assign to `value` because it is borrowed
+       missed: line 103: cannot assign to `value` because it is borrowed
+       missed: line 117: cannot assign to `value` because it is borrowed
+       missed: line 129: cannot assign to `value` because it is borrowed
+       missed: line 137: cannot assign to `value` because it is borrowed
+       missed: line 143: cannot assign to `value` because it is borrowed
+FAIL interface.rs: 0 of 8 errors found
+       missed: line 22: cannot assign to `value` because it is borrowed
+       missed: line 34: cannot assign to `value` because it is borrowed
+       missed: line 48: cannot assign to `value` because it is borrowed
+       missed: line 78: cannot assign to `value` because it is borrowed
+       missed: line 93: cannot assign to `value` because it is borrowed
+       missed: line 108: cannot assign to `value` because it is borrowed
+       missed: line 122: cannot assign to `value` because it is borrowed
+       missed: line 143: cannot assign to `value` because it is borrowed
+ok   moves.rs: 11 of 11 errors found
+FAIL opaque.rs: 2 of 7 errors found
+       missed: line 43: `local` does not live long enough
+       missed: line 51: `x` does not live long enough
+       missed: line 59: `list` does not live long enough
+       missed: line 74: borrow may still be in use when destructor runs
+       missed: line 87: `local` does not live long enough
+FAIL other.rs: 6 of 11 errors found
+       missed: line 18: cannot assign to `*value` because it is borrowed
+       missed: line 41: cannot borrow `value` as mutable because it is also borrowed as immutable
+       missed: line 80: cannot assign to `value` because it is borrowed
+       missed: line 103: cannot assign to `*value` because it is borrowed
+       missed: line 189: cannot assign to `value` because it is borrowed
+FAIL reasons.rs: 6 of 7 errors found
+       missed: line 32: lifetime may not live long enough
+
+== rustc -Zpolonius=legacy
+FAIL accepted.rs: 0 of 0 errors found, exit status 101
+FAIL caller.rs: 2 of 9 errors found
+       missed: line 36: cannot assign to `*value` because it is borrowed
+       missed: line 45: cannot assign to `*value` because it is borrowed
+       missed: line 60: cannot borrow `*t` as mutable more than once at a time
+       missed: line 79: cannot borrow `*t` as mutable more than once at a time
+       missed: line 109: cannot borrow `*t` as mutable more than once at a time
+       missed: line 121: lifetime may not live long enough
+       missed: line 135: lifetime may not live long enough
+ok   conditions.rs: 16 of 16 errors found
+ok   conflicts.rs: 8 of 8 errors found
+FAIL ends.rs: 30 of 31 errors found
+       missed: line 342: borrow may still be in use when coroutine yields
+       unexpected: line 93: cannot return value referencing function parameter `x`
+       unexpected: line 105: `x` does not live long enough
+       unexpected: line 105: `x` does not live long enough
+       unexpected: line 114: borrow may still be in use when coroutine yields
+       unexpected: line 118: cannot return value referencing function parameter `x`
+       unexpected: line 34: cannot return value referencing function parameter `x`
+       unexpected: line 42: cannot return value referencing local variable `x`
+       unexpected: line 49: cannot return value referencing function parameter `x`
+       unexpected: line 56: cannot return value referencing function parameter `x`
+       unexpected: line 66: cannot return value referencing function parameter `x`
+       unexpected: line 74: cannot return value referencing function parameter `x`
+       unexpected: line 81: `x` does not live long enough
+       unexpected: line 154: cannot return value referencing function parameter `x`
+       unexpected: line 161: thread-local variable borrowed past end of function
+ok   hidden.rs: 14 of 14 errors found
+ok   interface.rs: 8 of 8 errors found
+ok   moves.rs: 11 of 11 errors found
+FAIL opaque.rs: 3 of 7 errors found
+       missed: line 12: `local` does not live long enough
+       missed: line 43: `local` does not live long enough
+       missed: line 74: borrow may still be in use when destructor runs
+       missed: line 87: `local` does not live long enough
+       unexpected: line 106: `x` does not live long enough
+FAIL other.rs: 0 of 11 errors found, exit status 101
+       missed: line 18: cannot assign to `*value` because it is borrowed
+       missed: line 30: cannot assign `pair` in match guard
+       missed: line 41: cannot borrow `value` as mutable because it is also borrowed as immutable
+       missed: line 59: cannot assign to `*text` because it is borrowed
+       missed: line 80: cannot assign to `value` because it is borrowed
+       missed: line 103: cannot assign to `*value` because it is borrowed
+       missed: line 129: cannot assign to `value` because it is borrowed
+       missed: line 145: cannot assign to `value` because it is borrowed
+       missed: line 160: cannot assign to `*value` because it is borrowed
+       missed: line 169: cannot assign to `*other` because it is borrowed
+       missed: line 189: cannot assign to `value` because it is borrowed
+ok   reasons.rs: 7 of 7 errors found
+

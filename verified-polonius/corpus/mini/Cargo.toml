@@ -1,0 +1,17 @@
+# The mini corpus: seven well-known crates without build scripts.
+[package]
+name = "vp-corpus-mini"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+memchr = "=2.8.4"
+miniz_oxide = "=0.9.1"
+regex-automata = "=0.4.19"
+regex-syntax = "=0.8.12"
+ttf-parser = "=0.25.1"
+weezl = "=0.1.12"
+winnow = "=1.0.5"
+
+[workspace]

@@ -1,0 +1,8 @@
+# What rustc emits: every universal region has a placeholder loan of its own. Everybody agrees.
+function hybrid-regular-placeholders points=1 origins=2 loans=2 vars=0 paths=0
+  universal_region(0)
+  universal_region(1)
+  placeholder(0, 0)
+  placeholder(1, 1)
+  subset_base(1, 0, 0)
+end

@@ -1,0 +1,10 @@
+     9037906  input rows in total
+         154  inputs with a derived relation of over 1000 tuples
+       15885  inputs with a loan error
+       36232  inputs with a move error
+       10406  inputs with a subset error
+       46622  loan errors in total
+      414825  move errors in total
+      229397  subset errors in total
+       60000  ~ inputs
+mismatches (errors or any intermediate relation): 0   (15.6s)

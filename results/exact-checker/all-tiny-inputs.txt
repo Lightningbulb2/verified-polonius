@@ -1,0 +1,32 @@
+seed 1, 8 jobs, 140 s. Every function: Naive and the Lean checker.
+kind      functions   rows    loan  subset    move    none id out of  refused  +oracle +checked +vpcheck
+                    (mean)  errors  errors  errors             range
+exh1        8388608     24   90.5%    0.0%    0.0%    9.5%         0        0   524288        0        0
+exh2        8388608     29   85.1%    0.0%    0.0%   14.9%         0        0   524288        0        0
+all        16777216     27   87.8%    0.0%    0.0%   12.2%         0        0  1048576        0        0
+no disagreement
+
+seed 1, 8 jobs, 148 s. Every function: Naive and the Lean checker.
+kind      functions   rows    loan  subset    move    none id out of  refused  +oracle +checked +vpcheck
+                    (mean)  errors  errors  errors             range
+exh3        8388608     22   85.2%   31.9%    0.0%   11.5%         0        0   524288        0        0
+exh4        8388608     35   96.0%    0.0%   96.1%    0.2%         0        0   524288        0        0
+all        16777216     28   90.6%   16.0%   48.0%    5.8%         0        0  1048576        0        0
+no disagreement
+
+seed 1, 8 jobs, 115 s. Every function: Naive and the Lean checker.
+kind      functions   rows    loan  subset    move    none id out of  refused  +oracle +checked +vpcheck
+                    (mean)  errors  errors  errors             range
+exh5        8388608     20   74.8%    0.0%   87.5%    3.1%         0        0   524288        0        0
+exh6        8388608     11    0.0%    0.0%   60.8%   39.2%         0        0   524288        0        0
+all        16777216     15   37.4%    0.0%   74.1%   21.2%         0        0  1048576        0        0
+no disagreement
+
+seed 1, 8 jobs, 135 s. Every function: Naive and the Lean checker.
+kind      functions   rows    loan  subset    move    none id out of  refused  +oracle +checked +vpcheck
+                    (mean)  errors  errors  errors             range
+exh7        8388608     10    0.0%  100.0%    0.0%    0.0%         0        0   524288        0        0
+exh8        8388608     29   90.1%    9.7%    0.0%    9.6%         0        0   524288        0        0
+all        16777216     19   45.0%   54.9%    0.0%    4.8%         0        0  1048576        0        0
+no disagreement
+
