@@ -328,8 +328,8 @@ fn needed_if_dropped() -> impl Coroutine<Yield = (), Return = ()> {
     }
 }
 
-// Today's borrow checker misses this one, so the first versions of `vp-rustc` did, too. An item is `'static`, so today's
-// borrow checker forgets the borrow where only the item is needed. But `p` has the lifetime of the borrow.
+// Today's borrow checker misses this one. An item is `'static`, so it forgets the borrow where only the item is needed.
+// But `p` has the lifetime of the borrow.
 trait Store {
     type Item<'x>: 'static;
     fn put<'x>(x: &'x i32) -> Self::Item<'x>;

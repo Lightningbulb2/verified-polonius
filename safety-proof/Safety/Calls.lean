@@ -602,23 +602,25 @@ theorem Calling.quiet_loan {V : View} {r : Region} {l : Node} {L' : Loan}
   simp only [Instr.invalidates, Bool.or_false, List.any_eq_false, Bool.not_eq_true] at this
   exact this a ha
 
+/-- The types of an argument and of its parameter. -/
+theorem arg_ty {j : Nat} {o : Operand} (ho : args[j]? = some o) : ∃ t, (fn (k + 1)).sig.inputs[j]? = some t ∧
+    ∃ s, o.ty ((fn k).program K) = some s ∧ s.erase = t.erase := by
+  obtain ⟨_, hargs, _⟩ := H.typed
+  have := congrArg (·[j]?) hargs
+  simp only [List.getElem?_map, ho, Option.map_some] at this
+  cases ht : (fn (k + 1)).sig.inputs[j]? with
+  | none => rw [ht] at this; cases this
+  | some t =>
+    rw [ht, Option.map_some, Option.some.injEq, Option.map_eq_some_iff] at this
+    exact ⟨t, rfl, this⟩
+
 /-- The parameter `j + 1` gets its argument. -/
 theorem arg_laws {j : Nat} {o : Operand} (ho : args[j]? = some o) :
     Laws (one K fn (.assign ⟨enc (k + 1) (j + 1), []⟩ (.make (.op (o.ren k))) 1) (entry K fn k T L n ρ)
       (entry K fn k T L n ρ) (entry K fn k T L n ρ)) 0 := by
   have con := one_contains (K := K) (fn := fn) (c := .assign ⟨enc (k + 1) (j + 1), []⟩ (.make (.op (o.ren k))) 1)
     (A := entry K fn k T L n ρ) (B := entry K fn k T L n ρ) (C := entry K fn k T L n ρ)
-  obtain ⟨_, hargs, _⟩ := H.typed
-  -- the types of the argument and of the parameter
-  obtain ⟨t, ht, s, hs, hst⟩ : ∃ t, (fn (k + 1)).sig.inputs[j]? = some t ∧
-      ∃ s, o.ty ((fn k).program K) = some s ∧ s.erase = t.erase := by
-    have := congrArg (·[j]?) hargs
-    simp only [List.getElem?_map, ho, Option.map_some] at this
-    cases ht : (fn (k + 1)).sig.inputs[j]? with
-    | none => rw [ht] at this; cases this
-    | some t =>
-      rw [ht, Option.map_some, Option.some.injEq, Option.map_eq_some_iff] at this
-      exact ⟨t, rfl, this⟩
+  obtain ⟨t, ht, s, hs, hst⟩ := arg_ty H ho
   have param : ((fn (k + 1)).program K).ty (j + 1) = t := by
     have := (List.getElem?_eq_some_iff.1 ht).1
     simp only [Fn.program, Fn.vars, List.cons_append, List.getElem?_cons_succ]
@@ -634,10 +636,11 @@ theorem arg_laws {j : Nat} {o : Operand} (ho : args[j]? = some o) :
     have h₂ := (con (k + 1)).ty (j + 1)
     rw [hs, Option.map_some] at h₁
     rw [param] at h₂
-    simp only [Instr.wellTyped, Rvalue.ty, Rvalue.around, Rvalue.goal, Function.comp, Expr.ty, Place.ty, Place.mutable, Ty.at,
-      Ty.mutable, Bool.true_and, Bool.not_false, Option.isSome_some, Option.map_some, beq_iff_eq]
-    refine (congrArg (Option.map Ty.erase) h₁).trans ?_
-    simp only [Option.map_some, Option.some.injEq]
+    have h₁ : (Expr.op (o.ren k)).ty (one K fn (.assign ⟨enc (k + 1) (j + 1), []⟩ (.make (.op (o.ren k))) 1)
+        (entry K fn k T L n ρ) (entry K fn k T L n ρ) (entry K fn k T L n ρ)).toProgram = _ := h₁
+    simp only [Instr.wellTyped, Rvalue.ty_make h₁, Rvalue.taken_make h₁, Rvalue.around, Rvalue.goal, Function.comp,
+      Place.ty, Place.mutable, Ty.at, Ty.mutable, Bool.true_and, Bool.and_true, Bool.not_false, Option.isSome_some,
+      Option.map_some, Option.all_none, beq_iff_eq, Option.some.injEq]
     refine Eq.trans ?_ (congrArg Ty.erase h₂).symm
     simp only [Ty.map_erase, hst]
   · intro p hp
@@ -656,13 +659,13 @@ theorem arg_laws {j : Nat} {o : Operand} (ho : args[j]? = some o) :
     rw [hs, Option.map_some] at h₁
     rw [param] at h₂
     have hab : (a, b) ∈ (s.map (enc k)).sub false (t.map (enc (k + 1))) := by
-      simp only [Instr.subsets, Rvalue.ty, Expr.ty, Place.ty, Ty.at, List.append_nil] at hab
-      have e₁ : (o.ren k).ty (one K fn (.assign ⟨enc (k + 1) (j + 1), []⟩ (.make (.op (o.ren k))) 1)
-          (entry K fn k T L n ρ) (entry K fn k T L n ρ) (entry K fn k T L n ρ)).toProgram = _ := h₁
+      have e₁ : (Rvalue.make (.op (o.ren k))).ty (one K fn (.assign ⟨enc (k + 1) (j + 1), []⟩ (.make (.op (o.ren k))) 1)
+          (entry K fn k T L n ρ) (entry K fn k T L n ρ) (entry K fn k T L n ρ)).toProgram = _ := Rvalue.ty_make h₁
+      simp only [Instr.subsets, e₁, Place.ty, Ty.at, List.append_nil] at hab
       have e₂ : (one K fn (.assign ⟨enc (k + 1) (j + 1), []⟩ (.make (.op (o.ren k))) 1)
           (entry K fn k T L n ρ) (entry K fn k T L n ρ) (entry K fn k T L n ρ)).toProgram.ty
             (enc (k + 1) (j + 1)) = _ := h₂
-      rw [e₁, e₂] at hab
+      rw [e₂] at hab
       exact hab
     refine sub_cross small (fun {a b} h => H.base ?_) hab
     refine List.mem_append_left _ (List.mem_append_left _ (List.mem_flatMap.2 ⟨(o, t), ?_, ?_⟩))
@@ -866,9 +869,9 @@ theorem end_laws (result : Bool) {r : Node} (hr : (fn (k + 1)).code[r]? = some (
     cases result with
     | false => rfl
     | true =>
-    simp only [finish, if_true, Instr.wellTyped, Rvalue.ty, Rvalue.around, Rvalue.goal, Function.comp, Expr.ty, Operand.ty, Place.ty,
-      Place.owned, Place.mutable, Ty.at, Ty.owned, Ty.mutable, Bool.true_and, Bool.not_false, Option.isSome_some, Option.map_some,
-      if_true, beq_iff_eq, Option.some.injEq]
+    simp only [finish, if_true, Instr.wellTyped, Rvalue.ty, Rvalue.taken, Rvalue.around, Rvalue.goal, Function.comp, Place.ty,
+      Place.owned, Place.mutable, Ty.at, Ty.owned, Ty.mutable, Bool.true_and, Bool.and_true, Bool.not_false, Option.isSome_some,
+      Option.map_some, Option.all_none, if_true, beq_iff_eq, Option.some.injEq]
     refine (congrArg Ty.erase t₀).trans (Eq.trans ?_ (congrArg Ty.erase t₁).symm)
     simp only [Ty.map_erase, hout]
   · intro i p hi hp; cases hi
@@ -935,8 +938,7 @@ theorem end_laws (result : Bool) {r : Node} (hr : (fn (k + 1)).code[r]? = some (
     cases result with
     | false => cases hab
     | true =>
-    simp only [finish, Instr.subsets, Rvalue.ty, Expr.ty, Operand.ty, Place.ty, Place.owned, Ty.at, Ty.owned, if_true,
-      List.append_nil] at hab
+    simp only [finish, Instr.subsets, Rvalue.ty, Place.ty, Place.mutable, Ty.at, Ty.mutable, if_true, List.append_nil] at hab
     have hab : (a, b) ∈ ((fn (k + 1)).sig.output.map (enc (k + 1))).sub false
         ((((fn k).program K).ty d).map (enc k)) := by
       rw [← t₀, ← t₁]; exact hab

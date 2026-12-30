@@ -48,6 +48,7 @@ official engine out of time: expr/if/expr-stack-overflow.rs (verified: accepted)
 changed by the repairs: feature-gates/feature-gate-type_alias_impl_trait.rs: official crash, now rejected
 official engine out of time: float/classify-runtime-const.rs (opt) (verified: accepted)
 official engine out of time: float/classify-runtime-const.rs (noopt) (verified: accepted)
+official engine out of time: half-open-range-patterns/half-open-range-pats-semantics.rs (verified: accepted)
 changed by the repairs: impl-trait/bivariant-lifetime-liveness.rs: official crash, now accepted
 changed by the repairs: impl-trait/impl-fn-hrtb-bounds-2.rs (edition2015): official crash, now rejected
 changed by the repairs: impl-trait/impl-fn-parsing-ambiguities.rs: official crash, now rejected
@@ -67,6 +68,7 @@ changed by the repairs: impl-trait/recursive-coroutine-indirect.rs (next): offic
 changed by the repairs: impl-trait/rpit/early_bound.rs (current): official crash, now rejected
 changed by the repairs: impl-trait/rpit/early_bound.rs (next): official crash, now accepted
 official engine out of time: intrinsics/intrinsics-integer.rs (verified: accepted)
+official engine out of time: limits/limit-huge-struct-derive-debug.rs (verified: accepted)
 changed by the repairs: lint/lint-unnecessary-parens.rs: official crash, now rejected
 official engine out of time: macros/stringify.rs (verified: accepted)
 official engine out of time: match/match-stack-overflow-72933-.rs (verified: accepted)
@@ -138,16 +140,22 @@ default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-58787
 default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-68934.rs (nll)
 default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-68934.rs (polonius)
 default rejected, verified accepted: nll/polonius/nll-problem-case-3-issue-68934.rs (legacy)
+official engine out of time: numbers-arithmetic/i128.rs (verified: accepted)
 official engine out of time: numbers-arithmetic/num-wrapping.rs (verified: accepted)
 official engine out of time: numbers-arithmetic/saturating-float-casts-impl.rs (verified: rejected)
 official engine out of time: numbers-arithmetic/saturating-float-casts-wasm.rs (verified: accepted)
 official engine out of time: numbers-arithmetic/saturating-float-casts.rs (verified: accepted)
 official engine out of time: parser/survive-peano-lesson-queue.rs (verified: accepted)
-default rejected, verified crash: reborrow/custom_marker_mut_field_borrow.rs
-default rejected, verified crash: reborrow/custom_marker_place_conflict_field.rs
+official engine out of time: range/step_overflowing.rs (verified: accepted)
+DIFFERENT: reborrow/custom_marker_mut_field_borrow.rs: crash, verified: rejected
+changed by the repairs: reborrow/custom_marker_mut_field_borrow.rs: official crash, now rejected
+DIFFERENT: reborrow/custom_marker_place_conflict_field.rs: crash, verified: rejected
+changed by the repairs: reborrow/custom_marker_place_conflict_field.rs: official crash, now rejected
 changed by the repairs: reborrow/reborrow-generic-mut-field-aliasing.rs: official accepted, now rejected
 official engine out of time: recursion/issue-86784.rs (verified: accepted)
 official engine out of time: recursion/many-statements-no-overflow.rs (verified: accepted)
+official engine out of time: simd/intrinsic/generic-comparison-pass.rs (verified: accepted)
+official engine out of time: structs-enums/align-struct.rs (verified: accepted)
 changed by the repairs: traits/next-solver/coroutine_query_cycle.rs: official crash, now accepted
 changed by the repairs: traits/next-solver/normalize/always_rerun_normalizing_opaques.rs: official crash, now accepted
 changed by the repairs: traits/next-solver/opaques/ambig-in-mir-typeck.rs: official crash, now accepted
@@ -181,22 +189,16 @@ changed by the repairs: type-alias-impl-trait/split-paths-may-dangle.rs: officia
 changed by the repairs: type-alias-impl-trait/static-lifetime-through-closure-issue-122775.rs: official crash, now accepted
 changed by the repairs: type-alias-impl-trait/taint-polymorphization-ice.rs (current): official crash, now rejected
 changed by the repairs: type-alias-impl-trait/tait-normalize.rs (current): official crash, now accepted
-DIFFERENT: unsafe-binders/cat-projection.rs (e2021): crash, verified: accepted
 changed by the repairs: unsafe-binders/cat-projection.rs (e2021): official crash, now accepted
- 22377 same output with both engines
-  9205   accepted
- 11629   rejected
+ 22370 same output with both engines
+  9228   accepted
+ 11601   rejected
    283 skipped, needs a proc macro of the test suite
   1494   rejected with borrow errors
-    20 official engine out of time
-    49   crash
-    86 changed by the repairs
+    26 official engine out of time
+    47   crash
+    88 changed by the repairs
     11 default accepted, verified rejected
     60 default rejected, verified accepted
      3 accepted because `next` accepts it
-     2 default rejected, verified crash
-     1 DIFFERENT
-
-real	26m52.929s
-user	92m4.441s
-sys	68m1.399s
+     2 DIFFERENT

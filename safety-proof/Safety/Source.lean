@@ -14,6 +14,21 @@ namespace Safety
 
 variable {P : System}
 
+theorem Place.overlaps_iff {p q : Place} : p.overlaps q = true ↔
+    p.var = q.var ∧ (p.path <:+ q.path ∨ q.path <:+ p.path) := by
+  simp [Place.overlaps, List.isSuffixOf_iff_suffix]
+
+theorem Program.filled_iff {P : Program} {p : Place} {n : Node} : P.filled p n = true ↔
+    ∃ e n', P.code n = some (.assign p (.make e) n') ∧ e.moves = true := by
+  unfold Program.filled
+  split
+  · next q e n' h =>
+    simp only [h, Bool.and_eq_true, decide_eq_true_eq, Option.some.injEq, Instr.assign.injEq, Rvalue.make.injEq]
+    constructor
+    · rintro ⟨rfl, h⟩; exact ⟨e, n', ⟨rfl, rfl, rfl⟩, h⟩
+    · rintro ⟨_, _, ⟨rfl, rfl, rfl⟩, h⟩; exact ⟨rfl, h⟩
+  · next h => simp only [Bool.false_eq_true, false_iff, not_exists, not_and]; exact fun e n' h' => absurd h' (h p e n')
+
 /-! ## Operands and sources -/
 
 def Operand.place : Operand → Option Place
@@ -208,15 +223,29 @@ theorem Expr.Op.type {e : Expr} {T : Ty} (h : e.ty P = some T) {π : List Proj} 
     | obtain ⟨t, h₁, h₂, h₃⟩ := ih hv
       exact ⟨t, h₁, by rw [Ty.at_append _ (u := v) (by rfl)]; exact h₂, by rw [Ty.owned_append _ (u := v) (by rfl), h₃]; rfl⟩
 
-theorem Rvalue.Op.type {e : Rvalue} {T : Ty} (h : e.ty P = some T) {π : List Proj} {o : Operand} (ho : e.Op π o) :
-    ∃ t, o.ty P = some t ∧ T.at π = some t ∧ T.owned π = true := by
+/-- The type of a place that the new value comes from. What is not copied belongs to a variable, or `e` takes it from
+behind a `&mut`. -/
+theorem Rvalue.Op.type {e : Rvalue} {T : Ty} (h : e.ty P = some T) {π : List Proj} {o : Operand} (ho : e.Op π o)
+    {p : Place} (hp : o.place = some p) : ∃ t, (P.ty p.var).at p.path = some t ∧ T.at π = some t ∧ T.owned π = true ∧
+      ((o = .move p ∧ (P.ty p.var).mutable p.path = true ∧ ((P.ty p.var).owned p.path = true ∨ e.Takes P p)) ∨
+        (o = .copy p ∧ t.isCopy = true)) := by
+  have key : ∀ {t}, o.ty P = some t → (P.ty p.var).at p.path = some t ∧
+      ((o = .move p ∧ (P.ty p.var).mutable p.path = true ∧ ((P.ty p.var).owned p.path = true ∨ e.Takes P p)) ∨
+        (o = .copy p ∧ t.isCopy = true)) := fun h =>
+    (Operand.ty_place h hp).imp_right (·.imp_left fun h => ⟨h.1, Ty.owned_mutable h.2, .inl h.2⟩)
   cases e with
-  | make e => exact Expr.Op.type h ho
+  | make a =>
+    rcases Rvalue.make_ty h with h | ⟨q, rfl, own, hm, h⟩
+    · obtain ⟨t, h₁, h₂, h₃⟩ := Expr.Op.type h ho
+      exact ⟨t, (key h₁).1, h₂, h₃, (key h₁).2⟩
+    · cases ho
+      cases hp
+      exact ⟨T, h, rfl, rfl, .inl ⟨rfl, hm, .inr ⟨rfl, own⟩⟩⟩
   | box o =>
     obtain ⟨rfl, rfl⟩ := ho
     simp only [Rvalue.ty, Option.map_eq_some_iff] at h
     obtain ⟨t, h, rfl⟩ := h
-    exact ⟨t, h, rfl, rfl⟩
+    exact ⟨t, (key h).1, rfl, rfl, (key h).2⟩
   | ref | compute | tag | input => cases ho
 
 theorem Rvalue.ref_type {r : Region} {m : Mut} {p : Place} {T : Ty} (h : (Rvalue.ref r m p).ty P = some T) :
@@ -251,25 +280,58 @@ theorem Operand.place_uses {o : Operand} {p : Place} (h : o.place = some p) :
   · exact ⟨by simp [Operand.places], false, by simp [Operand.accesses], by simp⟩
   · exact ⟨by simp [Operand.places], true, by simp [Operand.accesses], fun _ => rfl⟩
 
-/-- What is moved away is written, and belongs to its variable. -/
+/-- What is moved away is written. It belongs to its variable, or `e` takes it from behind a `&mut`. -/
 theorem Rvalue.Moves.spec {e : Rvalue} {T : Ty} (hT : e.ty P = some T) {p : Place} (h : e.Moves p) :
-    (⟨p, .deep, true⟩ : Access) ∈ e.accesses ∧ p.owned P = true ∧ ∃ t, (P.ty p.var).at p.path = some t := by
-  have key : ∀ {t}, (Operand.move p).ty P = some t → p.owned P = true ∧ ∃ t, (P.ty p.var).at p.path = some t :=
-    fun {t} ht => by
-      have ⟨h₁, h₂⟩ := Operand.ty_place ht (p := p) rfl
-      exact ⟨by simpa [Place.owned] using h₂, t, h₁⟩
-  have op : ∀ {π}, e.Op π (.move p) →
-      (⟨p, .deep, true⟩ : Access) ∈ e.accesses ∧ p.owned P = true ∧ ∃ t, (P.ty p.var).at p.path = some t := fun h => by
-    have ⟨t, ht, _⟩ := h.type hT
-    exact ⟨h.uses.2 _ (by simp [Operand.accesses]), key ht⟩
+    (⟨p, .deep, true⟩ : Access) ∈ e.accesses ∧ (P.ty p.var).mutable p.path = true ∧
+      (∃ t, (P.ty p.var).at p.path = some t) ∧ (p.owned P = true ∨ e.Takes P p) := by
+  have op : ∀ {π}, e.Op π (.move p) → (⟨p, .deep, true⟩ : Access) ∈ e.accesses ∧
+      (P.ty p.var).mutable p.path = true ∧ (∃ t, (P.ty p.var).at p.path = some t) ∧ (p.owned P = true ∨ e.Takes P p) :=
+    fun h => by
+      obtain ⟨t, ht, _, _, h'⟩ := h.type hT rfl
+      obtain ⟨_, hm, own⟩ := h'.resolve_right (by simp)
+      exact ⟨h.uses.2 _ (by simp [Operand.accesses]), hm, ⟨t, ht⟩, own⟩
   cases e with
   | compute a two =>
     obtain ⟨π, h⟩ := h
     simp only [Rvalue.ty, Option.map_eq_some_iff] at hT
     obtain ⟨T', hT, _⟩ := hT
     have ⟨t, ht, _⟩ := Expr.Op.type hT h
-    exact ⟨h.uses.2 _ (by simp [Operand.accesses]), key ht⟩
+    have ⟨h₁, h₂⟩ := Operand.ty_place ht (p := p) rfl
+    have own := (h₂.resolve_right (by simp)).2
+    exact ⟨h.uses.2 _ (by simp [Operand.accesses]), Ty.owned_mutable own, ⟨t, h₁⟩, .inl own⟩
   | make | box | ref | tag | input => obtain ⟨π, h⟩ := h; exact op h
+
+section takes
+variable {e : Rvalue} {p : Place} (h : e.Takes P p)
+include h
+
+theorem Rvalue.Takes.moves : e.Moves p := by obtain ⟨rfl, _⟩ := h; exact ⟨[], .op⟩
+
+theorem Rvalue.Takes.places : p ∈ e.places := by
+  obtain ⟨rfl, _⟩ := h; simp [Rvalue.places, Expr.places, Operand.places]
+
+theorem Rvalue.Takes.unique {q : Place} (hq : e.Moves q) : p = q := by
+  obtain ⟨rfl, _⟩ := h; obtain ⟨_, hq⟩ := hq; cases hq; rfl
+
+theorem Rvalue.Takes.type {T : Ty} (hT : e.ty P = some T) : (P.ty p.var).at p.path = some T ∧
+    (P.ty p.var).mutable p.path = true := by
+  obtain ⟨rfl, own⟩ := h
+  rcases Rvalue.make_ty hT with h | ⟨q, hq, _, hm, h⟩
+  · have := (Operand.ty_place h (p := p) rfl).2.resolve_right (by simp)
+    rw [Place.owned, this.2] at own; cases own
+  · cases hq; exact ⟨h, hm⟩
+
+theorem Rvalue.Takes.src {κ : List Proj} {x : Var} {τ : List Proj} (hs : e.Src κ x τ) : x = p.var ∧ τ = κ ++ p.path := by
+  obtain ⟨rfl, _⟩ := h
+  cases hs with
+  | op ho hp _ => cases ho; cases hp; exact ⟨rfl, by simp⟩
+
+end takes
+
+theorem Rvalue.taken_ok {e : Rvalue} {d : Place} {n : Node}
+    (h : ((e.taken P).all fun q => !d.overlaps q && P.filled q n) = true) {p : Place} (tk : e.Takes P p) :
+    d.overlaps p = false ∧ P.filled p n = true := by
+  rw [Rvalue.taken_iff.2 tk] at h; simpa using h
 
 /-! ## Properties of sources -/
 
@@ -299,8 +361,8 @@ include hT h ht
 theorem type : (P.ty x).at τ = some t := by
   cases h with
   | op ho hp _ =>
-    have ⟨u, hu, hπ, _⟩ := ho.type hT
-    rw [Ty.at_append _ (Operand.ty_place hu hp).1, ← Ty.at_append _ hπ, ht]
+    have ⟨u, hu, hπ, _⟩ := ho.type hT hp
+    rw [Ty.at_append _ hu, ← Ty.at_append _ hπ, ht]
   | ref =>
     obtain ⟨u, hu, rfl, _⟩ := Rvalue.ref_type hT
     rw [Ty.at_append _ hu, ← Ty.at_append (t := .ref _ _ u) (π := [.deref]) _ rfl, ht]
@@ -309,9 +371,8 @@ omit h ht in
 /-- Only a move gives the right to change something. -/
 theorem moved {π κ : List Proj} {t : Ty} {o : Operand} {p : Place} (ho : e.Op π o) (hp : o.place = some p) (hd : .deref ∈ κ)
     (ht : T.at (κ ++ π) = some t) (hm : T.mutable (κ ++ π) = true ∨ (P.ty p.var).mutable (κ ++ p.path) = true) :
-    o = .move p ∧ (P.ty p.var).owned p.path = true := by
-  have ⟨u, hu, hπ, _⟩ := ho.type hT
-  have ⟨h₁, h₂⟩ := Operand.ty_place hu hp
+    o = .move p ∧ (P.ty p.var).mutable p.path = true ∧ ((P.ty p.var).owned p.path = true ∨ e.Takes P p) := by
+  have ⟨u, h₁, hπ, _, h₂⟩ := ho.type hT hp
   refine h₂.resolve_right fun ⟨_, h₂⟩ => ?_
   rw [Ty.at_append _ hπ] at ht
   rw [Ty.mutable_append _ hπ, Ty.mutable_append _ h₁, Ty.isCopy_mutable h₂ ht hd] at hm
@@ -320,10 +381,10 @@ theorem moved {π κ : List Proj} {t : Ty} {o : Operand} {p : Place} (ho : e.Op 
 theorem mutS (hm : T.mutable κ = true) : (P.ty x).mutable τ = true := by
   cases h with
   | op ho hp hd =>
-    have ⟨_, own⟩ := moved hT ho hp hd ht (.inl hm)
-    have ⟨u, hu, hπ, _⟩ := ho.type hT
+    have ⟨_, hm', _⟩ := moved hT ho hp hd ht (.inl hm)
+    have ⟨u, hu, hπ, _⟩ := ho.type hT hp
     rw [Ty.mutable_append _ hπ, Bool.and_eq_true] at hm
-    rw [Ty.mutable_append _ (Operand.ty_place hu hp).1, Ty.owned_mutable own, hm.2]; rfl
+    rw [Ty.mutable_append _ hu, hm', hm.2]; rfl
   | @ref r m p κ =>
     obtain ⟨u, hu, rfl, hp⟩ := Rvalue.ref_type hT
     rw [Ty.mutable_append (t := .ref r m u) (π := [.deref]) (u := u) _ rfl, Bool.and_eq_true] at hm
@@ -331,14 +392,19 @@ theorem mutS (hm : T.mutable κ = true) : (P.ty x).mutable τ = true := by
     rw [Ty.mutable_append _ hu, hp this, hm.2]; rfl
 
 /-- Only a move gives away a box. -/
-theorem owned (hm : T.mutable κ = true) (hv : T.viaMut κ = false) : (P.ty x).owned τ = true := by
+theorem owned (hm : T.mutable κ = true) (hv : T.viaMut κ = false) :
+    (P.ty x).owned τ = true ∨ ∃ p, e.Takes P p ∧ x = p.var ∧ τ = κ ++ p.path := by
   cases h with
   | op ho hp hd =>
-    have ⟨_, own⟩ := moved hT ho hp hd ht (.inl hm)
-    have ⟨u, hu, hπ, _⟩ := ho.type hT
-    rw [Ty.mutable_append _ hπ, Bool.and_eq_true] at hm
-    rw [Ty.viaMut_append _ hπ, Bool.or_eq_false_iff] at hv
-    rw [Ty.owned_append _ (Operand.ty_place hu hp).1, own, Ty.owned_of_not_viaMut hm.2 hv.2]; rfl
+    have ⟨h', _, own⟩ := moved hT ho hp hd ht (.inl hm)
+    rcases own with own | tk
+    · have ⟨u, hu, hπ, _⟩ := ho.type hT hp
+      rw [Ty.mutable_append _ hπ, Bool.and_eq_true] at hm
+      rw [Ty.viaMut_append _ hπ, Bool.or_eq_false_iff] at hv
+      rw [Ty.owned_append _ hu, own, Ty.owned_of_not_viaMut hm.2 hv.2]; exact .inl rfl
+    · obtain ⟨rfl, _⟩ := id tk
+      cases ho
+      exact .inr ⟨_, tk, rfl, by simp⟩
   | @ref r m p κ =>
     obtain ⟨u, hu, rfl, hp⟩ := Rvalue.ref_type hT
     rw [Ty.mutable_append (t := .ref r m u) (π := [.deref]) (u := u) _ rfl, Bool.and_eq_true] at hm
@@ -379,15 +445,14 @@ omit ht in
 /-- What was moved away is not a source, but what is behind it can be one. -/
 theorem not_moved (alone : ∀ {π₁ π₂ p q}, e.Op π₁ (.move p) → e.Op π₂ (.move q) → π₁ ≠ π₂ → p.overlaps q = false)
     {p : Place} (hp : e.Moves p) {ρ : List Proj} (hd : .deref ∉ ρ) (hx : x = p.var) (hτ : τ = ρ ++ p.path) : False := by
-  have ⟨_, own, v, hv⟩ := hp.spec hT
+  have ⟨_, hm, ⟨v, hv⟩, _⟩ := hp.spec hT
   cases h with
   | @op _ π₁ o q κ ho hq hd' =>
     obtain ⟨π, hp⟩ : ∃ π, e.Op π (.move p) := by
       cases e with
       | make | box => exact hp
       | ref | compute | tag | input => cases ho
-    have ⟨u, ho', _⟩ := ho.type hT
-    have ⟨hu, hq'⟩ := Operand.ty_place ho' hq
+    have ⟨u, hu, _, _, hq'⟩ := ho.type hT hq
     rcases hq' with ⟨rfl, _⟩ | ⟨rfl, hc⟩
     · by_cases hπ : π₁ = π
       · subst hπ
@@ -401,10 +466,10 @@ theorem not_moved (alone : ∀ {π₁ π₂ p q}, e.Op π₁ (.move p) → e.Op 
         · simp [List.isSuffixOf_iff_suffix.2 h] at this
     · rcases List.append_eq_append_iff.1 hτ with ⟨ν, rfl, _⟩ | ⟨ν, rfl, hν⟩
       · exact hd (List.mem_append_left _ hd')
-      · rw [Place.owned, hν, ← hx, Ty.owned_append _ hu, Bool.and_eq_true] at own
+      · rw [hν, ← hx, Ty.mutable_append _ hu, Bool.and_eq_true] at hm
         rw [hν, ← hx, Ty.at_append _ hu] at hv
         have := Ty.isCopy_mutable hc hv ((List.mem_append.1 hd').resolve_left hd)
-        rw [Ty.owned_mutable own.2] at this; cases this
+        rw [hm.2] at this; cases this
   | ref => obtain ⟨_, h⟩ := hp; cases h
 
 variable (H : Laws P n) (hi : P.code n = some (.assign d e n'))
@@ -428,9 +493,9 @@ theorem noLoan {r : Region} {l : Node} {L : Loan}
     cases this
   cases h with
   | op ho hp hd =>
-    have ⟨u, hu, _⟩ := ho.type hT
+    have ⟨u, hu, _⟩ := ho.type hT hp
     have ⟨_, b, hb, hb'⟩ := Operand.place_uses hp
-    exact key (ho.uses.2 _ hb) (Operand.ty_place hu hp).1 rfl rfl
+    exact key (ho.uses.2 _ hb) hu rfl rfl
       (hm.imp_left fun hm => hb' (moved hT ho hp hd ht (.inl hm)).1)
   | @ref r m p κ =>
     obtain ⟨u, hu, rfl, _⟩ := Rvalue.ref_type hT
@@ -438,11 +503,13 @@ theorem noLoan {r : Region} {l : Node} {L : Loan}
     rw [Ty.mutable_append (t := .ref r m u) (π := [.deref]) (u := u) _ rfl, Bool.and_eq_true] at hm
     cases m <;> simp_all [Ty.mutable, Ty.at]
 
-/-- The loans of the source are in the lifetimes of the new value. -/
+/-- The loans of the source are in the lifetimes of the new value, except for those of a reference that `e` took the value
+from behind. -/
 theorem index {μ ρ : List Proj} {r : Region} {w : Mut} {u : Ty} (hτ : τ = μ ++ .deref :: ρ)
     (hr : (P.ty x).at ρ = some (.ref r w u)) (hu : u.mutable μ = true) :
-    ∃ κ₁ κ₂ ν r₁ w₁ u₁, κ = κ₂ ++ .deref :: κ₁ ∧ μ = κ₂ ++ ν ∧ e.Src (.deref :: κ₁) x (ν ++ .deref :: ρ) ∧
-      T.at κ₁ = some (.ref r₁ w₁ u₁) ∧ Le P (mid n) r r₁ ∧ u₁.mutable κ₂ = true := by
+    (∃ κ₁ κ₂ ν r₁ w₁ u₁, κ = κ₂ ++ .deref :: κ₁ ∧ μ = κ₂ ++ ν ∧ e.Src (.deref :: κ₁) x (ν ++ .deref :: ρ) ∧
+      T.at κ₁ = some (.ref r₁ w₁ u₁) ∧ Le P (mid n) r r₁ ∧ u₁.mutable κ₂ = true) ∨
+    ∃ p ν, e.Takes P p ∧ x = p.var ∧ μ = κ ++ ν ∧ p.path = ν ++ .deref :: ρ := by
   -- either the reference is behind the operand `p`, or `p` is behind the reference
   have split : ∀ {κ : List Proj} {p : Place}, κ ++ p.path = μ ++ .deref :: ρ →
       (∃ ν, κ = μ ++ .deref :: ν ∧ ρ = ν ++ p.path) ∨ ∃ ν, μ = κ ++ ν ∧ p.path = ν ++ .deref :: ρ := fun h => by
@@ -461,25 +528,26 @@ theorem index {μ ρ : List Proj} {r : Region} {w : Mut} {u : Ty} (hτ : τ = μ
     exact hv
   cases h with
   | @op _ π o p κ ho hp hd =>
-    have ⟨v, hv, hπ, _⟩ := ho.type hT
-    have ⟨hv, hp'⟩ := Operand.ty_place hv hp
+    have ⟨v, hv, hπ, _, hp'⟩ := ho.type hT hp
     rcases split hτ with ⟨ν, rfl, rfl⟩ | ⟨ν, rfl, hν⟩
     · rw [Ty.at_append _ hv] at hr
-      exact ⟨ν ++ π, μ, [], r, w, u, by simp, by simp, .op (κ := .deref :: ν) ho hp (.head _),
+      exact .inl ⟨ν ++ π, μ, [], r, w, u, by simp, by simp, .op (κ := .deref :: ν) ho hp (.head _),
         by rw [Ty.at_append _ hπ, hr], .refl _, hu⟩
-    · exfalso
-      rcases hp' with ⟨_, own⟩ | ⟨_, hc⟩
+    · rcases hp' with ⟨_, _, own | tk⟩ | ⟨_, hc⟩
       · rw [hν, Ty.not_owned hr] at own; cases own
+      · obtain ⟨rfl, _⟩ := id tk
+        cases ho
+        exact .inr ⟨_, ν, tk, rfl, by simp, hν⟩
       · rw [Ty.at_append _ hπ] at ht
         rw [Ty.mutable_append _ (down hv hν rfl), Ty.isCopy_mutable hc ht hd] at hu; simp at hu
   | @ref r' m p κ =>
     obtain ⟨v, hv, rfl, _⟩ := Rvalue.ref_type hT
     rcases split hτ with ⟨ν, rfl, rfl⟩ | ⟨ν, rfl, hν⟩
     · rw [Ty.at_append _ hv] at hr
-      exact ⟨ν ++ [.deref], μ, [], r, w, u, by simp, by simp, .ref (κ := .deref :: ν),
+      exact .inl ⟨ν ++ [.deref], μ, [], r, w, u, by simp, by simp, .ref (κ := .deref :: ν),
         by rw [Ty.at_append (t := .ref r' m v) (u := v) ν rfl, hr], .refl _, hu⟩
     · rw [Ty.mutable_append _ (down hv hν rfl), Bool.and_eq_true] at hu
-      refine ⟨[], κ, ν, r', m, v, rfl, rfl, hν ▸ .ref (κ := []), rfl, le_base H hi ?_, hu.2⟩
+      refine .inl ⟨[], κ, ν, r', m, v, rfl, rfl, hν ▸ .ref (κ := []), rfl, le_base H hi ?_, hu.2⟩
       simp only [Instr.subsets, List.mem_append]
       exact .inr (hν ▸ Ty.reborrow_mem hr hu.1)
 

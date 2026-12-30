@@ -434,7 +434,8 @@ structure Made (P : System) (e : Expr) (T : Ty) (s s' : State) (v : Val) : Prop 
   alone : ∀ {π₁ π₂ p q}, e.Op π₁ (.move p) → e.Op π₂ (.move q) → π₁ ≠ π₂ → p.overlaps q = false
   fits : ∀ {S}, Typed P S s → Fits S s.next v T.erase
 
-theorem Made.op {o : Operand} {T : Ty} (hT : o.ty P = some T) {S : Block → Ty} {s s' : State} (typed : Typed P S s) {v : Val}
+theorem Made.operand {o : Operand} {T : Ty} (hT : ∀ {p : Place}, o.place = some p → (P.ty p.var).at p.path = some T)
+    (hn : ∀ {n}, o = .const n → T = .int) {S : Block → Ty} {s s' : State} (typed : Typed P S s) {v : Val}
     (h : s.operand P o = .ok (v, s')) : Made P (.op o) T s s' v := by
   -- the case of a place `p` at address `a`
   have place : ∀ {p : Place} {a : Addr}, o.place = some p → s.load P p = .ok (a, v) →
@@ -442,7 +443,7 @@ theorem Made.op {o : Operand} {T : Ty} (hT : o.ty P = some T) {S : Block → Ty}
       Made P (.op o) T s s' v := by
     intro p a hp hl moved hm
     obtain ⟨ha, hv, hc⟩ := load_ok hl
-    have ht := (Operand.ty_place hT hp).1
+    have ht := hT hp
     refine ⟨moved, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro π q hq
       cases hq
@@ -456,7 +457,7 @@ theorem Made.op {o : Operand} {T : Ty} (hT : o.ty P = some T) {S : Block → Ty}
     · intro π o' q t hq hq' ht'
       cases hq
       cases hp.symm.trans hq'
-      cases hT.symm.trans ht'
+      cases ht.symm.trans (Operand.ty_place ht' hp).1
       refine ⟨a, ha, fun hw ho => ?_⟩
       obtain ⟨_, w, hw, h⟩ := check_ok hv hc ((own_iff typed (ha.shape typed ht) hw).1 ho)
       rintro (h' | h') <;> rw [hw] at h'
@@ -470,9 +471,8 @@ theorem Made.op {o : Operand} {T : Ty} (hT : o.ty P = some T) {S : Block → Ty}
   cases o with
   | const n =>
     simp only [State.operand, Except.ok.injEq, Prod.mk.injEq] at h
-    simp only [Operand.ty, Option.some.injEq] at hT
     obtain ⟨rfl, rfl⟩ := h
-    subst hT
+    cases hn rfl
     have only : ∀ {κ w}, (Val.int n).at κ = some w → w = .int n := by
       intro κ
       induction κ with
@@ -499,6 +499,10 @@ theorem Made.op {o : Operand} {T : Ty} (hT : o.ty P = some T) {S : Block → Ty}
     refine place rfl hl ((Moved.refl (· = p) s).trans (.put (load_ok hl).1 hv) ?_ ?_) fun _ => .inr (State.put_val hv _)
     · rintro _ rfl; exact ⟨[], .op⟩
     · rintro _ rfl; exact ⟨[], .op⟩
+
+theorem Made.op {o : Operand} {T : Ty} (hT : o.ty P = some T) {S : Block → Ty} {s s' : State} (typed : Typed P S s) {v : Val}
+    (h : s.operand P o = .ok (v, s')) : Made P (.op o) T s s' v :=
+  .operand (fun hp => (Operand.ty_place hT hp).1) (by rintro n rfl; simpa [Operand.ty] using hT.symm) typed h
 
 /-- The first step into a value. -/
 theorem Val.at_first (v : Val) (κ : List Proj) (σ : Proj) : v.at (κ ++ [σ]) = (v.part σ).bind (·.at κ) := by
@@ -542,10 +546,6 @@ theorem Made.wrap {a e : Expr} {T T' : Ty} {s s' : State} {v v' : Val} {σ : Pro
     obtain ⟨π₂, h₂', rfl⟩ := op h₂
     exact h.alone h₁' h₂' fun h => hne (by rw [h])
   fits hS := fits (h.fits hS)
-
-theorem Place.overlaps_iff {p q : Place} : p.overlaps q = true ↔
-    p.var = q.var ∧ (p.path <:+ q.path ∨ q.path <:+ p.path) := by
-  simp [Place.overlaps, List.isSuffixOf_iff_suffix]
 
 /-- Two parts, evaluated one after the other. What the first one moved away is not there for the second one. -/
 theorem Made.pair {a b : Expr} {T U : Ty} (hT : a.ty P = some T) (hU : b.ty P = some U) {s s₁ s₂ : State} {v w : Val}
@@ -642,6 +642,13 @@ theorem expr_ok {e : Expr} {T : Ty} (hT : e.ty P = some T) {S : Block → Ty} {s
     refine (ih hT typed h₁).wrap (σ := .right) (fun h => ?_) .right (fun τ => ?_) (by simp) rfl fun h => ⟨_, _, rfl, h⟩
     · cases h with | right h => exact ⟨_, h, rfl⟩
     · cases τ <;> rfl
+
+/-- The same for the right-hand side of an assignment, which may take the value from behind a reference. -/
+theorem make_ok {e : Expr} {T : Ty} (hT : (Rvalue.make e).ty P = some T) {S : Block → Ty} {s s' : State}
+    (typed : Typed P S s) {v : Val} (h : s.expr P e = .ok (v, s')) : Made P e T s s' v := by
+  rcases Rvalue.make_ty hT with hT | ⟨p, rfl, _, _, ht⟩
+  · exact expr_ok hT typed h
+  · exact .operand (by rintro q ⟨⟩; exact ht) (by simp) typed h
 
 /-- An expression can be evaluated if its operands can, also after some of them were moved away. -/
 theorem expr_bad {e : Expr} {T : Ty} (hT : e.ty P = some T) {S : Block → Ty} {M : Place → Prop} {s s₁ : State}

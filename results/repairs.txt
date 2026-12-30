@@ -10,7 +10,7 @@ ok   moves.rs: 11 of 11 errors found
 ok   opaque.rs: 7 of 7 errors found
 ok   other.rs: 11 of 11 errors found
 ok   reasons.rs: 7 of 7 errors found
-
+ok   libraries behind symbolic links
 == rustc
 FAIL accepted.rs: 0 of 0 errors found
        unexpected: line 130: cannot borrow `*all` as mutable more than once at a time
@@ -64,7 +64,7 @@ FAIL other.rs: 10 of 11 errors found
        missed: line 41: cannot borrow `value` as mutable because it is also borrowed as immutable
 FAIL reasons.rs: 6 of 7 errors found
        missed: line 32: lifetime may not live long enough
-
+ok   libraries behind symbolic links
 == rustc -Zpolonius=next
 ok   accepted.rs: 0 of 0 errors found
 FAIL caller.rs: 7 of 9 errors found
@@ -124,7 +124,7 @@ FAIL other.rs: 6 of 11 errors found
        missed: line 189: cannot assign to `value` because it is borrowed
 FAIL reasons.rs: 6 of 7 errors found
        missed: line 32: lifetime may not live long enough
-
+ok   libraries behind symbolic links
 == rustc -Zpolonius=legacy
 FAIL accepted.rs: 0 of 0 errors found, exit status 101
 FAIL caller.rs: 2 of 9 errors found
@@ -175,4 +175,4 @@ FAIL other.rs: 0 of 11 errors found, exit status 101
        missed: line 169: cannot assign to `*other` because it is borrowed
        missed: line 189: cannot assign to `value` because it is borrowed
 ok   reasons.rs: 7 of 7 errors found
-
+ok   libraries behind symbolic links

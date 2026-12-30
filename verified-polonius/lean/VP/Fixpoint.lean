@@ -126,6 +126,76 @@ decreasing_by all_goals first | exact Flow.lex_set htr _ ‹_› (by omega) | gr
     (x : Array Nat) : Array Nat :=
   flowBackGo g.src g.dst tr htr g.src.size x.size false x
 
+/-! ## Long paths
+
+If the edges of a path come in the wrong order, then each pass gets only one edge further. In the
+control flow of a function there are no long paths of this kind, but there are some in its relations
+between regions. So for these `spread` follows the edges from place to place first. That finds
+everything already, and one pass of `flow` verifies it. -/
+
+/-- `x[q] |= tr x[p] p q`, where `x` is the second part of `s`. If this changes `x`, then `q` goes to
+the list in the first part. -/
+@[inline] def send (tr : Nat → Nat → Nat → Nat) (s : Array Nat × Array Nat) (p q : Nat) :
+    Array Nat × Array Nat :=
+  let ⟨todo, x⟩ := s
+  if h : q < x.size then
+    let old := x[q]
+    let new := old ||| tr (rd x p) p q
+    if new = old then (todo, x) else (todo.push q, x.set q new)
+  else (todo, x)
+
+/-- Either nothing changes, or there is less room. -/
+theorem send_room {tr : Nat → Nat → Nat → Nat} (htr : Shrinks tr) (s : Array Nat × Array Nat)
+    (p q : Nat) : send tr s p q = s ∨ Flow.room (send tr s p q).2 < Flow.room s.2 := by
+  unfold send
+  split
+  dsimp only
+  split
+  · next hq =>
+    split
+    · exact .inl rfl
+    · next hn => exact .inr (Flow.room_set htr hq hn)
+  · exact .inl rfl
+
+theorem foldl_send_room {tr : Nat → Nat → Nat → Nat} (htr : Shrinks tr) (p : Nat)
+    (l : List Nat) (val : Nat → Nat) (s : Array Nat × Array Nat) :
+    l.foldl (fun s r => send tr s p (val r)) s = s ∨
+      Flow.room (l.foldl (fun s r => send tr s p (val r)) s).2 < Flow.room s.2 := by
+  induction l generalizing s with
+  | nil => exact .inl rfl
+  | cons r l ih =>
+    rw [List.foldl_cons]
+    have := send_room htr s p (val r)
+    have := ih (send tr s p (val r))
+    grind
+
+/-- Takes one place after the other from the list in `s`, and sends what is there along its edges. -/
+@[specialize] def spreadGo (g : Adj) (tr : Nat → Nat → Nat → Nat) (htr : Shrinks tr)
+    (s : Array Nat × Array Nat) : Array Nat :=
+  if h : 0 < s.1.size then
+    let p := s.1[s.1.size - 1]
+    spreadGo g tr htr (g.fold p (fun s r => send tr s p (rd g.val r)) (s.1.pop, s.2))
+  else s.2
+termination_by (Flow.room s.2, s.1.size)
+decreasing_by
+  rw [Index.fold_eq]
+  rcases foldl_send_room htr p (g.toIndex.rows p) (rd g.val) (s.1.pop, s.2) with h' | h'
+  · rw [h', Prod.lex_def]; simp; omega
+  · rw [Prod.lex_def]; exact .inl h'
+
+/-- The same as `flow`. The search is for larger graphs: before it starts, it has to make lists of the
+edges of each place. -/
+@[inline] def Edges.spread (g : Edges) (tr : Nat → Nat → Nat → Nat) (htr : Shrinks tr)
+    (x : Array Nat) : Array Nat :=
+  g.flow tr htr (if g.src.size < 256 then x
+    else spreadGo (.build x.size g.src g.dst) tr htr (support x 0 #[], x))
+
+/-- The same as `flowBack`. -/
+@[inline] def Edges.spreadBack (g : Edges) (tr : Nat → Nat → Nat → Nat) (htr : Shrinks tr)
+    (x : Array Nat) : Array Nat :=
+  g.flowBack tr htr (if g.src.size < 256 then x
+    else spreadGo (.build x.size g.dst g.src) tr htr (support x 0 #[], x))
+
 /-! ## What the loops do
 
 Every change is a step `x[q] |= tr x[p] p q` along some edge, so nothing wrong gets in; and when
@@ -195,6 +265,36 @@ theorem flowBackGo_steps (h : Steps tr (fun q p => g.Edge p q) x₀ x) (hi : i �
     rename_i hi0 i p q low hp old new hne hlt ih
     exact ih (h.step hp ⟨i, by omega, rfl, rfl⟩) (by omega)
   | _ => grind
+
+theorem send_steps {s : Array Nat × Array Nat} (h : Steps tr E x₀ s.2) (he : E p q) :
+    Steps tr E x₀ (send tr s p q).2 := by
+  unfold send
+  split
+  dsimp only
+  split
+  · next hq =>
+    split
+    · exact h
+    · exact h.step hq he
+  · exact h
+
+theorem spreadGo_steps {l : Adj} (hl : ∀ p q, q ∈ l.list p → E p q) {s : Array Nat × Array Nat}
+    (h : Steps tr E x₀ s.2) : Steps tr E x₀ (spreadGo l tr htr s) := by
+  fun_induction spreadGo l tr htr s with
+  | case1 s hs p ih =>
+    refine ih ?_
+    rw [Index.fold_eq]
+    have hr : ∀ r, r ∈ l.toIndex.rows p → E p (rd l.val r) :=
+      fun r hr => hl _ _ (List.mem_map.2 ⟨r, hr, rfl⟩)
+    generalize l.toIndex.rows p = rows at hr
+    generalize hs' : (s.1.pop, s.2) = s'
+    replace h : Steps tr E x₀ s'.2 := hs' ▸ h
+    clear hs' ih
+    induction rows generalizing s' with
+    | nil => exact h
+    | cons r rows ih =>
+      exact ih (fun r h => hr r (.tail _ h)) _ (send_steps h (hr r (.head _)))
+  | case2 => exact h
 
 /-- An edge along which nothing new was found is done. -/
 theorem done_of_eq (hq : q < x.size) (h : x[q] ||| tr (rd x p) p q = x[q]) : Done tr x p q := by
@@ -313,6 +413,80 @@ theorem Edges.flowBack_spec (hg : g.Is n n R) (hx : x.size = n)
   refine (Flow.flowBackGo_steps .refl (Nat.le_refl _)).reach ?_ hok
   rintro _ _ ⟨j, hj, rfl, rfl⟩
   exact Flow.flowBackGo_done (fun j hj => hx ▸ (hg.bound _ _ ((hg.edge _ _).1 ⟨j, hj, rfl, rfl⟩)).1)
+    (Nat.le_refl _) (by omega) hj
+
+/-- The lists of edges, in both directions. -/
+theorem Edges.mem_adj (hg : g.Is n n R) {p q : Nat} :
+    (p ∈ (Adj.build n g.dst g.src).list q ↔ R p q) ∧
+      (q ∈ (Adj.build n g.src g.dst).list p ↔ R p q) := by
+  have key : (∃ i : Nat, g.src[i]? = some p ∧ g.dst[i]? = some q) ↔ R p q := by
+    rw [← hg.edge]
+    refine exists_congr fun i => ?_
+    have := hg.size
+    simp only [Array.getElem?_eq_some_iff]
+    constructor
+    · rintro ⟨⟨h₁, e₁⟩, h₂, e₂⟩
+      exact ⟨h₁, (rd_eq_getElem h₁).trans e₁, (rd_eq_getElem h₂).trans e₂⟩
+    · rintro ⟨h₁, e₁, e₂⟩
+      have h₂ : i < g.dst.size := by omega
+      exact ⟨⟨h₁, (rd_eq_getElem h₁).symm.trans e₁⟩, h₂, (rd_eq_getElem h₂).symm.trans e₂⟩
+  have hb := hg.bound p q
+  rw [← key] at hb ⊢
+  rw [Adj.mem_list_build, Adj.mem_list_build]
+  grind
+
+/-- The search only takes steps that `flow` could take. -/
+theorem Edges.spread_eq (hg : g.Is n n R) (hx : x.size = n) :
+    ∃ y, Flow.Steps tr g.Edge x y ∧ g.spread tr htr x = g.flow tr htr y := by
+  unfold Edges.spread
+  split
+  · exact ⟨x, .refl, rfl⟩
+  · exact ⟨_, Flow.spreadGo_steps (s := (_, x))
+      (fun p q h => (hg.edge p q).2 ((mem_adj hg).2.1 (hx ▸ h))) .refl, rfl⟩
+
+theorem Edges.spreadBack_eq (hg : g.Is n n R) (hx : x.size = n) :
+    ∃ y, Flow.Steps tr (fun q p => g.Edge p q) x y ∧ g.spreadBack tr htr x = g.flowBack tr htr y := by
+  unfold Edges.spreadBack
+  split
+  · exact ⟨x, .refl, rfl⟩
+  · exact ⟨_, Flow.spreadGo_steps (s := (_, x))
+      (fun q p h => (hg.edge p q).2 ((mem_adj hg).1.1 (hx ▸ h))) .refl, rfl⟩
+
+theorem Edges.size_spread (hg : g.Is n n R) (hx : x.size = n) : (g.spread tr htr x).size = n := by
+  obtain ⟨y, hy, h⟩ := spread_eq (tr := tr) (htr := htr) hg hx
+  rw [h, size_flow, hy.size, hx]
+
+theorem Edges.size_spreadBack (hg : g.Is n n R) (hx : x.size = n) :
+    (g.spreadBack tr htr x).size = n := by
+  obtain ⟨y, hy, h⟩ := spreadBack_eq (tr := tr) (htr := htr) hg hx
+  rw [h, size_flowBack, hy.size, hx]
+
+/-- `spread` finds the same as `flow`, -/
+theorem Edges.spread_spec (hg : g.Is n n R) (hx : x.size = n)
+    (hok : ∀ v p q b, (tr v p q).testBit b = true ↔ v.testBit b = true ∧ ok p q b) (p b : Nat) :
+    (rd (g.spread tr htr x) p).testBit b = true ↔
+      Reach (fun p => (rd x p).testBit b = true) (fun p q => R p q ∧ ok p q b)
+        (fun _ => True) (fun _ => True) p := by
+  obtain ⟨y, hy, h⟩ := spread_eq (tr := tr) (htr := htr) hg hx
+  simp only [h, ← hg.edge]
+  refine (Flow.flowGo_steps hy).reach ?_ hok
+  rintro _ _ ⟨j, hj, rfl, rfl⟩
+  have hs : y.size = n := hy.size.trans hx
+  exact Flow.flowGo_done (fun j hj => hs ▸ (hg.bound _ _ ((hg.edge _ _).1 ⟨j, hj, rfl, rfl⟩)).2)
+    (by omega) hj
+
+/-- and `spreadBack` the same as `flowBack`. -/
+theorem Edges.spreadBack_spec (hg : g.Is n n R) (hx : x.size = n)
+    (hok : ∀ v q p b, (tr v q p).testBit b = true ↔ v.testBit b = true ∧ ok q p b) (p b : Nat) :
+    (rd (g.spreadBack tr htr x) p).testBit b = true ↔
+      Reach (fun p => (rd x p).testBit b = true) (fun q p => R p q ∧ ok q p b)
+        (fun _ => True) (fun _ => True) p := by
+  obtain ⟨y, hy, h⟩ := spreadBack_eq (tr := tr) (htr := htr) hg hx
+  simp only [h, ← hg.edge]
+  refine (Flow.flowBackGo_steps hy (Nat.le_refl _)).reach ?_ hok
+  rintro _ _ ⟨j, hj, rfl, rfl⟩
+  have hs : y.size = n := hy.size.trans hx
+  exact Flow.flowBackGo_done (fun j hj => hs ▸ (hg.bound _ _ ((hg.edge _ _).1 ⟨j, hj, rfl, rfl⟩)).1)
     (Nat.le_refl _) (by omega) hj
 
 end VP

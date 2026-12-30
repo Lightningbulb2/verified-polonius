@@ -2,13 +2,15 @@
 //! is also done in the old one here, and it is an internal compiler error if the results do not fit together.
 //!
 //! * `quick_check`: if the quick check accepts a function, the exact checker must not find an error in it, except
-//!   for the conditions that the creator of a closure has to fulfil. And these have to be complete: whatever is a
-//!   `Condition` according to the outline must follow from the list that rustc passes on.
+//!   * with the loans that are left open. With facts only about these, it has to find the same errors as with all
+//!     facts.
+//!   * for the conditions that the creator of a closure has to fulfil. And these have to be complete: whatever is a
+//!     `Condition` according to the outline must follow from the list that rustc passes on.
 //! * `QuickVisit`: if `visit_without_errors` is satisfied, the usual visit must not report anything, and must
 //!   find the same variables that need their `mut`.
 //!
-//! With `VP_DUMP=DIR`, the facts and outlines of all functions go to files in this folder, for `outlinetest`.
-//! It finds out whether every outline really describes its function, which is what the proof assumes.
+//! With `VP_DUMP=DIR`, the outlines of all functions and the facts that they describe go to files in this folder, for
+//! `outlinetest`. It finds out whether every outline really describes its function, which is what the proof assumes.
 
 use std::fs::File;
 use std::os::unix::fs::FileExt;
@@ -24,9 +26,27 @@ use rustc_middle::ty::RegionVid;
 use smallvec::SmallVec;
 use verified_polonius::{Counts, Tables};
 
-use crate::MirBorrowckCtxt;
 use crate::polonius::legacy::{Everywhere, PoloniusFacts, PoloniusLocationTable};
 use crate::region_infer::quick::{Conditions, Function};
+use crate::{BorrowIndex, MirBorrowckCtxt};
+
+/// What `Function::check` has before it asks the quick check.
+pub(crate) struct Described {
+    /// From the pair with number `SPARE` on.
+    pub(crate) outline: Vec<[u32; 2]>,
+    pub(crate) conditions: Conditions,
+    pub(crate) has_region_error: bool,
+    pub(crate) open: Vec<BorrowIndex>,
+}
+
+/// The same facts, but only about the loans that are `wanted`.
+fn only(facts: &PoloniusFacts, wanted: impl Fn(BorrowIndex) -> bool) -> PoloniusFacts {
+    let mut facts = facts.clone();
+    facts.loan_issued_at.retain(|&(_, loan, _)| wanted(loan));
+    facts.loan_killed_at.retain(|&(loan, _)| wanted(loan));
+    facts.loan_invalidated_at.retain(|&(_, loan)| wanted(loan));
+    facts
+}
 
 pub(crate) fn quick_check(
     function: &Function<'_, '_>,
@@ -36,36 +56,66 @@ pub(crate) fn quick_check(
 ) {
     let name = function.tcx.def_path_debug_str(function.body.source.def_id());
     // `None` if it was clear already while the outline was made that the function is not accepted.
-    let outline = function.outline();
+    let described = function.outline();
+    let open = described.as_ref().map_or_else(Vec::new, |it| it.open.clone());
+    let is_open = |loan| open.contains(&loan);
     let points = location_table.all_points().count() as u32;
     let counts = Counts::of_compact(&facts, &everywhere, points);
     if let Some(dir) = std::env::var_os("VP_DUMP") {
-        let outline = outline.as_ref().map(|it| &*it.0);
+        let outline = described.as_ref().map(|it| words(&it.outline));
+        let facts = only(&facts, |loan| !is_open(loan));
         dump(Path::new(&dir), &name, outline, &facts, &everywhere, counts);
     }
+    let tables = |facts| Tables::from_compact(facts, everywhere.clone(), counts);
     // Only the rules of `polonius-engine`: those are what the quick check has to agree with.
-    let errors = Tables::from_compact(facts, everywhere, counts).check().unwrap();
-    let Some((outline, conditions)) = outline else { return };
-    if !verified_polonius::accept(&outline, !conditions.is_empty()) {
+    let errors = tables(facts.clone()).check().unwrap();
+    let Some(Described { mut outline, conditions, has_region_error, .. }) = described else { return };
+    if !verified_polonius::accept(&mut outline, has_region_error || !conditions.is_empty()) {
         return;
     }
-    assert!(errors.loan.is_empty(), "the quick check accepts {name}, which has loan errors");
+    assert!(
+        errors.loan.iter().all(|&(loan, _)| is_open(BorrowIndex::from_u32(loan))),
+        "the quick check accepts {name}, which has loan errors"
+    );
+    if has_region_error || !open.is_empty() {
+        let universal_regions = function.regioncx.universal_regions();
+        let directions = crate::verified::directions(function.tcx, function.body, universal_regions);
+        let errors = |facts| {
+            let mut errors = tables(facts).check_both(&directions).unwrap();
+            errors.loan.sort_unstable();
+            errors.loan.dedup();
+            errors.subset.sort_unstable();
+            errors.subset.dedup();
+            (errors.loan, errors.subset)
+        };
+        let of_open = errors(only(&facts, is_open));
+        assert!(of_open == errors(facts), "{name}: other errors if only {open:?} are open");
+    }
+    if has_region_error {
+        return;
+    }
     if conditions.is_empty() {
         assert!(errors.subset.is_empty(), "the quick check accepts {name}, which has subset errors");
         return;
     }
+    let outline = words(&outline);
     let fulfilled = fulfilled(function, conditions);
     let count = fulfilled.len();
     for (a, b, _) in errors.subset {
-        assert!(is_condition(&outline, a, b), "{name}: '?{a}: '?{b} is not in the outline");
+        assert!(is_condition(outline, a, b), "{name}: '?{a}: '?{b} is not in the outline");
     }
     for (a, b) in (0..count).flat_map(|a| (0..count).map(move |b| (a, b))) {
         let is_fulfilled = fulfilled[a][b / 64] >> (b % 64) & 1 != 0;
         assert!(
-            is_fulfilled || !is_condition(&outline, a as u32, b as u32),
+            is_fulfilled || !is_condition(outline, a as u32, b as u32),
             "{name}: '?{a}: '?{b} does not follow from the conditions"
         );
     }
+}
+
+/// The words of an outline.
+fn words(outline: &[[u32; 2]]) -> &[u32] {
+    outline[verified_polonius::SPARE..].as_flattened()
 }
 
 /// `Condition` of lean/VP/Outline.lean. Universal region number `a` is region `a`.

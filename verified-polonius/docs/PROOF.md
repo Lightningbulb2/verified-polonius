@@ -1,6 +1,6 @@
 # Reading the proof
 
-The proof is about 13,000 lines of Lean 4, code included, and uses nothing but Lean's own library.
+The proof is about 14,000 lines of Lean 4, code included, and uses nothing but Lean's own library.
 `scripts/audit.sh` checks all of it again.
 
 ## Where to start
@@ -12,7 +12,8 @@ The proof is about 13,000 lines of Lean 4, code included, and uses nothing but L
 3. [Outline.lean](../lean/VP/Outline.lean): what the quick check assumes about its input, and what a condition is.
    Its theorem, `accept_sound` in [QuickScope.lean](../lean/VP/QuickScope.lean), is only worth as much as this file.
 4. [Alpha.lean](../lean/VP/Alpha.lean): the rules of `-Zpolonius=next`. The theorem for both rule sets together is
-   `checkBoth_correct` in [AlphaCheck.lean](../lean/VP/AlphaCheck.lean).
+   `checkBoth_correct` in [AlphaCheck.lean](../lean/VP/AlphaCheck.lean). [Split.lean](../lean/VP/Split.lean) joins it
+   with the quick check: `split_correct` says that each of them can decide about a part of the loans.
 5. [DESIGN.md](DESIGN.md): how the stages work and why they miss nothing.
 6. [Theory.lean](../lean/VP/Theory.lean): the arguments of the design as theorems about the rules.
 
@@ -28,8 +29,8 @@ Each file uses only what the theorems of the files before it say, not how they a
 | `Theory.lean` | | the filters lose no error; each relation of the rules is a reachability problem |
 | `Word.lean` | sets of 63 items in a number | what each loop does to each bit |
 | `Rows.lean` | reading the raw tables | the result is exactly the rows; `none` means an id out of range |
-| `Subsets.lean` | pairs that hold everywhere and rows of `subset_base`, taken together | what they are read as; that pairs mean the same as the rows they stand for |
-| `Fixpoint.lean` | one loop for all reachability problems | a bit is set exactly where it can be reached; the loop ends |
+| `Subsets.lean` | pairs that hold everywhere and rows of `subset_base`, taken together | what they are read as; that pairs mean the same as the rows they stand for; that other facts about loans change nothing for the rest |
+| `Fixpoint.lean` | one loop for all reachability problems, and a faster one for long chains | a bit is set exactly where it can be reached; the loops end |
 | `Paths.lean` | facts about a path, applied to everything below it | a path is marked at a point exactly if it, or one above it, has a row there |
 | `Moves.lean` | stage M | exactly the move errors |
 | `Live.lean` | which loans or slots belong to a live origin | exactly those |
@@ -46,9 +47,12 @@ Each file uses only what the theorems of the files before it say, not how they a
 | `Outline.lean` | | nothing: what an outline is, and what has to be true of it |
 | `Quick.lean` | `accept`, the quick check | only that every access to memory is in bounds, and that the loops end |
 | `QuickRead.lean` | | what the reads of the quick check mean |
-| `QuickLive.lean` | | wherever a loan is live, its region matters; every undeclared relation is a condition |
+| `QuickRegions.lean` | | the constraints hold; every undeclared relation between universal regions is a condition |
+| `QuickFlow.lean` | | a set of locations that the check accepts is not left by control flow |
+| `QuickLive.lean` | | wherever a loan is live, its region matters |
 | `QuickScope.lean` | | no illegal access; `accept_sound`, and `no_errors` if conditions are not allowed |
-| `OutlineTest.lean` | `describes`, for `outlinetest` | `describes_iff`: it finds out exactly whether an outline describes a function |
+| `Split.lean` | | `split_correct`: if the quick check accepts the function without some loans, then the exact checker needs facts only about these loans |
+| `OutlineTest.lean` | `describes`, for `outlinetest` | `describes_sound`: what it accepts describes the function. `describes_iff`: and it accepts every outline that does, if each path belongs to one variable, as in all facts of rustc |
 
 `Ffi.lean`, `QuickFfi.lean` and `Bundle.lean` pass tables in and the answer out. They are not covered by the
 theorems.
@@ -62,6 +66,7 @@ theorems.
   satisfies `expand` and entering only what satisfies `enter`. All searches are instances of it.
 * `Cell n r T p a b`: in the table `T` of the solver, row `a` at point `p` has column `b`.
 * `c.Describes f`: the outline `c` belongs to the function with the facts `f`, and leaves nothing out.
+* `f.Only S f'`: `f'` are the facts `f`, but with only the loans in `S`.
 * `c.Condition a b`: according to the outline `c`, universal region `a` has to outlive `b`, but this is not known.
 * `c.Matters r k`: the outline says that region `r` matters at location `k`, which is at the points `2k` and `2k+1`.
 * `f_some` and `f_none`: what it means that the function `f` returned a result, or gave up.

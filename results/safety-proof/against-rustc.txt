@@ -1,32 +1,32 @@
 $ scripts/against-rustc.sh
 
-   19941 functions
-   19748 the-same
+   19948 functions
+   19642 the-same
        0 different
-     193 no-facts,-rustc-crashed
-     396 no-messages-from-Polonius-next
-    3060 not-compared-with-Polonius-next
-     395 no-messages-from-vp-rustc
-   13379 without-errors-for-vp-rustc
-       2 accepted-only-by-the-official-rules
-      41 accepted-only-by-Polonius-next
-     723 not-the-same-errors-for-both-rule-sets
+     306 no-facts,-rustc-crashed
+     351 no-messages-from-Polonius-next
+    3225 not-compared-with-Polonius-next
+     352 no-messages-from-vp-rustc
+   13153 without-errors-for-vp-rustc
+       3 accepted-only-by-the-official-rules
+      42 accepted-only-by-Polonius-next
+     757 not-the-same-errors-for-both-rule-sets
        0 accepted-by-only-one-of-Alpha-and-Polonius-next
-       1 accepted-by-Alpha-only-without-own-lifetimes
- 1340700 control-flow
-   23567 loans
-   88761 invalidated
-   32999 killed
-  171141 used
-  577994 defined
-    4687 dropped
+       2 accepted-by-Alpha-only-without-own-lifetimes
+ 1334264 control-flow
+   23928 loans
+   91104 invalidated
+   34073 killed
+  170202 used
+  576501 defined
+    4636 dropped
        0 drop-needs
-  552710 live-loans
-   18091 errors
-   20707 undeclared
-   10531 errors-of-Polonius-next
-   14736 errors-of-vp-rustc
-     407 undeclared-for-vp-rustc
+  553316 live-loans
+   18411 errors
+   22068 undeclared
+   10595 errors-of-Polonius-next
+   15106 errors-of-vp-rustc
+     423 undeclared-for-vp-rustc
 Each of 31 wrong versions was noticed.
 
 exit 0

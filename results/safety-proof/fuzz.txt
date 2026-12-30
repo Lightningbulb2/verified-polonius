@@ -1,46 +1,51 @@
 $ scripts/fuzz.sh
 
-    45462 accepted
-    30024 accepted, and no value is missing
-    40144 accepted, and the variants are certain
-    15946 accepted, and the variants are certain, with match
-    25817 accepted by all three checks
-      110 accepted only because a part is used without the rest
-      164 accepted only by Alpha
-      138 accepted only by the official rules
-    13881 accepted, with calls
-     3565 accepted, with loans in a called function
-     3442 accepted, with types that contain themselves
-       20 errors, but none in common
-     3036 not valid
-    28285 rejected
-      462 rejected only for lifetimes
-     3217 rejected, really wrong
-    36992   run after all three checks: end
-    14642   run after all three checks: steps
-    10408   run after all three checks that looks into an enum
-    62433   run: end
-     1849   run: invalid
-    20992   run: steps
-     1857   run: uninit
-     3793   run: variant
-    12690   run with a call: end
-       68   run with a call: invalid
-     2832   run with a call: steps
-      548   run with a call: uninit
-      280   run with a call: variant
-     9435   run with a return: end
-       67   run with a return: invalid
-     1167   run with a return: steps
-       54   run with a return: uninit
-      260   run with a return: variant
-    59074   run with certain variants: end
-    19647   run with certain variants: steps
-     1567   run with certain variants: uninit
-    39239   run without missing values: end
-     1807   run without missing values: invalid
-    15295   run without missing values: steps
-     3707   run without missing values: variant
+    44390 accepted
+    29863 accepted, and no value is missing
+     2458 accepted, and something is moved out from behind a reference
+    39238 accepted, and the variants are certain
+    15561 accepted, and the variants are certain, with match
+    25650 accepted by all three checks
+       66 accepted only because a part is used without the rest
+      117 accepted only by Alpha
+      110 accepted only by the official rules
+    11849 accepted, with calls
+     2572 accepted, with loans in a called function
+     3133 accepted, with types that contain themselves
+       11 errors, but none in common
+     4480 not valid
+    25925 rejected
+      362 rejected only for lifetimes
+     5205 rejected, really wrong
+    36595   run after all three checks: end
+    14705   run after all three checks: steps
+    10456   run after all three checks that looks into an enum
+    60439   run: end
+     1725   run: invalid
+     1041   run in which something is moved out from behind a reference: end
+      175   run in which something is moved out from behind a reference: steps
+      117   run in which something is moved out from behind a reference: uninit
+        8   run in which something is moved out from behind a reference: variant
+    20864   run: steps
+     1967   run: uninit
+     3785   run: variant
+    10726   run with a call: end
+       54   run with a call: invalid
+     2237   run with a call: steps
+      421   run with a call: uninit
+      324   run with a call: variant
+     8012   run with a return: end
+       52   run with a return: invalid
+     1004   run with a return: steps
+       40   run with a return: uninit
+      324   run with a return: variant
+    57142   run with certain variants: end
+    19667   run with certain variants: steps
+     1667   run with certain variants: uninit
+    38940   run without missing values: end
+     1667   run without missing values: invalid
+    15402   run without missing values: steps
+     3717   run without missing values: variant
 16 of 16 processes finished, 0 found an accepted program that goes wrong
 
 exit 0

@@ -13,6 +13,47 @@ namespace Safety
 
 variable {P : System}
 
+/-- The instruction `d = move p` writes to both places. So, if they are not parts of each other, no place on the way to one
+of them and none behind `p` is at the address of the other one. -/
+theorem take_apart {n n' : Node} {s : State} {S : Block → Ty} (H : Laws P n) (h : Inv P n s S) {d p : Place} {e : Rvalue}
+    (hi : P.code n = some (.assign d e n')) (tk : e.Takes P p) {T Td : Ty} (ty : e.ty P = some T)
+    (tyD : (P.ty d.var).at d.path = some Td) (mutD : (P.ty d.var).mutable d.path = true) (hov : d.overlaps p = false)
+    {π ρ : List Proj} {a : Addr} (hπ : π <:+ p.path ∨ p.path <:+ π) (hρ : ρ <:+ d.path)
+    (hd : p.path <:+ π ∨ ρ = d.path) (h₁ : At s p.var π a) (h₂ : At s d.var ρ a) : False := by
+  obtain ⟨acc, _, ⟨t, tyP⟩, _⟩ := tk.moves.spec ty
+  have relP : Rel P n p.var π := rel_used H hi (List.mem_append_left _ tk.places)
+    (hπ.symm.imp_left fun ⟨κ, h⟩ => ⟨κ, h.symm⟩)
+  have relD : Rel P n d.var ρ := by
+    by_cases h₀ : d.path = []
+    · rw [h₀] at hρ; rw [List.suffix_nil.1 hρ]; exact .inr rfl
+    · exact rel_used H hi (p := d) (by simp [Instr.places, h₀]) (.inr hρ)
+  have mutρ : (P.ty d.var).mutable ρ = true := by obtain ⟨ν, hν⟩ := hρ; exact Ty.mutable_prefix (hν ▸ mutD)
+  rcases h.order relP relD h₁ h₂ mutρ with ⟨hv, rfl⟩ |
+    ⟨ρ', σ, μ, _, r, w, _, l, L, left, right, _, _, type, _, mem, loan, var, path, _⟩ |
+      ⟨_, ρ', σ, μ, _, r, w, _, l, L, left, right, _, _, type, _, mem, loan, var, path, _⟩
+  · refine Bool.eq_false_iff.1 hov (Place.overlaps_iff.2 ⟨hv.symm, ?_⟩)
+    rcases hd with hd | rfl
+    · exact .inr (hd.trans hρ)
+    · exact hπ
+  · -- `p` would come from a loan of `d`
+    have := no_conflict H hi mem ((left ▸ relP).lv H type) loan (a := ⟨d, e.writeDepth, true⟩) (by simp [Instr.accesses])
+    rw [Access.conflicts_of (a := ⟨d, e.writeDepth, true⟩) (κ := []) tyD var.symm (.inl rfl)
+      ((right ▸ path.trans (List.suffix_append μ σ)).trans hρ) fun κ' h => by
+        obtain rfl := List.suffix_nil.1 h
+        cases e <;> simp [Rvalue.writeDepth, Depth.reaches]] at this
+    cases this
+  · -- `d` would come from a loan of `p`
+    have := no_conflict H hi mem ((left ▸ relD).lv H type) loan (List.mem_append_left _ acc)
+    have reach : ∃ κ, L.place.path <:+ κ ++ p.path := by
+      have := path.trans (List.suffix_append μ σ)
+      rw [← right] at this
+      rcases hπ with hπ | ⟨κ, hκ⟩
+      · exact ⟨[], this.trans hπ⟩
+      · exact ⟨κ, hκ ▸ this⟩
+    obtain ⟨κ, reach⟩ := reach
+    rw [Access.conflicts_of (a := ⟨p, .deep, true⟩) tyP var.symm (.inl rfl) reach (fun _ _ => rfl)] at this
+    cases this
+
 /-- Everything the proof needs to know about an assignment `d = e` at node `n`, from state `s` to `s'`. `T` is
 the type of `e`. -/
 structure Assign (P : System) (n n' : Node) (s s' : State) (S S' : Block → Ty) (d : Place) (e : Rvalue)
@@ -42,6 +83,8 @@ structure Assign (P : System) (n n' : Node) (s s' : State) (S S' : Block → Ty)
   /-- Nothing is moved twice. -/
   alone : ∀ {π₁ π₂ p q}, e.Op π₁ (.move p) → e.Op π₂ (.move q) → π₁ ≠ π₂ → p.overlaps q = false
   emptied : ∀ {p}, e.Moves p → ∃ a, At s p.var p.path a ∧ (s'.empty a ∨ ∃ ρ, a = c.sub ρ)
+  /-- If `e` takes a value from behind a reference, then the next instruction puts a new one there. -/
+  taken : ∀ {p}, e.Takes P p → d.overlaps p = false ∧ P.filled p n' = true
   /-- What was moved away does not lead to `d` any more. -/
   stays : ∀ {p κ}, e.Moves p → d.var = p.var → d.path = κ ++ p.path → κ = []
   /-- `e` is not a borrow of something that `d` is a part of. -/
@@ -198,22 +241,35 @@ theorem apart {a : Addr} (ha : At s x τ a) (ρ : List Proj) : a ≠ c.sub ρ :=
 
 end source
 
-/-- What was at the address of a place that counts is still there, or the place was moved away. -/
+/-- What was at the address of a place that counts is still there, or it was moved away: with the place, or from behind
+a reference. -/
 theorem kept {y : Var} {π : List Proj} {a : Addr} (hr : Rel P n y π) (h : At s y π a) (hc : ∀ ρ, a ≠ c.sub ρ) :
-    Alike (s'.val a) (s.val a) ∨ ∃ p ρ b, e.Moves p ∧ y = p.var ∧ π = ρ ++ p.path ∧ .deref ∉ ρ ∧
-      (P.ty y).owned π = true ∧ At s p.var p.path b ∧ a = b.sub ρ ∧ s'.val b = some .uninit := by
+    Alike (s'.val a) (s.val a) ∨ ∃ p ρ π₀ b, e.Moves p ∧ π = ρ ++ π₀ ∧ .deref ∉ ρ ∧ At s y π₀ b ∧ At s p.var p.path b ∧
+      a = b.sub ρ ∧ s'.val b = some .uninit ∧
+      ((y = p.var ∧ π₀ = p.path ∧ (P.ty y).owned π = true) ∨ e.Takes P p) := by
   refine (A.old hc (h.typed A.inv.typed).1).imp_right ?_
   rintro ⟨p, ρ, b, hp, hb, rfl, hu⟩
   have hv := A.inv.there hr h
   have hd := (State.val_prefix hv).2
   have hw := Walk.sub hv
-  have ⟨acc, own, t, ht⟩ := hp.spec A.ty
+  have ⟨acc, hm, ⟨t, ht⟩, own⟩ := hp.spec A.ty
   have ⟨u, hu'⟩ := hb.walk_typed A.inv.typed ht hw
   have ho := Ty.fields_owned hu' hd
-  rcases through A.H A.hi A.inv (List.mem_append_left _ acc) ht (Ty.owned_mutable own) hb hw ho
-    (fun _ _ => rfl) hr h with ⟨rfl, rfl⟩ | ⟨h, _⟩
-  · exact ⟨p, ρ, b, hp, rfl, rfl, hd, by rw [Ty.owned_append _ ht, ho, Bool.and_true]; exact own, hb, rfl, hu⟩
-  · rw [own] at h; cases h
+  rcases through A.H A.hi A.inv (List.mem_append_left _ acc) ht hm hb hw ho
+    (fun _ _ => rfl) hr h with ⟨rfl, rfl⟩ | ⟨ho', π₀, rfl, h₀⟩
+  · exact ⟨p, ρ, _, b, hp, rfl, hd, hb, hb, rfl, hu, own.imp_left fun own =>
+      ⟨rfl, rfl, by rw [Ty.owned_append _ ht, ho, Bool.and_true]; exact own⟩⟩
+  · exact ⟨p, ρ, π₀, b, hp, rfl, hd, h₀, hb, rfl, hu, .inr (own.resolve_left (by simp [ho']))⟩
+
+/-- Sources are still there. -/
+theorem keptS {κ : List Proj} {x : Var} {τ : List Proj} {t : Ty} {a : Addr} (hs : e.Src κ x τ) (ht : T.at κ = some t)
+    (h : At s x τ a) : Alike (s'.val a) (s.val a) := by
+  refine (A.kept (A.relS hs) h (A.apart hs ht h)).resolve_right ?_
+  rintro ⟨p, ρ, π₀, b, hp, hτ, hd, h₀, hb, _, _, ⟨hx, rfl, _⟩ | tk⟩
+  · exact hs.not_moved A.ty A.alone hp hd hx hτ
+  · obtain ⟨rfl, h'⟩ := tk.src hs
+    cases h₀.once_on A.inv.acyclic hb (hτ ▸ List.suffix_append ..) (h' ▸ List.suffix_append ..)
+    exact hs.not_moved A.ty A.alone hp hd rfl hτ
 
 /-- A step from an address that is not a part of `c` was possible before. -/
 theorem stepOld {σ : Proj} {a b : Addr} (h : Step s' σ a b) (hc : ∀ ρ, a ≠ c.sub ρ) (hb : a.block < s.next) :
@@ -312,6 +368,75 @@ theorem pathNew {y x : Var} {κ ρ τ : List Proj} {a : Addr} (hr : Rel P n' y (
     · exact (hq.no_src hs).elim
     · obtain ⟨rfl, rfl⟩ := hs.unique hq; exact h
 
+/-! ### A value that is taken from behind a reference -/
+
+section take
+variable {p : Place} (tk : e.Takes P p)
+include tk
+
+theorem apartP {π : List Proj} (hπ : π <:+ p.path ∨ p.path <:+ π) : ¬ At s p.var π c := fun h =>
+  take_apart A.H A.inv A.hi tk A.ty A.tyD A.mutD (A.taken tk).1 hπ (List.suffix_refl _) (.inr rfl) h A.atC
+
+/-- The way to `p` is as before, but there is no value any more. -/
+theorem left : ∃ b, At s p.var p.path b ∧ At s' p.var p.path b ∧ s'.val b = some .uninit ∧ ∀ ρ, b ≠ c.sub ρ := by
+  have rel : ∀ {π}, π <:+ p.path → Rel P n p.var π := fun h =>
+    rel_used A.H A.hi (List.mem_append_left _ tk.places) (.inr h)
+  have apart : ∀ {π a}, π <:+ p.path → At s p.var π a → ∀ ρ, a ≠ c.sub ρ := by
+    rintro π _ hπ ha ρ rfl
+    obtain ⟨_, π₁, rfl, h₁⟩ := A.partC (rel hπ) ha
+    exact A.apartP tk (.inl ((List.suffix_append ..).trans hπ)) h₁
+  obtain ⟨b, hb, he⟩ := A.emptied tk.moves
+  have hc := apart (List.suffix_refl _) hb
+  have he := he.resolve_right fun ⟨ρ, h⟩ => hc ρ h
+  -- what else was moved away is a part of `p`
+  have old : ∀ {π a}, π <:+ p.path → At s p.var π a → Alike (s'.val a) (s.val a) ∨ ∃ ρ, a = b.sub ρ := fun hπ ha => by
+    refine (A.old (apart hπ ha) (ha.typed A.inv.typed).1).imp_right ?_
+    rintro ⟨q, ρ, b', hq, hb', rfl, _⟩
+    cases tk.unique hq
+    exact ⟨ρ, by rw [hb.det hb']⟩
+  have way : ∀ {π a}, π <:+ p.path → At s p.var π a → At s' p.var π a := by
+    intro π
+    induction π with
+    | nil => rintro a _ ⟨b', hb', h⟩; exact ⟨b', by rwa [A.env], h⟩
+    | cons σ π ih =>
+      intro a hπ ha
+      obtain ⟨a₀, ha₀, hs⟩ := At.cons.1 ha
+      have hπ' := (List.suffix_cons σ π).trans hπ
+      refine At.cons.2 ⟨a₀, ih hπ' ha₀, ?_⟩
+      refine (old hπ' ha₀).elim (fun h => hs.alike h) ?_
+      rintro ⟨ρ, rfl⟩
+      -- the way to `p` would go through `p`
+      exfalso
+      have hv := A.inv.there (rel hπ') ha₀
+      rcases through A.H A.hi A.inv (List.mem_append_left _ (tk.moves.spec A.ty).1) (tk.type A.ty).1 (tk.type A.ty).2 hb
+        (Walk.sub hv) (by
+          have ⟨u, hu⟩ := hb.walk_typed A.inv.typed (tk.type A.ty).1 (Walk.sub hv)
+          exact Ty.fields_owned hu (State.val_prefix hv).2) (fun _ _ => rfl) (rel hπ') ha₀ with ⟨_, h⟩ | ⟨_, π₀, h, h₀⟩
+      · have := hπ.length_le
+        rw [h] at this; simp only [List.length_cons, List.length_append] at this; omega
+      · have hπ₀ : π₀ <:+ p.path := (h ▸ List.suffix_append ρ π₀).trans hπ'
+        have := h₀.once_on A.inv.acyclic hb hπ₀ (List.suffix_refl _)
+        have h' := hπ.length_le
+        rw [h, this] at h'; simp only [List.length_cons, List.length_append] at h'; omega
+  refine ⟨b, hb, way (List.suffix_refl _) hb, ?_, hc⟩
+  rcases he with he | he
+  · rcases A.old hc (hb.typed A.inv.typed).1 with h | ⟨q, ρ, b', hq, hb', h, hu⟩
+    · exact absurd (h.none_iff.1 he) (A.inv.there (rel (List.suffix_refl _)) hb)
+    · cases tk.unique hq
+      rw [hb.det hb']; exact hu
+  · exact he
+
+/-- Whoever was at `p` finds nothing behind it any more. -/
+theorem gone {y : Var} {κ π : List Proj} {a b : Addr} (hr : Rel P n' y (κ ++ π)) (ha : At s' y (κ ++ π) a)
+    (hn : ∀ ρ, ρ <:+ κ ++ π → ¬ At s y ρ c) (h₀ : At s y π b) (hb : At s p.var p.path b) : κ = [] := by
+  obtain ⟨b', hb', w⟩ := At.append.1 ha
+  cases (A.pathOld hr.prefix hb' fun ρ h _ => hn ρ (h.trans (List.suffix_append ..))).det h₀
+  obtain ⟨b₁, h₁, _, hu, _⟩ := A.left tk
+  cases hb.det h₁
+  exact (w.stop (.inr hu)).1
+
+end take
+
 /-- A part of the type of a place at the written address agrees with this part of the type of `d`, if its lifetimes are
 live. -/
 theorem target {y : Var} {κ ρ : List Proj} {t u : Ty} (hl : Known P (start n') y (κ ++ ρ)) (hy : At s y ρ c)
@@ -387,7 +512,16 @@ theorem derSource {x₁ x₂ x : Var} {κ ρ₁ π₂ τ : List Proj} {a : Addr}
   have lx := hs.known A.H A.hi
   rw [left] at relS lx
   have lr := (lx.before type).lv A.H type (.head _)
-  obtain ⟨κ₁, κ₂, ν, r₁, w₁, u₁, rfl, rfl, hs', hT, hle, hu⟩ := hs.index A.ty ht A.H A.hi left type mutable
+  rcases hs.index A.ty ht A.H A.hi left type mutable with
+    ⟨κ₁, κ₂, ν, r₁, w₁, u₁, rfl, rfl, hs', hT, hle, hu⟩ | ⟨p, ν, tk, rfl, rfl, hp⟩
+  case inr =>
+    -- the second place goes through the one that the value was taken from
+    exfalso
+    obtain ⟨b', hb', _⟩ := A.left tk
+    have h₀ := at₁.shift at₂ (ρ := ν) (by rw [← hp]; exact hb')
+    rw [List.append_assoc] at h₂ a₂ n₂
+    have := hs.deref
+    rw [A.gone tk h₂ a₂ n₂ h₀ hb'] at this; cases this
   obtain ⟨_, t₁, ht₁, _⟩ := c₁.typed A.inv.typed
   have shape := A.shapeC c₁ ht₁
   obtain ⟨v, hv, he, _⟩ := Ty.erase_at_some shape hT
@@ -637,7 +771,17 @@ theorem types {x₁ x₂ : Var} {π₁ π₂ : List Proj} {a : Addr} {t₁ t₂ 
       cases hv' : T.viaMut κ₂ with
       | true => rfl
       | false =>
-        obtain ⟨rfl, rfl⟩ := source (hs.owned A.ty hv₂ hT hv')
+        have own := (hs.owned A.ty hv₂ hT hv').resolve_right ?_
+        case refine_1 =>
+          -- `x₁` went through the place that the value was taken from
+          rintro ⟨p, tk, rfl, rfl⟩
+          obtain ⟨b, hb, w⟩ := At.append.1 b₂
+          have := hs.deref
+          rcases through A.H A.hi A.inv (List.mem_append_left _ (tk.moves.spec A.ty).1) (tk.type A.ty).1 (tk.type A.ty).2 hb w
+            (Ty.owned_of_not_viaMut hT hv') (fun _ _ => rfl) s₁.rel.prefix b₁ with ⟨rfl, rfl⟩ | ⟨_, π₀, rfl, h₀⟩
+          · rw [A.gone tk l₁.rel.prefix a₁ n₁ hb hb] at this; cases this
+          · rw [A.gone tk l₁.rel.prefix a₁ n₁ h₀ hb] at this; cases this
+        obtain ⟨rfl, rfl⟩ := source own
         obtain ⟨r, w, p, κ, u, _, rfl, _, _, _, rfl, _, hw⟩ := A.borrowed l₁.rel.prefix a₁ n₁ hs hv₂ (.inl hT)
         rw [Ty.viaMut_append (t := .ref r w u) (π := [.deref]) (u := u) κ rfl, hw hT] at hv'
         simp [Ty.viaMut, Ty.at] at hv'
@@ -786,7 +930,7 @@ theorem sure : (P.sure (start n')).Right P n' s' where
       · cases h
     rcases A.path hr ha with ⟨b, hc, hn⟩ | ⟨κ, ρ, rfl, hc, _⟩
     · have hr := A.relO hr hn
-      rcases A.kept hr b hc with h | ⟨_, ρ, b', _, _, _, _, _, _, rfl, hu⟩
+      rcases A.kept hr b hc with h | ⟨_, ρ, _, b', _, _, _, _, _, rfl, hu, _⟩
       · cases hw : s.val a with
         | none => exact absurd hw (A.inv.there hr b)
         | some w =>
@@ -840,17 +984,14 @@ theorem result : Inv P n' s' S' where
     intro y π a h ha
     rcases A.path h ha with ⟨b, hc, hn⟩ | ⟨κ, ρ, rfl, _, ⟨t, ht⟩, ⟨_, h⟩ | ⟨x, τ, hs, b⟩⟩
     · have hr := A.relO h hn
-      rcases A.kept hr b hc with h' | ⟨p, ρ, b', _, rfl, rfl, _, _, hb', rfl, hu⟩
+      rcases A.kept hr b hc with h' | ⟨p, ρ, π₀, b', _, rfl, _, hb', _, rfl, hu, _⟩
       · exact fun h₀ => A.inv.there hr b (h'.none_iff.1 h₀)
       · -- the way to the place would go on from where nothing is any more
         obtain ⟨b'', hb'', w⟩ := At.append.1 ha
         cases (A.pathOld h.prefix hb'' fun ρ h _ => hn ρ (h.trans (List.suffix_append ..))).det hb'
         rw [(w.stop (.inr hu)).2, hu]; simp
     · exact h
-    · have hr := A.relS hs
-      rcases A.kept hr b (A.apart hs ht b) with h' | ⟨p, ρ, b', hp, hx, hτ, hd, _⟩
-      · exact fun h₀ => A.inv.there hr b (h'.none_iff.1 h₀)
-      · exact (hs.not_moved A.ty A.alone hp hd hx hτ).elim
+    · exact fun h₀ => A.inv.there (A.relS hs) b ((A.keptS hs ht b).none_iff.1 h₀)
   init := by
     intro y π a h ha ho hu
     -- a place that was to be filled is `d`, and now it has a value
@@ -858,21 +999,22 @@ theorem result : Inv P n' s' S' where
       rintro hac ⟨d', e', n'', hi', _, hc'⟩
       cases A.hi.symm.trans hi'
       exact hac [] (hc'.det A.atC)
-    exfalso
     rcases A.path h ha with ⟨b, hc, hn⟩ | ⟨κ, ρ, rfl, _, ⟨t, ht⟩, ⟨h, _⟩ | ⟨x, τ, hs, b⟩⟩
     · have hr := A.relO h hn
-      rcases A.kept hr b hc with h' | ⟨p, ρ, b', _, _, _, _, own, _⟩
-      · exact hole hc (A.inv.init hr b ho (h'.uninit_iff.1 hu))
+      rcases A.kept hr b hc with h' | ⟨p, ρ, π₀, b', _, rfl, _, h₀, hb', rfl, _, ⟨_, _, own⟩ | tk⟩
+      · exact (hole hc (A.inv.init hr b ho (h'.uninit_iff.1 hu))).elim
       · rw [ho] at own; cases own
-    · exact A.new h hu
-    · have hr := A.relS hs
-      have hc := A.apart hs ht b
-      rcases A.kept hr b hc with h' | ⟨p, ρ, b', hp, hx, hτ, hd, _⟩
-      · have hu := h'.uninit_iff.1 hu
-        by_cases ho' : (P.ty x).owned τ = true
-        · exact A.full hs ht b ho' hu
-        · exact hole hc (A.inv.init hr b (by simpa using ho') hu)
-      · exact hs.not_moved A.ty A.alone hp hd hx hτ
+      · -- this is where the value was taken from, and the next instruction puts a new one there
+        obtain ⟨b₁, h₁, h₂, _⟩ := A.left tk
+        cases hb'.det h₁
+        cases A.gone tk h ha hn h₀ hb'
+        obtain ⟨e', n'', hi', hm⟩ := Program.filled_iff.1 (A.taken tk).2
+        exact ⟨p, e', n'', hi', hm, by simpa using h₂⟩
+    · exact (A.new h hu).elim
+    · have hu := (A.keptS hs ht b).uninit_iff.1 hu
+      by_cases ho' : (P.ty x).owned τ = true
+      · exact (A.full hs ht b ho' hu).elim
+      · exact (hole (A.apart hs ht b) (A.inv.init (A.relS hs) b (by simpa using ho') hu)).elim
 
 end Assign
 end Safety

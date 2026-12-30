@@ -86,22 +86,15 @@ only the default rejects: nll/polonius/nll-problem-case-3-issue-68934.rs (poloni
 only the default rejects: nll/polonius/nll-problem-case-3-issue-68934.rs (legacy): 36
 only the default rejects: nll/polonius/polonius-smoke-test.rs (polonius): 32
 only the default rejects: nll/polonius/polonius-smoke-test.rs (legacy): 32
-only the default rejects: reborrow/custom_marker_mut_field_borrow.rs: 16
-only the default rejects: reborrow/custom_marker_place_conflict_field.rs: 14
 only vp-rustc rejects: regions/region-multiple-lifetime-bounds-on-fns-where-clause.rs: 10
 only the default rejects: unboxed-closures/unboxed-closures-failed-recursive-fn-1.rs: 15, 28
  22401 compilations
   1557   with borrow errors
    283 skipped, needs a proc macro of the test suite
-    20 location-insensitive analysis: timeout
-    50 location-insensitive analysis: crash
+    27 location-insensitive analysis: timeout
+    49 location-insensitive analysis: crash
     21 with lines: only vp-rustc rejects
     11 default accepted, verified rejected
-    69 with lines: only the default rejects
+    67 with lines: only the default rejects
     60 default rejected, verified accepted
-     2 default rejected, verified crash
      0 MISSING IN THE INPUT
-
-real	22m21.600s
-user	53m45.637s
-sys	44m8.345s

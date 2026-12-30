@@ -127,6 +127,9 @@ impl<'a, 'b, 'tcx> WfObligations<'a, 'b, 'tcx> {
         if !has_regions && self.typeck.well_formed_tys.contains(&ty) {
             return true;
         }
+        if self.typeck.tys_for_trait_system.contains(&ty) {
+            return false;
+        }
         if !self.visited_tys.insert(ty) {
             // Either `ty` has regions, or it has outlives obligations.
             self.num_outlives += 1;
@@ -159,7 +162,9 @@ impl<'a, 'b, 'tcx> WfObligations<'a, 'b, 'tcx> {
             _ => false,
         };
 
-        if is_well_formed && !has_regions && self.num_outlives == old_num_outlives {
+        if !is_well_formed {
+            self.typeck.tys_for_trait_system.insert(ty);
+        } else if !has_regions && self.num_outlives == old_num_outlives {
             self.typeck.well_formed_tys.insert(ty);
         }
         is_well_formed
@@ -232,17 +237,10 @@ impl<'a, 'b, 'tcx> WfObligations<'a, 'b, 'tcx> {
         }
 
         let clause = EarlyBinder::bind(tcx, clause).instantiate(tcx, args).skip_norm_wip();
-        // `WfPredicates` normalizes all clauses. Proving a clause does the same, unless it takes
-        // the fast path for `Sized` and `MetaSized`.
-        if clause.has_aliases()
-            && clause.as_trait_clause().is_some_and(|clause| {
-                matches!(
-                    tcx.as_lang_item(clause.def_id()),
-                    Some(LangItem::Sized | LangItem::MetaSized)
-                )
-            })
-        {
-            return false;
+        // Normalizing can be a lot of work, and single queries do not share it. The trait system
+        // does it only once if it gets the whole type.
+        if clause.has_aliases() {
+            return self.typeck.proved_predicates.contains(&clause.upcast(tcx));
         }
         self.typeck.holds_without_constraints(clause.upcast(tcx))
     }

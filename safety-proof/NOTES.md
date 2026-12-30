@@ -1,7 +1,7 @@
 # Working notes (for whoever continues)
 
-State on 2026-12-29: all five stages are complete, and after them black boxes, panics, code of `Drop` implementations, two-phase borrows,
-closures, `impl Trait` and arrays. README.md says what is proved. The sections below are in the order in which things were added; the last one says what is open.
+State on 2026-12-30: all five stages are complete, and after them black boxes, panics, code of `Drop` implementations, two-phase borrows,
+closures, `impl Trait`, arrays, the checks for missing values and for enums, and functions like `mem::swap`. README.md says what is proved. The sections below are in the order in which things were added; the last one says what is open.
 These notes were written along the way, for whoever continues, and mostly not changed afterwards. So an early section can say that something
 is missing which a later one adds.
 
@@ -31,7 +31,7 @@ is missing which a later one adds.
   the new value, or in the new block of `Box::new`. A new kind of right-hand side needs these two and an `Eval`.
 - `Assign.path`: after an assignment, a place is where it was before, or it goes through the written address and is in the
   new value or at a source. All of `Assign.lean` is a case distinction on this for two places.
-- `Inv.init` has one exception, `Hole`: between `drop(*r)` and `*r = move b`.
+- `Inv.init` has one exception, `Hole`: between `drop(*r)` or `x = move *r` and `*r = move b`.
 - What a variable owns has no reference in its path. That a drop frees no block twice is `Sole` and `tree_of` in
   `Effects.lean`; it follows from `through`, too.
 - Sizes of types (`Ty.size_at`) are used to show that nothing contains itself: `At.once`, `no_loop`, `Src.apart`, and a borrow
@@ -217,7 +217,7 @@ case `resume` in `machine_step`. Next: `Testing/*` (the parser and the printers 
 63,859 functions). The new count is the same function by function as the one before (51,673 pass). In addition, `real-crates.sh` now checks the functions of a slow crate one by one: the crate `xkeysym` was
 missing before, although the README said that a part of it was counted. With it 51,718 of 63,859 pass; one function with 23,180 nodes takes too long.
 - Linking test: `last` in `Testing/link/main.rs` panics through four functions. `run` in `Testing/Link.lean` counts the functions that go on after a panic.
-- Comparison with rustc: `vp-rustc` also used to print more at the ends of a function than the rules say (it asked today's borrow checker there). Since its last change it does not, and `Said.compare` is strict there. It allows for functions with several ends.
+- Comparison with rustc: at the ends of a function, `vp-rustc` has to print exactly what the rules say. `Said.compare` allows for functions with several ends.
 - Not noticed by seeds 601 to 664: version 18. It is noticed by 101 to 156 and by 301 to 340.
 - Ideas for next steps. **Own `Drop`**: a drop of such a type is a call of `drop(&mut p)` and then the drop of its fields; the call can panic. The tool would have to make these calls out of `Drop` terminators,
   and rustc's facts have only an access of depth `drop` and `drop_of_var_derefs_origin` for them, so `covers` needs a rule of its own. **Closures**: see above. **Two-phase borrows**: 105 functions.
@@ -342,15 +342,31 @@ progress.
 - `RUSTC_BOOTSTRAP=1` only for the tool. For everything else it would change what build scripts find out about the compiler.
 - `scripts/judge.sh` is the common second half of this script and of `real-crates.sh`.
 
+## Moving a value out from behind a reference (2026-12-30)
+
+`x = move *r` is allowed if the next instruction is `*r = e` and `e` copies nothing (`Rvalue.taken`, `Program.filled`). `drop(*r)` already had this condition. It is enough for `mem::swap`,
+`mem::replace`, `mem::take`, `Option::take` and `Option::replace` (`Safety/Library.lean`).
+
+- **Why there is no instruction `swap p q`**: it would change two places at once and need a case of its own nearly everywhere. This way the invariant did not change at all: `Hole` was already there.
+- **For the loans** it is a move like any other: a deep write to `*r`, which ends all that was derived from it. So nothing that counts leads into the old value. New is only that something behind a
+  reference has no value for one step. It is at the address to which the next instruction writes (`taken_ok`, `Refill` in `Filled.lean`).
+- **What rustc has**: after inlining, `mem::replace` is `_0 = copy (*_1); (*_1) = copy _2; return`, and `Option::take` has `None` in place of `_2`. The second statement drops nothing, just as an assignment
+  in the core language. `mem::swap` is built in (`typed_swap_nonoverlapping`).
+- **`library_safe`**: `Generic.Good` is all that `rustc_safe` needs to know about a function. `Real.good` says that a function that passes the check is good, and `library_good` that the five are. The kernel
+  cannot run the whole check in reasonable time (hash tables), so `no_errors_without_borrows` and `tests_without_enums` take the place of the parts that search. If one runs the check, it passes, too.
+- `mem::take` calls `T::default` first. If that panics, nothing has been moved yet (the third program of `scripts/link.sh`).
+- **Tests**: random programs with such pairs of instructions (`randSwaps`, `Gen.refill`). `native.sh` writes them as calls of the real `mem::replace` where this is the same (`replaces`: the result goes to a whole
+  variable that is not in the new value), otherwise with `ptr::read`. rustc rejects these moves in ordinary MIR (E0507), so `against-rustc.sh` has none. Version 35 of the facts allows them without a new value.
+- **How many functions**: 138 of those that pass call one of the five. 14 others use `Option::get_or_insert_with`, which needs nothing new, or give `mem::take` to `map`.
+
 ## What is open
 
-- **Moving a value out from behind a reference**: an instruction `swap p q` for two places with the same type. It is what `mem::swap`, `mem::replace`, `mem::take` and `Option::take` do (152 of the
-  functions that pass call one of them), and nothing in the language can do it now (`Operand.ty`: `move p` needs `p.owned`). It would also give drops with code behind a reference (121 functions, where the
-  code is left out so far): `*r = v` becomes `x = v; swap(*r, x); drop(x)`. For the facts, both places are written, and their types are equal in both directions.
-- **Cells and locks** (224 functions): a type whose value `swap` may also change behind a `&`. Its lifetimes cannot be made shorter, like those behind a `&mut`, and no place may lead into it through a `&`.
-  `order` in `Safety/Invariant.lean` needs a new case: two places at the same address that both go through a `&`, and one of them may change it, although neither was derived from the other.
+- **Drops with code behind a reference** (121 functions, where the code is left out so far): `*r = v` could now be `x = move *r; *r = move v; drop(x)`. rustc runs the destructor before it writes `v`, but nobody
+  can see the difference: the destructor gets a `&mut` to the old value, wherever that is, and if it panics, rustc writes `v` all the same.
+- **Cells and locks** (224 functions): a type whose value may also be changed behind a `&`, by the same two instructions. Its lifetimes cannot be made shorter, like those behind a `&mut`, and no place may lead into
+  it through a `&`. `order` in `Safety/Invariant.lean` needs a new case: two places at the same address that both go through a `&`, and one of them may change it, although neither was derived from the other.
 - **`Rc`, `Arc`** (365 functions): boxes with several owners, so memory is no tree any more, and with cells in them a box can be inside of itself. That changes the most.
-  (The three numbers were counted once with a changed copy of `extract/` that also writes down the types at each call. Together there are 705 functions. In all of them the check itself passes.)
+  (These numbers were counted once with a changed copy of `extract/` that also writes down the types at each call. Together they are 566 functions. In all of them the check itself passes.)
 - **Types without values** as a type of the language: then 59 of the 78 functions would pass.
 - **`catch_unwind`, `async`**, statics and threads.
 - **`unsafe`**: a different kind of proof (RustBelt).

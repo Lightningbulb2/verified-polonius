@@ -150,100 +150,131 @@ every point. The two inputs have the same errors. -/
 
 section
 open Spec
-variable {t : Rel3} {e : Rel2} {a b l m p v : Nat}
+variable {f' : Facts} {a b l m p v : Nat}
 
-/-- `f` with other tables for `subset_base`. Doing it twice can restore `f`, so what is shown below
-in one direction holds in the other as well. -/
-abbrev Facts.swap (f : Facts) (t : Rel3) (e : Rel2) : Facts :=
-  { f with subset_base := t, subset_everywhere := e }
+/-- `f` and `f'` are about the same function, but may differ in what they say about loans, and in how they
+say what they say about subsets. What is shown below in one direction holds in the other as well. -/
+structure Facts.Alike (f f' : Facts) : Prop where
+  universal_region : f.universal_region = f'.universal_region
+  cfg_edge : f.cfg_edge = f'.cfg_edge
+  var_used_at : f.var_used_at = f'.var_used_at
+  var_defined_at : f.var_defined_at = f'.var_defined_at
+  var_dropped_at : f.var_dropped_at = f'.var_dropped_at
+  use_of_var_derefs_origin : f.use_of_var_derefs_origin = f'.use_of_var_derefs_origin
+  drop_of_var_derefs_origin : f.drop_of_var_derefs_origin = f'.drop_of_var_derefs_origin
+  child_path : f.child_path = f'.child_path
+  path_is_var : f.path_is_var = f'.path_is_var
+  path_assigned_at_base : f.path_assigned_at_base = f'.path_assigned_at_base
+  path_moved_at_base : f.path_moved_at_base = f'.path_moved_at_base
+  path_accessed_at_base : f.path_accessed_at_base = f'.path_accessed_at_base
+  known_placeholder_subset : f.known_placeholder_subset = f'.known_placeholder_subset
+  subset : ∀ a b p, SubsetBase f a b p ↔ SubsetBase f' a b p
 
-theorem swap_ancestor (h : AncestorPath f a m) : AncestorPath (f.swap t e) a m := by
+namespace Facts.Alike
+
+theorem symm (e : f.Alike f') : f'.Alike f :=
+  ⟨e.1.symm, e.2.symm, e.3.symm, e.4.symm, e.5.symm, e.6.symm, e.7.symm, e.8.symm, e.9.symm,
+    e.10.symm, e.11.symm, e.12.symm, e.13.symm, fun a b p => (e.subset a b p).symm⟩
+
+theorem ancestor (e : f.Alike f') (h : AncestorPath f a m) : AncestorPath f' a m := by
   induction h with
-  | base h => exact .base h
-  | step _ h ih => exact .step ih h
+  | base h => exact .base (e.child_path ▸ h)
+  | step _ h ih => exact .step ih (e.child_path ▸ h)
 
-theorem swap_moved (h : PathMovedAt f m p) : PathMovedAt (f.swap t e) m p := by
+theorem moved (e : f.Alike f') (h : PathMovedAt f m p) : PathMovedAt f' m p := by
   induction h with
-  | base h => exact .base h
-  | child _ h ih => exact .child ih (swap_ancestor h)
+  | base h => exact .base (e.path_moved_at_base ▸ h)
+  | child _ h ih => exact .child ih (e.ancestor h)
 
-theorem swap_assigned (h : PathAssignedAt f m p) : PathAssignedAt (f.swap t e) m p := by
+theorem assigned (e : f.Alike f') (h : PathAssignedAt f m p) : PathAssignedAt f' m p := by
   induction h with
-  | base h => exact .base h
-  | child _ h ih => exact .child ih (swap_ancestor h)
+  | base h => exact .base (e.path_assigned_at_base ▸ h)
+  | child _ h ih => exact .child ih (e.ancestor h)
 
-theorem swap_accessed (h : PathAccessedAt f m p) : PathAccessedAt (f.swap t e) m p := by
+theorem accessed (e : f.Alike f') (h : PathAccessedAt f m p) : PathAccessedAt f' m p := by
   induction h with
-  | base h => exact .base h
-  | child _ h ih => exact .child ih (swap_ancestor h)
+  | base h => exact .base (e.path_accessed_at_base ▸ h)
+  | child _ h ih => exact .child ih (e.ancestor h)
 
-theorem swap_beginsWithVar (h : PathBeginsWithVar f m v) : PathBeginsWithVar (f.swap t e) m v := by
+theorem beginsWithVar (e : f.Alike f') (h : PathBeginsWithVar f m v) : PathBeginsWithVar f' m v := by
   induction h with
-  | base h => exact .base h
-  | child _ h ih => exact .child ih (swap_ancestor h)
+  | base h => exact .base (e.path_is_var ▸ h)
+  | child _ h ih => exact .child ih (e.ancestor h)
 
-theorem swap_init (h : PathMaybeInitializedOnExit f m p) :
-    PathMaybeInitializedOnExit (f.swap t e) m p := by
+theorem init (e : f.Alike f') (h : PathMaybeInitializedOnExit f m p) :
+    PathMaybeInitializedOnExit f' m p := by
   induction h with
-  | base h => exact .base (swap_assigned h)
-  | step _ he hn ih => exact .step ih he fun h => hn (swap_moved (f := f.swap t e) h)
+  | base h => exact .base (e.assigned h)
+  | step _ he hn ih => exact .step ih (e.cfg_edge ▸ he) fun h => hn (e.symm.moved h)
 
-theorem swap_uninit (h : PathMaybeUninitializedOnExit f m p) :
-    PathMaybeUninitializedOnExit (f.swap t e) m p := by
+theorem uninit (e : f.Alike f') (h : PathMaybeUninitializedOnExit f m p) :
+    PathMaybeUninitializedOnExit f' m p := by
   induction h with
-  | base h => exact .base (swap_moved h)
-  | step _ he hn ih => exact .step ih he fun h => hn (swap_assigned (f := f.swap t e) h)
+  | base h => exact .base (e.moved h)
+  | step _ he hn ih => exact .step ih (e.cfg_edge ▸ he) fun h => hn (e.symm.assigned h)
 
-theorem swap_varInit (h : VarMaybePartlyInitializedOnExit f v p) :
-    VarMaybePartlyInitializedOnExit (f.swap t e) v p :=
-  have ⟨m, hi, hv⟩ := h; ⟨m, swap_init hi, swap_beginsWithVar hv⟩
+theorem varInit (e : f.Alike f') (h : VarMaybePartlyInitializedOnExit f v p) :
+    VarMaybePartlyInitializedOnExit f' v p :=
+  have ⟨m, hi, hv⟩ := h; ⟨m, e.init hi, e.beginsWithVar hv⟩
 
-theorem swap_varLive (h : VarLiveOnEntry f v p) : VarLiveOnEntry (f.swap t e) v p := by
+theorem varLive (e : f.Alike f') (h : VarLiveOnEntry f v p) : VarLiveOnEntry f' v p := by
   induction h with
-  | base h => exact .base h
-  | step _ he hn ih => exact .step ih he hn
+  | base h => exact .base (e.var_used_at ▸ h)
+  | step _ he hn ih => exact .step ih (e.cfg_edge ▸ he) (e.var_defined_at ▸ hn)
 
-theorem swap_varDropLive (h : VarDropLiveOnEntry f v p) : VarDropLiveOnEntry (f.swap t e) v p := by
+theorem varDropLive (e : f.Alike f') (h : VarDropLiveOnEntry f v p) : VarDropLiveOnEntry f' v p := by
   induction h with
-  | base h hi => exact have ⟨q, hq, he⟩ := hi; .base h ⟨q, swap_varInit hq, he⟩
-  | step _ he hn hi ih => exact .step ih he hn (swap_varInit hi)
+  | base h hi =>
+    exact have ⟨q, hq, he⟩ := hi
+      .base (e.var_dropped_at ▸ h) ⟨q, e.varInit hq, e.cfg_edge ▸ he⟩
+  | step _ he hn hi ih => exact .step ih (e.cfg_edge ▸ he) (e.var_defined_at ▸ hn) (e.varInit hi)
 
-theorem swap_live (h : OriginLiveOnEntry f a p) : OriginLiveOnEntry (f.swap t e) a p :=
+theorem live (e : f.Alike f') (h : OriginLiveOnEntry f a p) : OriginLiveOnEntry f' a p :=
   match h with
-  | .inl ⟨v, hv, h⟩ => .inl ⟨v, swap_varDropLive hv, h⟩
-  | .inr (.inl ⟨v, hv, h⟩) => .inr (.inl ⟨v, swap_varLive hv, h⟩)
-  | .inr (.inr h) => .inr (.inr h)
+  | .inl ⟨v, hv, h⟩ => .inl ⟨v, e.varDropLive hv, e.drop_of_var_derefs_origin ▸ h⟩
+  | .inr (.inl ⟨v, hv, h⟩) => .inr (.inl ⟨v, e.varLive hv, e.use_of_var_derefs_origin ▸ h⟩)
+  | .inr (.inr ⟨h, q, hq⟩) => .inr (.inr ⟨e.universal_region ▸ h, q, e.cfg_edge ▸ hq⟩)
 
-theorem swap_known (h : KnownPlaceholderSubset f a b) : KnownPlaceholderSubset (f.swap t e) a b := by
+theorem known (e : f.Alike f') (h : KnownPlaceholderSubset f a b) : KnownPlaceholderSubset f' a b := by
   induction h with
-  | base h => exact .base h
-  | step _ h ih => exact .step ih h
+  | base h => exact .base (e.known_placeholder_subset ▸ h)
+  | step _ h ih => exact .step ih (e.known_placeholder_subset ▸ h)
 
-theorem swap_subset (hs : ∀ a b p, SubsetBase f a b p → SubsetBase (f.swap t e) a b p)
-    (h : Subset f a b p) : Subset (f.swap t e) a b p := by
+theorem subset_trans (e : f.Alike f') (h : Subset f a b p) : Subset f' a b p := by
   induction h with
-  | base h => exact .base (hs _ _ _ h)
+  | base h => exact .base ((e.subset ..).1 h)
   | trans _ _ ih₁ ih₂ => exact .trans ih₁ ih₂
-  | step _ he h₁ h₂ ih => exact .step ih he (swap_live h₁) (swap_live h₂)
+  | step _ he h₁ h₂ ih => exact .step ih (e.cfg_edge ▸ he) (e.live h₁) (e.live h₂)
 
-theorem swap_contains (hs : ∀ a b p, SubsetBase f a b p → SubsetBase (f.swap t e) a b p)
-    (h : OriginContainsLoanOnEntry f a l p) : OriginContainsLoanOnEntry (f.swap t e) a l p := by
-  induction h with
-  | base h => exact .base h
-  | subset _ h ih => exact .subset ih (swap_subset hs h)
-  | step _ hk he h ih => exact .step ih hk he (swap_live h)
-
-theorem swap_loanError (hs : ∀ a b p, SubsetBase f a b p → SubsetBase (f.swap t e) a b p)
-    (h : LoanError f l p) : LoanError (f.swap t e) l p :=
-  have ⟨hi, o, hc, hl⟩ := h; ⟨hi, o, swap_contains hs hc, swap_live hl⟩
-
-theorem swap_subsetError (hs : ∀ a b p, SubsetBase f a b p → SubsetBase (f.swap t e) a b p)
-    (h : SubsetError f a b p) : SubsetError (f.swap t e) a b p :=
+theorem subsetError (e : f.Alike f') (h : SubsetError f a b p) : SubsetError f' a b p :=
   have ⟨h, ha, hb, hk, hne⟩ := h
-  ⟨swap_subset hs h, ha, hb, fun h => hk (swap_known (f := f.swap t e) h), hne⟩
+  ⟨e.subset_trans h, e.universal_region ▸ ha, e.universal_region ▸ hb, fun h => hk (e.symm.known h),
+    hne⟩
 
-theorem swap_moveError (h : MoveError f m p) : MoveError (f.swap t e) m p :=
-  have ⟨q, hu, he, ha⟩ := h; ⟨q, swap_uninit hu, he, swap_accessed ha⟩
+theorem moveError (e : f.Alike f') (h : MoveError f m p) : MoveError f' m p :=
+  have ⟨q, hu, he, ha⟩ := h; ⟨q, e.uninit hu, e.cfg_edge ▸ he, e.accessed ha⟩
+
+end Facts.Alike
+
+/-- `f` and `f'` say the same about loan `l`. -/
+structure Facts.SameLoan (f f' : Facts) (l : Nat) : Prop where
+  issued : ∀ o p, f.loan_issued_at.Has o l p ↔ f'.loan_issued_at.Has o l p
+  killed : ∀ p, f.loan_killed_at.Has l p ↔ f'.loan_killed_at.Has l p
+  invalidated : ∀ p, f.loan_invalidated_at.Has p l ↔ f'.loan_invalidated_at.Has p l
+
+theorem Facts.SameLoan.symm (h : f.SameLoan f' l) : f'.SameLoan f l :=
+  ⟨fun o p => (h.issued o p).symm, fun p => (h.killed p).symm, fun p => (h.invalidated p).symm⟩
+
+/-- Nothing else matters for the errors about this loan. -/
+theorem Facts.Alike.loanError (e : f.Alike f') (s : f.SameLoan f' l) (h : LoanError f l p) :
+    LoanError f' l p := by
+  have ⟨hi, o, hc, hl⟩ := h
+  refine ⟨(s.invalidated p).1 hi, o, ?_, e.live hl⟩
+  clear h hi hl
+  induction hc with
+  | base h => exact .base ((s.issued ..).1 h)
+  | subset _ h ih => exact .subset (ih s) (e.subset_trans h)
+  | step _ hk he h ih => exact .step (ih s) (fun h => hk ((s.killed _).2 h)) (e.cfg_edge ▸ he) (e.live h)
 
 /-- An empty table has no row. -/
 theorem Rel2.not_has_empty : ¬ (⟨.empty⟩ : Rel2).Has a b := by
@@ -252,17 +283,18 @@ theorem Rel2.not_has_empty : ¬ (⟨.empty⟩ : Rel2).Has a b := by
 
 /-- If `t` has exactly the rows that the two tables of `f` stand for, then a correct answer for `f`
 is one for the input with the single table `t`. -/
-theorem Output.Correct.written_out {out : Output} (ht : ∀ a b p, t.Has a b p ↔ SubsetBase f a b p)
-    (h : out.Correct f) : out.Correct (f.swap t ⟨.empty⟩) := by
-  have hs : ∀ a b p, SubsetBase (f.swap t ⟨.empty⟩) a b p ↔ SubsetBase f a b p := fun a b p => by
-    rw [← ht]
-    exact ⟨fun h => h.elim id fun ⟨h, _⟩ => absurd h Rel2.not_has_empty, .inl⟩
-  refine ⟨fun l p => (h.loan l p).trans ⟨?_, ?_⟩, fun a b p => (h.subset a b p).trans ⟨?_, ?_⟩,
-    fun m p => (h.move m p).trans ⟨swap_moveError, swap_moveError (f := f.swap t ⟨.empty⟩)⟩⟩
-  · exact swap_loanError fun a b p => (hs a b p).2
-  · exact swap_loanError (f := f.swap t ⟨.empty⟩) fun a b p => (hs a b p).1
-  · exact swap_subsetError fun a b p => (hs a b p).2
-  · exact swap_subsetError (f := f.swap t ⟨.empty⟩) fun a b p => (hs a b p).1
+theorem Output.Correct.written_out {out : Output} {t : Rel3}
+    (ht : ∀ a b p, t.Has a b p ↔ SubsetBase f a b p) (h : out.Correct f) :
+    out.Correct { f with subset_base := t, subset_everywhere := ⟨.empty⟩ } := by
+  have e : f.Alike { f with subset_base := t, subset_everywhere := ⟨.empty⟩ } :=
+    ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, fun a b p => by
+      rw [← ht]
+      exact ⟨.inl, fun h => h.elim id fun ⟨h, _⟩ => absurd h Rel2.not_has_empty⟩⟩
+  have s : ∀ l, f.SameLoan { f with subset_base := t, subset_everywhere := ⟨.empty⟩ } l :=
+    fun l => ⟨fun _ _ => .rfl, fun _ => .rfl, fun _ => .rfl⟩
+  exact ⟨fun l p => (h.loan l p).trans ⟨e.loanError (s l), e.symm.loanError (s l).symm⟩,
+    fun a b p => (h.subset a b p).trans ⟨e.subsetError, e.symm.subsetError⟩,
+    fun m p => (h.move m p).trans ⟨e.moveError, e.symm.moveError⟩⟩
 end
 
 end VP

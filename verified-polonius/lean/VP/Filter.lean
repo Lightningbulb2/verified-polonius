@@ -29,11 +29,11 @@ them, `u1` among `us[lo ..< hi]`. -/
 def subsetChunk? (f : Facts) (st : Edges) (us : Array Nat) (lo hi : Nat)
     (out : Array (Nat × Nat)) : Option (Array (Nat × Nat)) := do
   let unit := unitBits us lo hi 0 (Array.replicate f.nOrigins 0)
-  let x := st.flow (fun v _ _ => v) (by shrinks)
+  let x := st.spread (fun v _ _ => v) (by shrinks)
     (unitBits us lo hi 0 (Array.replicate f.nOrigins 0))
   if anyPair us x unit 0 then
     let known ← f.known_placeholder_subset.edges? f.nOrigins f.nOrigins
-    let no := known.flow (fun v _ _ => v) (by shrinks) unit
+    let no := known.spread (fun v _ _ => v) (by shrinks) unit
     return pairsOf us lo x no 0 out
   else return out
 
@@ -97,7 +97,7 @@ def loanChunk? (f : Facts) (cfg st : Edges) (us inv t : Array Nat) (off lo hi : 
   let bit := unitBits inv lo hi 0 (Array.replicate f.nLoans 0)
   let x ← f.loan_issued_at.fold? f.nOrigins f.nLoans n (fun a o l _ => orAt a o (rd bit l))
     (Array.replicate f.nOrigins 0)
-  let x := st.flow (fun v _ _ => v) (by shrinks) x
+  let x := st.spread (fun v _ _ => v) (by shrinks) x
   -- loans that may be held by something live, by point
   let live ← Live.image? f cfg us x
   let sus ← suspects? f bit live t off
@@ -224,9 +224,9 @@ theorem testBit_unit {items : Array Nat} {lo hi n o j : Nat} :
 /-- Spreading along the static graph gives an origin the bits of all origins with a path to it. -/
 theorem testBit_flow_static (hst : StaticIs f st) {x : Array Nat} (hx : x.size = f.nOrigins)
     {htr : Shrinks fun v _ _ => v} {o j : Nat} :
-    (rd (st.flow (fun v _ _ => v) htr x) o).testBit j = true ↔
+    (rd (st.spread (fun v _ _ => v) htr x) o).testBit j = true ↔
       ∃ a, (rd x a).testBit j = true ∧ Theory.StaticReach f a o := by
-  rw [Edges.flow_spec (ok := fun _ _ _ => True) hst hx (by simp)]
+  rw [Edges.spread_spec (ok := fun _ _ _ => True) hst hx (by simp)]
   constructor
   · intro h
     induction h with
@@ -248,9 +248,9 @@ declared to be subsets of it, directly or not. -/
 theorem testBit_flow_known {g : Edges}
     (hg : g.Is f.nOrigins f.nOrigins f.known_placeholder_subset.Has) {x : Array Nat}
     (hx : x.size = f.nOrigins) {htr : Shrinks fun v _ _ => v} {o j : Nat} :
-    (rd (g.flow (fun v _ _ => v) htr x) o).testBit j = true ↔
+    (rd (g.spread (fun v _ _ => v) htr x) o).testBit j = true ↔
       ∃ a, (rd x a).testBit j = true ∧ (a = o ∨ Spec.KnownPlaceholderSubset f a o) := by
-  rw [Edges.flow_spec (ok := fun _ _ _ => True) hg hx (by simp)]
+  rw [Edges.spread_spec (ok := fun _ _ _ => True) hg hx (by simp)]
   constructor
   · intro h
     induction h with
@@ -391,7 +391,7 @@ theorem testBit_live (hcfg : cfg.Is f.nPoints f.nPoints f.cfg_edge.Has) (hst : S
     (hbit : ∀ l', (rd bit l').testBit j = true ↔ l' = l ∧ l' < f.nLoans)
     (hx : f.loan_issued_at.fold? f.nOrigins f.nLoans f.nPoints (fun a o l _ => orAt a o (rd bit l))
       (Array.replicate f.nOrigins 0) = some x) {htr : Shrinks fun v _ _ => v}
-    (hlive : Live.image? f cfg us (st.flow (fun v _ _ => v) htr x) = some live) (p : Nat) :
+    (hlive : Live.image? f cfg us (st.spread (fun v _ _ => v) htr x) = some live) (p : Nat) :
     (rd live p).testBit j = true ↔ Theory.LoanMaybeLive f l p := by
   obtain ⟨hsize, hr, hx⟩ := fold?_orAt_some hx
   simp only [(Live.image?_some hcfg hus hlive).2, testBit_flow_static hst hsize, hx, hbit]

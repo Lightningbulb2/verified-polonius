@@ -59,4 +59,4 @@ echo "4. $(wc -w <<< "$modules") files replayed by leanchecker, which also found
 echo
 echo "What is proved:"
 awk '/^theorem / { on = 1 } on { s = $0; sub(/ := by$/, "", s); sub(/ :=$/, "", s); print "    " s } / := by$| :=$/ { on = 0 }' \
-    "$root/Safety/Main.lean"
+    "$root/Safety/Main.lean" "$root/Safety/Library.lean"

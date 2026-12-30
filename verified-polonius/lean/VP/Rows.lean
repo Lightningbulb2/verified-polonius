@@ -145,12 +145,10 @@ end
   (b.uget u r.first.lt).toUInt32 + (b.uget (u + 1) r.col.lt).toUInt32 <<< 8 +
   (b.uget (u + 2) r.col.lt).toUInt32 <<< 16 + (b.uget (u + 3) r.col.lt).toUInt32 <<< 24
 
-/-- The two `u32`s at byte `u`, the first in the low half; likewise one load. -/
+/-- The two `u32`s at byte `u`, the first in the low half; likewise one load. (A sum of eight bytes would
+be too long for the C compiler: it would load four of them one by one.) -/
 @[inline] def load64 (b : ByteArray) (u : USize) (r : Room b u 8) : UInt64 :=
-  (b.uget u r.first.lt).toUInt64 + (b.uget (u + 1) r.col.lt).toUInt64 <<< 8 +
-  (b.uget (u + 2) r.col.lt).toUInt64 <<< 16 + (b.uget (u + 3) r.col.lt).toUInt64 <<< 24 +
-  (b.uget (u + 4) r.col.lt).toUInt64 <<< 32 + (b.uget (u + 5) r.col.lt).toUInt64 <<< 40 +
-  (b.uget (u + 6) r.col.lt).toUInt64 <<< 48 + (b.uget (u + 7) r.col.lt).toUInt64 <<< 56
+  (load32 b u r.first).toUInt64 + (load32 b (u + 4) r.col).toUInt64 <<< 32
 
 /-- The loop of `fold?`: the rows from byte `u` on. -/
 @[specialize] def Rel2.go {σ : Type} (n m : Nat) (step : σ → Nat → Nat → σ) (b : ByteArray)
@@ -313,20 +311,10 @@ theorem toNat_load32 (r : Room b u 4) : (load32 b u r).toNat = u32At b u.toNat :
 /-- `load64` is two `u32At`. -/
 theorem toNat_load64 (r : Room b u 8) :
     (load64 b u r).toNat = u32At b u.toNat + 2 ^ 32 * u32At b (u.toNat + 4) := by
-  have h := byteAt_lt b
-  have := h u.toNat; have := h (u.toNat + 1); have := h (u.toNat + 2); have := h (u.toNat + 3)
-  have := h (u.toNat + 4); have := h (u.toNat + 5); have := h (u.toNat + 6)
-  have := h (u.toNat + 7)
-  have a1 : (u + 1).toNat = _ := r.toNat_lit (by decide)
-  have a2 : (u + 2).toNat = _ := r.toNat_lit (by decide)
-  have a3 : (u + 3).toNat = _ := r.toNat_lit (by decide)
+  have := u32At_lt b u.toNat; have := u32At_lt b (u.toNat + 4)
   have a4 : (u + 4).toNat = _ := r.toNat_lit (by decide)
-  have a5 : (u + 5).toNat = _ := r.toNat_lit (by decide)
-  have a6 : (u + 6).toNat = _ := r.toNat_lit (by decide)
-  have a7 : (u + 7).toNat = _ := r.toNat_lit (by decide)
-  simp only [load64, UInt64.toNat_add, UInt64.toNat_shiftLeft, UInt8.toNat_toUInt64, toNat_uget,
-    a1, a2, a3, a4, a5, a6, a7, u32At]
-  simp [Nat.shiftLeft_eq, Nat.add_assoc]
+  simp only [load64, UInt64.toNat_add, UInt64.toNat_shiftLeft, UInt32.toNat_toUInt64, toNat_load32, a4]
+  simp [Nat.shiftLeft_eq]
   omega
 
 /-- A row as the loops load it. -/

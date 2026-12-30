@@ -146,6 +146,18 @@ theorem covers_sound {i e j f : UInt64} (he : Small e) (hf : Small f)
     c.In j.toNat f.toNat k → c.In i.toNat e.toNat k := by
   fun_induction covers c.bytes (tables c.bytes).tI i e j f with
   | case1 i j hj hi v w hv ih =>
+    rw [toNat_next hj, toNat_next hi] at ih
+    have hi := UInt64.lt_iff_toNat_lt.1 hi; have hj := UInt64.lt_iff_toNat_lt.1 hj
+    obtain ⟨a, b⟩ := interval hb (i := i) (by omega)
+    obtain ⟨a', b'⟩ := interval hb (i := j) (by omega)
+    have hv : rd2 _ _ = rd2 _ _ := eq_of_beq hv
+    rw [← hv] at a' b'
+    intro ⟨x, h1, h2, h3, h4⟩
+    by_cases hx : x = j.toNat
+    · subst hx; exact ⟨i.toNat, Nat.le_refl _, hi, by omega, by omega⟩
+    · obtain ⟨y, h5, h6⟩ := ih h ⟨x, by omega, h2, h3, h4⟩
+      exact ⟨y, by omega, h6⟩
+  | case2 i j hj hi v w _ hv ih =>
     rw [toNat_next hj] at ih
     have hi := UInt64.lt_iff_toNat_lt.1 hi; have hj := UInt64.lt_iff_toNat_lt.1 hj
     obtain ⟨a, b⟩ := interval hb (i := i) (by omega)
@@ -155,13 +167,13 @@ theorem covers_sound {i e j f : UInt64} (he : Small e) (hf : Small f)
     by_cases hx : x = j.toNat
     · subst hx; exact ⟨i.toNat, Nat.le_refl _, hi, by omega, by omega⟩
     · exact ih h ⟨x, by omega, h2, h3, h4⟩
-  | case2 i j _ hi v w _ ih =>
+  | case3 i j _ hi v w _ _ ih =>
     rw [toNat_next hi] at ih
     intro h'
     obtain ⟨x, h1, h2⟩ := ih h h'
     exact ⟨x, by omega, h2⟩
-  | case3 => cases h
-  | case4 i j hj =>
+  | case4 => cases h
+  | case5 i j hj =>
     rw [UInt64.lt_iff_toNat_lt] at hj
     intro ⟨x, h1, h2, _⟩; omega
 

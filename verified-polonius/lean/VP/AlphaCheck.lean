@@ -919,7 +919,7 @@ theorem graph?_some {us : Array Nat} (hcfg : cfg.Is f.nPoints f.nPoints f.cfg_ed
     have := hks (lo + b) (by omega)
     grind
   refine ⟨rfl, table.size, table.item, fun i hi => ?_, fun i hi => ?_,
-    fun p q => (Exact.Run.mem_adj hcfg).2, fun p q => (Exact.Run.mem_adj hcfg).1, hcfg.bound, ?_⟩
+    fun p q => (Edges.mem_adj hcfg).2, fun p q => (Edges.mem_adj hcfg).1, hcfg.bound, ?_⟩
   · rw [at_zeros hi, rd_unmarkAll (by simpa [size_markAll] using hks i hi),
       rd_markAll (by simpa using hks i hi), hstay, hus]
     simp only [rd_replicate, ite_self, true_and]

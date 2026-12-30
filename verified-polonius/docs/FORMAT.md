@@ -96,7 +96,7 @@ many rows it has. [Outline.lean](../lean/VP/Outline.lean) defines what each colu
 | 1 | regions | flags, set of universal regions, first and last + 1 of its intervals |
 | 2 | universal regions | region, set of those it is known to outlive |
 | 3 | loans | region, location, ranges of the scope, conflicts and kills |
-| 4 | holders | ranges of its regions, live intervals, uses and definitions |
+| 4 | holders | ranges of its regions, live intervals, uses, definitions, intervals where it may hold a value, places where it gets one, places where it is moved out |
 | 5 | intervals | first location, last location |
 | 6 | locations | location |
 | 7 | blocks, and one row more | first location, first predecessor, first successor |

@@ -3,8 +3,8 @@
 
 `Outline.Describes` says what has to be true of an outline that rustc makes, and nothing in Lean can
 say that it is. So it is tested. From an outline and the official facts of the same function,
-`describes` finds out whether the property holds, exactly (`describes_iff`) and also for corrupt
-input.
+`describes` finds out whether the property holds. It is exact (`describes_iff`), also for corrupt
+outlines, as long as every path belongs to one variable (`pathsOk`); otherwise it says no.
 
 This is not a part of the checker, and it is not made for speed. But for outlines as rustc makes
 them, no step takes quadratic time: all searches are in sorted lists of pairs.
@@ -176,7 +176,13 @@ def loanOk (w : Array Nat) (f : Facts) : Bool :=
     let a := k / 4294967296
     (last == some a || p a) && allLeft p (some a) ks
 
-/-- The region of no loan matters where the loan has a conflict that is not listed. -/
+/-- `Outline.Matters`. -/
+def matters (w : Array Nat) (r k : Nat) : Bool :=
+  (cell w 1 4 r 0).testBit 1 || !allRows w.size (cell w 1 4 r 2) (cell w 1 4 r 3) fun i =>
+    !(cell w 5 2 i 0 ≤ k && k ≤ cell w 5 2 i 1)
+
+/-- The region of no loan matters where the loan has a conflict that is not listed. If anything is listed for the
+loan, it suffices to look at its scope. -/
 def conflictOk (w : Array Nat) (locations : Places) (f : Facts) : Bool :=
   let isListed p l := locations.listed (cell w 3 8 l 4) (cell w 3 8 l 5) (p / 2)
   let s := Pairs.ofList ((f.loan_invalidated_at.list fun p l =>
@@ -184,7 +190,10 @@ def conflictOk (w : Array Nat) (locations : Places) (f : Facts) : Bool :=
   f.loan_invalidated_at.all (fun p _ => p % 2 == 0) &&
     allLeft (fun l =>
       let r := cell w 3 8 l 0
-      !(cell w 1 4 r 0).testBit 1 && allRows w.size (cell w 1 4 r 2) (cell w 1 4 r 3) fun i =>
+      if cell w 3 8 l 4 < cell w 3 8 l 5 then
+        allRows w.size (cell w 3 8 l 2) (cell w 3 8 l 3) fun i =>
+          !s.any l (cell w 5 2 i 0) (cell w 5 2 i 1 + 1) (matters w r)
+      else !(cell w 1 4 r 0).testBit 1 && allRows w.size (cell w 1 4 r 2) (cell w 1 4 r 3) fun i =>
         !s.any l (cell w 5 2 i 0) (cell w 5 2 i 1 + 1)) none s.keys.toList
 
 def killOk (w : Array Nat) (f : Facts) : Bool :=
@@ -194,19 +203,64 @@ def killOk (w : Array Nat) (f : Facts) : Bool :=
 
 /-- Uses and definitions of variable `v` agree with what the outline says about holder `x`. -/
 def fits (w : Array Nat) (locations : Places) (uses defines : Pairs) (v x : Nat) : Bool :=
-  let i := cell w 4 8 x 4
-  let e := cell w 4 8 x 5
+  let i := cell w 4 14 x 4
+  let e := cell w 4 14 x 5
   (i == 0 || !uses.any v 0 4294967296 fun p => !locations.listed i e (p / 2)) &&
-    allRows w.size (cell w 4 8 x 6) (cell w 4 8 x 7) fun i => defines.has v (2 * cell w 6 1 i 0 + 1)
+    allRows w.size (cell w 4 14 x 6) (cell w 4 14 x 7) fun i =>
+      defines.has v (2 * cell w 6 1 i 0 + 1)
 
-/-- Do two holders say the same about uses and definitions? -/
+/-- One more than the variable that each path belongs to, or 0. -/
+def owners (f : Facts) : Array Nat :=
+  let roots := (f.path_is_var.list pair).foldl (fun a k => wr a (k / 4294967296) (k % 4294967296 + 1))
+    (Array.replicate f.nPaths 0)
+  (f.child_path.list pair).reverse.foldl
+    (fun a k => wr a (k / 4294967296) (rd a (k % 4294967296))) roots
+
+/-- Are the paths of each variable a tree with one root, as rustc makes them? -/
+def pathsOk (f : Facts) (owner : Array Nat) : Bool :=
+  let parents := Pairs.ofList (f.child_path.list pair)
+  let roots := Pairs.ofList (f.path_is_var.list pair)
+  let paths := Pairs.ofList (f.path_is_var.list fun r v => pair v r)
+  (f.path_is_var.all fun r v => rd owner r == v + 1 && !parents.any r 0 4294967296 &&
+      !paths.any v 0 4294967296 fun r' => r' != r) &&
+    (f.child_path.all fun m r => r < m && rd owner m == rd owner r) &&
+    (List.range owner.size).all fun m =>
+      rd owner m == 0 || roots.has m (rd owner m - 1) || parents.any m 0 4294967296
+
+/-- Where variables get values, and where all of a variable is moved out. -/
+structure Changes where
+  /-- The variables with paths. -/
+  paths : Pairs
+  /-- `(v, p)`: at point `p`, variable `v` or a part of it gets a value. -/
+  fills : Pairs
+  /-- `(v, p)`: all of it is moved out. -/
+  moves : Pairs
+
+def changes (f : Facts) (owner : Array Nat) : Changes where
+  paths := .ofList (f.path_is_var.list fun r v => pair v r)
+  fills := .ofList ((f.path_assigned_at_base.list fun m p =>
+    if rd owner m = 0 then none else some (pair (rd owner m - 1) p)).filterMap id)
+  moves :=
+    let roots := Pairs.ofList (f.path_is_var.list pair)
+    .ofList ((f.path_moved_at_base.list fun m p =>
+      if roots.has m (rd owner m - 1) then some (pair (rd owner m - 1) p) else none).filterMap id)
+
+/-- They agree with what the outline says about holder `x`. -/
+def fillsFit (w : Array Nat) (locations : Places) (s : Changes) (v x : Nat) : Bool :=
+  let i := cell w 4 14 x 10
+  let e := cell w 4 14 x 11
+  (i == 0 || !s.fills.any v 0 4294967296 fun p => !locations.listed i e (p / 2)) &&
+    allRows w.size (cell w 4 14 x 12) (cell w 4 14 x 13) fun i =>
+      let p := 2 * cell w 6 1 i 0 + 1
+      (!s.paths.any v 0 4294967296 || s.moves.has v p) && !s.fills.has v p
+
+/-- Do two holders say the same about the variable? -/
 def same (w : Array Nat) (x y : Nat) : Bool :=
-  cell w 4 8 x 4 == cell w 4 8 y 4 && cell w 4 8 x 5 == cell w 4 8 y 5 &&
-    cell w 4 8 x 6 == cell w 4 8 y 6 && cell w 4 8 x 7 == cell w 4 8 y 7
+  [4, 5, 6, 7, 10, 11, 12, 13].all fun j => cell w 4 14 x j == cell w 4 14 y j
 
-/-- Is there a holder for each pair of a variable and a region? `last` is a variable and a holder
+/-- Is there a holder that fits for each pair of a variable and a region? `last` is a variable and a holder
 that is known to fit it. -/
-def heldGo (w : Array Nat) (locations : Places) (uses defines holders : Pairs)
+@[specialize] def heldGo (w : Array Nat) (fits : Nat → Nat → Bool) (holders : Pairs)
     (last : Option (Nat × Nat)) : List Nat → Bool
   | [] => true
   | k :: ks =>
@@ -214,19 +268,29 @@ def heldGo (w : Array Nat) (locations : Places) (uses defines holders : Pairs)
     let seen x := match last with
       | some (v', y) => v == v' && same w x y
       | none => false
-    match holders.find? (k % 4294967296) 0 4294967296 fun x =>
-        seen x || fits w locations uses defines v x with
-    | some x => heldGo w locations uses defines holders (some (v, x)) ks
+    match holders.find? (k % 4294967296) 0 4294967296 fun x => seen x || fits v x with
+    | some x => heldGo w fits holders (some (v, x)) ks
     | none => false
 
-/-- Every region of a variable has a holder. -/
-def heldOk (w : Array Nat) (locations : Places) (regions uses : Rel2) (defines : Pairs) : Bool :=
+/-- Every region of a variable has a holder that fits. -/
+@[inline] def heldOk (w : Array Nat) (regions : Rel2) (fits : Nat → Nat → Bool) : Bool :=
   let top := regions.top
   let holders := Pairs.ofList ((List.range (min (rows w 4) (w.size + 1))).flatMap fun x =>
-    let r := cell w 4 8 x 0
-    (List.range' r (min (cell w 4 8 x 1) top - r)).map (pair · x))
-  heldGo w locations (.ofList (uses.list pair)) defines holders none
-    (Pairs.ofList (regions.list pair)).keys.toList
+    let r := cell w 4 14 x 0
+    (List.range' r (min (cell w 4 14 x 1) top - r)).map (pair · x))
+  heldGo w fits holders none (Pairs.ofList (regions.list pair)).keys.toList
+
+def useOk (w : Array Nat) (locations : Places) (defines : Pairs) (f : Facts) : Bool :=
+  let uses := Pairs.ofList (f.var_used_at.list pair)
+  heldOk w f.use_of_var_derefs_origin fun v x =>
+    cell w 4 14 x 10 == 0 && fits w locations uses defines v x
+
+def dropOk (w : Array Nat) (locations : Places) (defines : Pairs) (f : Facts) : Bool :=
+  let drops := Pairs.ofList (f.var_dropped_at.list pair)
+  let owner := owners f
+  let s := changes f owner
+  pathsOk f owner && heldOk w f.drop_of_var_derefs_origin fun v x =>
+    fits w locations drops defines v x && fillsFit w locations s v x
 
 def flowOk (w : Array Nat) (f : Facts) : Bool :=
   let blocks := rows w 7 - 1
@@ -251,10 +315,8 @@ def fields (c : Outline) (f : Facts) : List (String × Bool) :=
   let defines := Pairs.ofList (f.var_defined_at.list pair)
   [("edge", edgeOk w f), ("universal", universalOk w f), ("known", knownOk w f),
     ("loan", loanOk w f), ("conflict", conflictOk w locations f), ("kill", killOk w f),
-    ("use", rows w 3 == 0 ||
-      heldOk w locations f.use_of_var_derefs_origin f.var_used_at defines),
-    ("drop", rows w 3 == 0 ||
-      heldOk w locations f.drop_of_var_derefs_origin f.var_dropped_at defines),
+    ("use", rows w 3 == 0 || useOk w locations defines f),
+    ("drop", rows w 3 == 0 || dropOk w locations defines f),
     ("flow", rows w 3 == 0 || flowOk w f)]
 
 /-- Does the outline describe the function with these facts? -/
@@ -799,9 +861,36 @@ theorem unmattering {s : Pairs} {R : Nat → Nat → Prop} (hs : s.Is R) {l r : 
     · obtain ⟨k, hk, h₁, h₂, _⟩ := (Pairs.any_iff hs (word_lt c _)).1 hs'
       exact h k hk (.inr ⟨i, hi, hi', h₁, Nat.le_of_lt_succ h₂⟩)
 
+theorem matters_iff {r k : Nat} : matters (words c) r k = true ↔ c.Matters r k := by
+  have h5 : ∀ {i j}, (words c).size ≤ i → c.cell 5 2 i j = 0 := cell_end Nat.zero_lt_two
+  have h : allRows (words c).size (c.spanFrom r) (c.spanTo r) (fun i =>
+      !(c.cell 5 2 i 0 ≤ k && k ≤ c.cell 5 2 i 1)) = true ↔ ¬ c.In (c.spanFrom r) (c.spanTo r) k := by
+    rw [allRows_iff fun i hi => by simp only [h5 hi, h5 (Nat.le_refl _)]]
+    simp only [Bool.not_eq_true', ← Bool.not_eq_true, Bool.and_eq_true, decide_eq_true_eq]
+    exact ⟨fun h ⟨i, hi, hi', hk⟩ => h i hi hi' hk, fun h i hi hi' hk => h ⟨i, hi, hi', hk⟩⟩
+  simp only [matters, cell_words, Bool.or_eq_true, Bool.not_eq_true', ← Bool.not_eq_true]
+  exact or_congr_right ((not_congr h).trans Classical.not_not)
+
+/-- The same if something is listed for the loan. -/
+theorem unmattering_in {s : Pairs} {R : Nat → Nat → Prop} (hs : s.Is R) {l r a b : Nat} :
+    (allRows (words c).size a b fun i =>
+      !s.any l (c.first i) (c.last i + 1) (matters (words c) r)) = true ↔
+      ∀ k, R l k → c.Matters r k → ¬ c.In a b k := by
+  have h5 : ∀ {i j}, (words c).size ≤ i → c.cell 5 2 i j = 0 := cell_end Nat.zero_lt_two
+  rw [allRows_iff fun i hi => by simp only [Outline.first, Outline.last, h5 hi, h5 (Nat.le_refl _)]]
+  simp only [Bool.not_eq_true', ← Bool.not_eq_true, Outline.In]
+  constructor
+  · rintro h k hk hm ⟨i, hi, hi', hl, hl'⟩
+    exact h i hi hi' ((Pairs.any_iff hs (word_lt c _)).2
+      ⟨k, hk, hl, Nat.lt_succ_of_le hl', matters_iff.2 hm⟩)
+  · intro h i hi hi' hs'
+    obtain ⟨k, hk, h₁, h₂, hm⟩ := (Pairs.any_iff hs (word_lt c _)).1 hs'
+    exact h k hk (matters_iff.1 hm) ⟨i, hi, hi', h₁, Nat.le_of_lt_succ h₂⟩
+
 theorem conflictOk_iff : conflictOk (words c) (places (words c) 6) f = true ↔
     ∀ p l, f.loan_invalidated_at.Has p l → ∃ k, p = 2 * k ∧
-      (c.Listed (c.conflictFrom l) (c.conflictTo l) k ∨ ¬ c.Matters (c.loanRegion l) k) := by
+      (c.Listed (c.conflictFrom l) (c.conflictTo l) k ∨ ¬ c.Matters (c.loanRegion l) k ∨
+        c.conflictFrom l < c.conflictTo l ∧ ¬ c.In (c.scopeFrom l) (c.scopeTo l) k) := by
   have hL : ∀ l k, (places (words c) 6).listed (c.cell 3 8 l 4) (c.cell 3 8 l 5) k = true ↔
       c.Listed (c.conflictFrom l) (c.conflictTo l) k :=
     fun l k => listed_locations (Nat.le_of_lt (word_lt c _))
@@ -826,23 +915,195 @@ theorem conflictOk_iff : conflictOk (words c) (places (words c) 6) f = true ↔
     refine ⟨p / 2, by have := he p l hr; omega, ?_⟩
     by_cases hl : c.Listed (c.conflictFrom l) (c.conflictTo l) (p / 2)
     · exact .inl hl
-    · exact .inr <| (unmattering hs ⟨_, p, hr, hl, rfl⟩).1 (h l _ ⟨p, hr, hl, rfl⟩) _
-        ⟨p, hr, hl, rfl⟩
+    · have hk : ∃ q, f.loan_invalidated_at.Has q l ∧
+          ¬ c.Listed (c.conflictFrom l) (c.conflictTo l) (p / 2) ∧ q / 2 = p / 2 := ⟨p, hr, hl, rfl⟩
+      have h := h l _ hk
+      split at h
+      · next hc =>
+        by_cases hm : c.Matters (c.loanRegion l) (p / 2)
+        · exact .inr (.inr ⟨hc, (unmattering_in hs).1 h _ hk hm⟩)
+        · exact .inr (.inl hm)
+      · exact .inr (.inl ((unmattering hs ⟨_, hk⟩).1 h _ hk))
   · intro h
     refine ⟨fun p l hr => by obtain ⟨k, rfl, _⟩ := h p l hr; omega, fun l k hk => ?_⟩
-    refine (unmattering hs ⟨k, hk⟩).2 fun k ⟨p, hr, hl, hk⟩ => ?_
-    obtain ⟨k', rfl, h⟩ := h p l hr
-    obtain rfl : k' = k := by omega
-    exact h.resolve_left hl
+    have h : ∀ k, (∃ p, f.loan_invalidated_at.Has p l ∧
+        ¬ c.Listed (c.conflictFrom l) (c.conflictTo l) k ∧ p / 2 = k) →
+        ¬ c.Matters (c.loanRegion l) k ∨
+          c.conflictFrom l < c.conflictTo l ∧ ¬ c.In (c.scopeFrom l) (c.scopeTo l) k := by
+      rintro k ⟨p, hr, hl, hk⟩
+      obtain ⟨k', rfl, h⟩ := h p l hr
+      obtain rfl : k' = k := by omega
+      exact h.resolve_left hl
+    split
+    · exact (unmattering_in hs).2 fun k hk hm => ((h k hk).resolve_left fun h => h hm).2
+    · next hc =>
+      exact (unmattering hs ⟨k, hk⟩).2 fun k hk => (h k hk).resolve_right fun h => hc h.1
+
+/-! ### Paths -/
+
+/-- What `pathsOk` finds out: the paths of a variable are a tree, and `owner` knows which one. -/
+structure Trees (f : Facts) (owner : Array Nat) : Prop where
+  root : ∀ r v, f.path_is_var.Has r v → rd owner r = v + 1 ∧ (∀ m, ¬ f.child_path.Has r m) ∧
+    ∀ r', f.path_is_var.Has r' v → r' = r
+  child : ∀ m r, f.child_path.Has m r → r < m ∧ rd owner m = rd owner r
+  owned : ∀ m v, rd owner m = v + 1 → f.path_is_var.Has m v ∨ ∃ r, f.child_path.Has m r
+
+/-- The rows of `path_is_var`, the variable first. -/
+theorem is_paths (f : Facts) : (Pairs.ofList (f.path_is_var.list fun r v => pair v r)).Is
+    fun v r => f.path_is_var.Has r v :=
+  Pairs.is_ofList (fun _ _ h => (Rel2.has_lt h).1) fun k => by
+    rw [Rel2.mem_list]
+    exact ⟨fun ⟨r, v, h, e⟩ => ⟨v, r, h, e⟩, fun ⟨v, r, h, e⟩ => ⟨r, v, h, e⟩⟩
+
+theorem trees_of_pathsOk {owner : Array Nat} (h : pathsOk f owner = true) : Trees f owner := by
+  simp only [pathsOk, Bool.and_eq_true, Rel2.all_iff, List.all_eq_true, List.mem_range,
+    Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq, Bool.not_eq_true', ← Bool.not_eq_true,
+    Pairs.any_iff (Pairs.is_rel2 _) (Nat.le_refl _), Pairs.any_iff (is_paths f) (Nat.le_refl _),
+    Pairs.has_iff (Pairs.is_rel2 _)] at h
+  obtain ⟨⟨h₁, h₂⟩, h₃⟩ := h
+  refine ⟨fun r v hr => ?_, h₂, fun m v hm => ?_⟩
+  · obtain ⟨⟨h₁, h₂⟩, h₃⟩ := h₁ r v hr
+    refine ⟨h₁, fun m hm => h₂ ⟨m, hm, Nat.zero_le _, (Rel2.has_lt hm).2, trivial⟩, fun r' h => ?_⟩
+    exact Decidable.byContradiction fun hn =>
+      h₃ ⟨r', h, Nat.zero_le _, (Rel2.has_lt h).1, bne_iff_ne.2 hn⟩
+  · have hs : m < owner.size := Nat.lt_of_not_le fun h => by rw [rd_of_ge h] at hm; cases hm
+    obtain (h | h) | ⟨r, h, -⟩ := h₃ m hs
+    · omega
+    · rw [hm] at h; exact .inl h
+    · exact .inr ⟨r, h⟩
+
+/-- A variable with a path has a root. -/
+theorem root_of_begins {m v : Nat} (h : Spec.PathBeginsWithVar f m v) :
+    ∃ r, f.path_is_var.Has r v := by
+  induction h with
+  | base h => exact ⟨_, h⟩
+  | child _ _ ih => exact ih
+
+namespace Trees
+variable {owner : Array Nat} {m r v p : Nat} (t : Trees f owner)
+include t
+
+theorem ancestor (h : Spec.AncestorPath f r m) :
+    rd owner r = rd owner m ∧ ∃ r', f.child_path.Has m r' := by
+  induction h with
+  | base h => exact ⟨(t.child _ _ h).2.symm, _, h⟩
+  | step _ h ih => exact ⟨(t.child _ _ h).2.symm.trans ih.1, ih.2⟩
+
+theorem begins_iff : Spec.PathBeginsWithVar f m v ↔ rd owner m = v + 1 := by
+  constructor
+  · intro h
+    induction h with
+    | base h => exact (t.root _ _ h).1
+    | child _ h ih => exact (t.ancestor h).1 ▸ ih
+  · intro h
+    induction m using Nat.strongRecOn with
+    | ind m ih =>
+      obtain h' | ⟨r, hr⟩ := t.owned m v h
+      · exact .base h'
+      · have := t.child m r hr
+        exact .child (ih r this.1 (this.2 ▸ h)) (.base hr)
+
+/-- Some path of a variable is assigned iff there is a fact that says so about one of them. -/
+theorem filled_iff : (∃ m, Spec.PathBeginsWithVar f m v ∧ Spec.PathAssignedAt f m p) ↔
+    ∃ m, f.path_assigned_at_base.Has m p ∧ rd owner m = v + 1 := by
+  constructor
+  · rintro ⟨m, hm, h⟩
+    rw [t.begins_iff] at hm
+    induction h with
+    | base h => exact ⟨_, h, hm⟩
+    | child _ ha ih => exact ih ((t.ancestor ha).1.trans hm)
+  · rintro ⟨m, h, hm⟩; exact ⟨m, t.begins_iff.2 hm, .base h⟩
+
+/-- All paths of a variable are moved iff there is a fact that says so about the root. -/
+theorem moved_iff (hr : f.path_is_var.Has r v) :
+    (∀ m, Spec.PathBeginsWithVar f m v → Spec.PathMovedAt f m p) ↔ f.path_moved_at_base.Has r p := by
+  constructor
+  · intro h
+    cases h r (.base hr) with
+    | base h => exact h
+    | child _ h => obtain ⟨r', h'⟩ := (t.ancestor h).2; exact absurd h' ((t.root _ _ hr).2.1 r')
+  · intro h m hm
+    induction hm with
+    | base h' => exact (t.root _ _ hr).2.2 _ h' ▸ .base h
+    | child _ ha ih => exact .child (ih hr) ha
+
+theorem is_fills : (changes f owner).fills.Is
+    fun v p => ∃ m, f.path_assigned_at_base.Has m p ∧ rd owner m = v + 1 := by
+  have _ := t
+  refine Pairs.is_ofList (fun v p ⟨m, h, _⟩ => (Rel2.has_lt h).2) fun k => ?_
+  simp only [List.mem_filterMap, Rel2.mem_list, id]
+  constructor
+  · rintro ⟨_, ⟨m, p, h, rfl⟩, e⟩
+    split at e
+    · cases e
+    · exact ⟨_, p, ⟨m, h, by omega⟩, Option.some.inj e⟩
+  · rintro ⟨v, p, ⟨m, h, hm⟩, rfl⟩
+    exact ⟨_, ⟨m, p, h, rfl⟩, by rw [hm, if_neg (by omega), Nat.add_sub_cancel]⟩
+
+theorem is_moves : (changes f owner).moves.Is
+    fun v p => ∃ r, f.path_is_var.Has r v ∧ f.path_moved_at_base.Has r p := by
+  refine Pairs.is_ofList (fun v p ⟨m, _, h⟩ => (Rel2.has_lt h).2) fun k => ?_
+  simp only [List.mem_filterMap, Rel2.mem_list, id]
+  constructor
+  · rintro ⟨_, ⟨m, p, h, rfl⟩, e⟩
+    split at e
+    · next hm => exact ⟨_, p, ⟨m, (Pairs.has_iff (Pairs.is_rel2 _)).1 hm, h⟩, Option.some.inj e⟩
+    · cases e
+  · rintro ⟨v, p, ⟨m, hm, h⟩, rfl⟩
+    have e := (t.root _ _ hm).1
+    exact ⟨_, ⟨m, p, h, rfl⟩, by
+      rw [e, Nat.add_sub_cancel, if_pos ((Pairs.has_iff (Pairs.is_rel2 _)).2 hm)]⟩
+
+/-- `fillsFit` is exact. -/
+theorem fillsFit_iff {x : Nat} :
+    fillsFit (words c) (places (words c) 6) (changes f owner) v x = true ↔ c.Fills f x v := by
+  have hL (p : Nat) : (places (words c) 6).listed (c.fillFrom x) (c.fillTo x) p = true ↔ _ :=
+    listed_locations (Nat.le_of_lt (word_lt c _))
+  have hM := allRows_locations (c := c) (a := c.moveFrom x) (b := c.moveTo x) fun k =>
+    (!(changes f owner).paths.any v 0 4294967296 || (changes f owner).moves.has v (2 * k + 1)) &&
+      !(changes f owner).fills.has v (2 * k + 1)
+  simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', ← Bool.not_eq_true,
+    Pairs.has_iff t.is_fills, Pairs.has_iff t.is_moves,
+    Pairs.any_iff (show (changes f owner).paths.Is _ from is_paths f) (Nat.le_refl _),
+    ← t.filled_iff] at hM
+  simp only [fillsFit, cell_words, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq,
+    Bool.not_eq_true', ← Bool.not_eq_true, Pairs.any_iff t.is_fills (Nat.le_refl _),
+    ← t.filled_iff]
+  constructor
+  · rintro ⟨h₁, h₂⟩
+    refine ⟨fun h0 m p hm hp => ?_, fun k hk m hm => ?_⟩
+    · have h₁ := h₁.resolve_left h0
+      refine (hL _).1 (Decidable.byContradiction fun hn => h₁ ⟨p, ⟨m, hm, hp⟩, Nat.zero_le p, ?_, hn⟩)
+      obtain ⟨_, h, _⟩ := t.filled_iff.1 ⟨m, hm, hp⟩
+      exact (Rel2.has_lt h).2
+    · obtain ⟨h₃, h₄⟩ := hM.1 h₂ k hk
+      obtain ⟨r, hr⟩ := root_of_begins hm
+      have h₃ := h₃.resolve_left fun h => h ⟨r, hr, Nat.zero_le _, (Rel2.has_lt hr).1, trivial⟩
+      obtain ⟨r', hr', h₃⟩ := h₃
+      exact ⟨(t.moved_iff hr').2 h₃ m hm, fun h => h₄ ⟨m, hm, h⟩⟩
+  · rintro ⟨h₁, h₂⟩
+    refine ⟨?_, hM.2 fun k hk => ⟨?_, fun ⟨m, hm, h⟩ => (h₂ k hk m hm).2 h⟩⟩
+    · by_cases h0 : c.fillFrom x = 0
+      · exact .inl h0
+      · exact .inr fun ⟨p, ⟨m, hm, hp⟩, _, _, hn⟩ => hn ((hL _).2 (h₁ h0 m p hm hp))
+    · by_cases hr : ∃ r, f.path_is_var.Has r v
+      · obtain ⟨r, hr⟩ := hr
+        exact .inr ⟨r, hr, (t.moved_iff hr).1 fun m hm => (h₂ k hk m hm).1⟩
+      · exact .inl fun ⟨r, h, _⟩ => hr ⟨r, h⟩
+
+end Trees
 
 /-! ### Holders -/
 
-/-- `fits` decides the last two fields of `Outline.Holds`. -/
+/-- The last two fields of `Outline.Holds`. -/
+abbrev Fits (c : Outline) (x : Nat) (uses defines : Nat → Prop) : Prop :=
+  (c.useFrom x ≠ 0 → ∀ p, uses p → c.Listed (c.useFrom x) (c.useTo x) (p / 2)) ∧
+    ∀ k, c.Listed (c.defFrom x) (c.defTo x) k → defines (2 * k + 1)
+
+/-- `fits` decides these. -/
 theorem fits_iff {uses defines : Pairs} {U D : Nat → Nat → Prop} (hu : uses.Is U)
     (hd : defines.Is D) {v x : Nat} :
-    fits (words c) (places (words c) 6) uses defines v x = true ↔
-      (c.useFrom x ≠ 0 → ∀ p, U v p → c.Listed (c.useFrom x) (c.useTo x) (p / 2)) ∧
-        ∀ k, c.Listed (c.defFrom x) (c.defTo x) k → D v (2 * k + 1) := by
+    fits (words c) (places (words c) 6) uses defines v x = true ↔ Fits c x (U v) (D v) := by
   have hL (p : Nat) : (places (words c) 6).listed (c.useFrom x) (c.useTo x) p = true ↔ _ :=
     listed_locations (Nat.le_of_lt (word_lt c _))
   have hD := allRows_locations (c := c) (a := c.defFrom x) (b := c.defTo x) fun k =>
@@ -863,20 +1124,27 @@ theorem fits_iff {uses defines : Pairs} {U D : Nat → Nat → Prop} (hu : uses.
       have := (hL _).2 (h h0 p hp)
       simp only [Outline.useFrom, Outline.useTo] at this; simp [this] at hn
 
+theorem same_iff {w : Array Nat} {x y : Nat} : same w x y = true ↔
+    (cell w 4 14 x 4 = cell w 4 14 y 4 ∧ cell w 4 14 x 5 = cell w 4 14 y 5 ∧
+      cell w 4 14 x 6 = cell w 4 14 y 6 ∧ cell w 4 14 x 7 = cell w 4 14 y 7) ∧
+      cell w 4 14 x 10 = cell w 4 14 y 10 ∧ cell w 4 14 x 11 = cell w 4 14 y 11 ∧
+      cell w 4 14 x 12 = cell w 4 14 y 12 ∧ cell w 4 14 x 13 = cell w 4 14 y 13 := by
+  simp [same, and_assoc]
+
 /-- Holders that say the same fit the same variables. -/
 theorem fits_same {w : Array Nat} {locations : Places} {uses defines : Pairs} {v x y : Nat}
     (h : same w x y = true) :
     fits w locations uses defines v x = fits w locations uses defines v y := by
-  simp only [same, Bool.and_eq_true, beq_iff_eq] at h
-  obtain ⟨⟨⟨h₁, h₂⟩, h₃⟩, h₄⟩ := h
+  obtain ⟨⟨h₁, h₂, h₃, h₄⟩, _⟩ := same_iff.1 h
   simp only [fits, h₁, h₂, h₃, h₄]
 
 /-- `heldGo` is exact if `last` fits. -/
-theorem heldGo_iff {w : Array Nat} {locations : Places} {uses defines holders : Pairs}
-    {H : Nat → Nat → Prop} (hh : holders.Is H) {last : Option (Nat × Nat)} {ks : List Nat}
-    (hl : ∀ v x, last = some (v, x) → fits w locations uses defines v x = true) :
-    heldGo w locations uses defines holders last ks = true ↔ ∀ k, k ∈ ks →
-      ∃ x, H (k % 4294967296) x ∧ fits w locations uses defines (k / 4294967296) x = true := by
+theorem heldGo_iff {w : Array Nat} {fits : Nat → Nat → Bool} {holders : Pairs}
+    {H : Nat → Nat → Prop} (hh : holders.Is H)
+    (hf : ∀ v x y, same w x y = true → fits v x = fits v y) {last : Option (Nat × Nat)}
+    {ks : List Nat} (hl : ∀ v x, last = some (v, x) → fits v x = true) :
+    heldGo w fits holders last ks = true ↔ ∀ k, k ∈ ks →
+      ∃ x, H (k % 4294967296) x ∧ fits (k / 4294967296) x = true := by
   induction ks generalizing last with
   | nil => simp [heldGo]
   | cons k ks ih =>
@@ -884,12 +1152,12 @@ theorem heldGo_iff {w : Array Nat} {locations : Places} {uses defines holders : 
     split
     · next x hx =>
       obtain ⟨hr, -, -, hx⟩ := Pairs.find?_some hh (Nat.le_refl _) hx
-      have hf : fits w locations uses defines (k / 4294967296) x = true := by
+      have hf : fits (k / 4294967296) x = true := by
         obtain hx | hx := Bool.or_eq_true_iff.1 hx
         · split at hx
           · next v' y =>
             simp only [Bool.and_eq_true, beq_iff_eq] at hx
-            rw [fits_same hx.2, hx.1]; exact hl _ _ rfl
+            rw [hf _ _ _ hx.2, hx.1]; exact hl _ _ rfl
           · cases hx
         · exact hx
       rw [ih fun v' y h => by cases h; exact hf]
@@ -899,30 +1167,31 @@ theorem heldGo_iff {w : Array Nat} {locations : Places} {uses defines holders : 
       have := Pairs.find?_none hh hx hr (Nat.zero_le _) (hh.lt _ _ hr)
       simp [hf] at this
 
-theorem heldOk_iff {regions uses : Rel2} : heldOk (words c) (places (words c) 6) regions uses
-      (Pairs.ofList (f.var_defined_at.list pair)) = true ↔
-    ∀ v o, regions.Has v o → ∃ x, c.Holds x o (uses.Has v) (f.var_defined_at.Has v) := by
-  have h4 : ∀ {i j}, (words c).size ≤ i → c.cell 4 8 i j = 0 := cell_end (by decide)
+/-- `heldOk` is exact if `fits` is. -/
+theorem heldOk_iff {regions : Rel2} {fits : Nat → Nat → Bool} {F : Nat → Nat → Prop}
+    (hs : ∀ v x y, same (words c) x y = true → fits v x = fits v y)
+    (hF : ∀ v x, fits v x = true ↔ F v x) : heldOk (words c) regions fits = true ↔
+    ∀ v o, regions.Has v o → ∃ x, x < c.holders ∧ c.regionFrom x ≤ o ∧ o < c.regionTo x ∧ F v x := by
+  have h4 : ∀ {i j}, (words c).size ≤ i → c.cell 4 14 i j = 0 := cell_end (by decide)
   have hn := word_lt c (2 * 4 + 1)
   simp only [heldOk, rows_words, cell_words]
   rw [heldGo_iff (H := fun r x =>
-    r < regions.top ∧ x < c.holders ∧ c.regionFrom x ≤ r ∧ r < c.regionTo x) ?_ (by simp)]
+    r < regions.top ∧ x < c.holders ∧ c.regionFrom x ≤ r ∧ r < c.regionTo x) ?_ hs (by simp)]
   · have hs := Pairs.is_rel2 regions
-    simp only [Array.mem_toList_iff, hs.mem,
-      fits_iff (Pairs.is_rel2 uses) (Pairs.is_rel2 f.var_defined_at)]
+    simp only [Array.mem_toList_iff, hs.mem, hF]
     constructor
     · intro h v o hr
       have hv := Rel2.has_lt hr
-      obtain ⟨x, ⟨_, h₁, h₂, h₃⟩, h₄, h₅⟩ := h _ ⟨v, o, hr, rfl⟩
+      obtain ⟨x, ⟨_, h₁, h₂, h₃⟩, h₄⟩ := h _ ⟨v, o, hr, rfl⟩
       simp only [show pair v o % 4294967296 = o by simp only [pair]; omega,
-        show pair v o / 4294967296 = v by simp only [pair]; omega] at h₂ h₃ h₄ h₅
-      exact ⟨x, h₁, h₂, h₃, h₄, h₅⟩
+        show pair v o / 4294967296 = v by simp only [pair]; omega] at h₂ h₃ h₄
+      exact ⟨x, h₁, h₂, h₃, h₄⟩
     · rintro h _ ⟨v, o, hr, rfl⟩
       have hv := Rel2.has_lt hr
-      obtain ⟨x, h₁, h₂, h₃, h₄, h₅⟩ := h v o hr
+      obtain ⟨x, h₁, h₂, h₃, h₄⟩ := h v o hr
       simp only [show pair v o % 4294967296 = o by simp only [pair]; omega,
         show pair v o / 4294967296 = v by simp only [pair]; omega]
-      exact ⟨x, ⟨Rel2.lt_top hr, h₁, h₂, h₃⟩, h₄, h₅⟩
+      exact ⟨x, ⟨Rel2.lt_top hr, h₁, h₂, h₃⟩, h₄⟩
   · refine Pairs.is_ofList (fun r x h => Nat.lt_trans h.2.1 hn) fun k => ?_
     simp only [List.mem_flatMap, List.mem_range, List.mem_map, List.mem_range'_1]
     constructor
@@ -933,6 +1202,39 @@ theorem heldOk_iff {regions uses : Rel2} : heldOk (words c) (places (words c) 6)
       simp only [Outline.holders, Outline.regionFrom, Outline.regionTo] at h₁ h₂ h₃
       have hx : x < (words c).size := Nat.lt_of_not_le fun hx => by rw [h4 hx] at h₃; omega
       exact ⟨x, by omega, r, by omega, rfl⟩
+
+theorem useOk_iff : useOk (words c) (places (words c) 6)
+      (Pairs.ofList (f.var_defined_at.list pair)) f = true ↔
+    ∀ v o, f.use_of_var_derefs_origin.Has v o →
+      ∃ x, c.Holds x o (f.var_used_at.Has v) (f.var_defined_at.Has v) ∧ c.fillFrom x = 0 := by
+  refine (heldOk_iff (F := fun v x => c.fillFrom x = 0 ∧
+    Fits c x (f.var_used_at.Has v) (f.var_defined_at.Has v)) (fun v x y h => ?_) fun v x => ?_).trans ?_
+  · rw [fits_same h, (same_iff.1 h).2.1]
+  · rw [Bool.and_eq_true, beq_iff_eq, cell_words,
+      fits_iff (Pairs.is_rel2 f.var_used_at) (Pairs.is_rel2 f.var_defined_at)]
+    exact Iff.rfl
+  · refine forall_congr' fun v => forall_congr' fun o => imp_congr_right fun _ =>
+      exists_congr fun x => ?_
+    exact ⟨fun ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩ => ⟨⟨h₁, h₂, h₃, h₅, h₆⟩, h₄⟩,
+      fun ⟨⟨h₁, h₂, h₃, h₅, h₆⟩, h₄⟩ => ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩⟩
+
+theorem dropOk_iff : dropOk (words c) (places (words c) 6)
+      (Pairs.ofList (f.var_defined_at.list pair)) f = true ↔ pathsOk f (owners f) = true ∧
+    ∀ v o, f.drop_of_var_derefs_origin.Has v o →
+      ∃ x, c.Holds x o (f.var_dropped_at.Has v) (f.var_defined_at.Has v) ∧ c.Fills f x v := by
+  rw [dropOk, Bool.and_eq_true]
+  refine and_congr_right fun h => ?_
+  have t := trees_of_pathsOk h
+  refine (heldOk_iff (F := fun v x => Fits c x (f.var_dropped_at.Has v) (f.var_defined_at.Has v) ∧
+    c.Fills f x v) (fun v x y h => ?_) fun v x => ?_).trans ?_
+  · obtain ⟨_, h₁, h₂, h₃, h₄⟩ := same_iff.1 h
+    simp only [fits_same h, fillsFit, h₁, h₂, h₃, h₄]
+  · rw [Bool.and_eq_true, t.fillsFit_iff,
+      fits_iff (Pairs.is_rel2 f.var_dropped_at) (Pairs.is_rel2 f.var_defined_at)]
+  · refine forall_congr' fun v => forall_congr' fun o => imp_congr_right fun _ =>
+      exists_congr fun x => ?_
+    exact ⟨fun ⟨h₁, h₂, h₃, ⟨h₄, h₅⟩, h₆⟩ => ⟨⟨h₁, h₂, h₃, h₄, h₅⟩, h₆⟩,
+      fun ⟨⟨h₁, h₂, h₃, h₄, h₅⟩, h₆⟩ => ⟨h₁, h₂, h₃, ⟨h₄, h₅⟩, h₆⟩⟩
 
 /-! ### Control flow -/
 
@@ -996,23 +1298,29 @@ theorem flowOk_iff : flowOk (words c) f = true ↔ ∀ p q, f.cfg_edge.Has p q �
 
 /-! ## The theorem -/
 
-/-- **The test is exact**: it says yes if the outline describes the function, and only then. -/
-theorem describes_iff : describes c f = true ↔ c.Describes f := by
-  have hl {P : Prop} {b : Bool} (h : b = true ↔ P) :
-      (c.rows 3 == 0 || b) = true ↔ (0 < c.loans → P) := by
-    simp only [Bool.or_eq_true, beq_iff_eq, h, Outline.loans]
-    by_cases h0 : c.rows 3 = 0
-    · simp [h0]
-    · simp [h0, Nat.pos_of_ne_zero h0]
-  simp only [describes, fields, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true,
-    rows_words, edgeOk_iff, universalOk_iff, knownOk_iff, loanOk_iff, conflictOk_iff, killOk_iff,
-    hl heldOk_iff, hl flowOk_iff]
-  constructor
-  · rintro ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩; exact ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩
-  · rintro ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩; exact ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩
+/-- Without loans some fields of `Describes` say nothing. -/
+theorem with_loans {P : Prop} {b : Bool} (h : b = true ↔ P) :
+    (c.rows 3 == 0 || b) = true ↔ (0 < c.loans → P) := by
+  simp only [Bool.or_eq_true, beq_iff_eq, h, Outline.loans]
+  by_cases h0 : c.rows 3 = 0
+  · simp [h0]
+  · simp [h0, Nat.pos_of_ne_zero h0]
 
 /-- What the test accepts has the property that the quick check relies on. -/
-theorem describes_sound : describes c f = true → c.Describes f := describes_iff.1
+theorem describes_sound (h : describes c f = true) : c.Describes f := by
+  simp only [describes, fields, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true,
+    rows_words, edgeOk_iff, universalOk_iff, knownOk_iff, loanOk_iff, conflictOk_iff, killOk_iff,
+    with_loans useOk_iff, with_loans dropOk_iff, with_loans flowOk_iff] at h
+  obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩ := h
+  exact ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, fun h0 => (h₈ h0).2, h₉⟩
+
+/-- **The test is exact**: it says yes if the outline describes the function, and only then. -/
+theorem describes_iff (hp : pathsOk f (owners f) = true) : describes c f = true ↔ c.Describes f := by
+  refine ⟨describes_sound, fun ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩ => ?_⟩
+  simp only [describes, fields, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true,
+    rows_words, edgeOk_iff, universalOk_iff, knownOk_iff, loanOk_iff, conflictOk_iff, killOk_iff,
+    with_loans useOk_iff, with_loans dropOk_iff, with_loans flowOk_iff]
+  exact ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, fun h0 => ⟨hp, h₈ h0⟩, h₉⟩
 
 end OutlineTest
 end VP

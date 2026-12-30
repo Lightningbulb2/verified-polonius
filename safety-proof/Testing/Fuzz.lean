@@ -3,7 +3,8 @@ Tests the definitions on random programs: a program in which the verified checke
 freed memory, or follow a reference to something moved away or dropped. An error is here what both rule sets call
 one (`VP.Alpha.checkBoth`). With `broken N` one part of the facts is wrong (`Testing/Random.lean`), and then such a
 program must be found. This takes a few hundred thousand programs at most, except for 29 (see `stashedBeforePanic` in
-`Testing/Examples.lean`), for 27, which only rejects too much, and for 33 and 34 (see `Testing/Random.lean`).
+`Testing/Examples.lean`), for 27, which only rejects too much, and for 33 and 34 (see `Testing/Random.lean`). With 35, a value
+may be moved out from behind a reference without a new one, and a program must be found that uses something that has no value.
 
 A program that also passes the check in `Safety/Gaps.lean` must not use something without a value. With 100 and more for
 `broken`, this check is wrong (`Testing/Gaps.lean`). One that passes the check in `Safety/Variants.lean` must not look into the
@@ -20,7 +21,7 @@ open Safety Testing
 
 def main (args : List String) : IO UInt32 := do
   let [seed, count, kind] := (args ++ ["0"]).take 3 |>.map String.toNat! | return 2
-  let mut gen : Gen := { rng := mkStdGen seed }
+  let mut gen : Gen := { rng := mkStdGen seed, refill := kind ≠ 35 }
   let mut stats : List (String × Nat) := []
   let bump (k : String) (l : List (String × Nat)) : List (String × Nat) :=
     if l.any (·.1 == k) then l.map fun (a, n) => if a == k then (a, n + 1) else (a, n) else l ++ [(k, 1)]
@@ -40,7 +41,7 @@ def main (args : List String) : IO UInt32 := do
     gen := gen'
     -- most of them so that they pass the checks for missing values and for variants
     let K : Crate := if k % 4 ≠ 0 && (kind = 0 || kind ≥ 100) then K.map (settled kind) else K
-    if !K.valid then stats := bump "not valid" stats; continue
+    if !validWrong kind K then stats := bump "not valid" stats; continue
     let some vs := verdicts K (if kind < 100 then kind else 0) | stats := bump "NO ANSWER" stats; continue
     if !vs.all (·.accepts) then
       let bad := [[1, 0, 1], [0, 1, 0]].any fun i => ["FREED", "GONE", "LOOP"].contains (run K fuel (K.start i) []).1
@@ -50,6 +51,7 @@ def main (args : List String) : IO UInt32 := do
       continue
     stats := bump "accepted" stats
     if calls K then stats := bump "accepted, with calls" stats
+    if K.any fun F => F.code.any (takes { K, F }) then stats := bump "accepted, and something is moved out from behind a reference" stats
     if K.any fun F => F.vars.any contains then stats := bump "accepted, with types that contain themselves" stats
     if K.any fun F => F.sig.lifetimes > 0 && !(F.loans K).isEmpty then stats := bump "accepted, with loans in a called function" stats
     if kind = 0 && (K.any fun F => F.code.any fun i => i.places.any (·.plain (F.program K) F.sig.lifetimes)) then
@@ -77,6 +79,8 @@ def main (args : List String) : IO UInt32 := do
         stats := bump s!"  run after all three checks: {r}" stats
         if tr.any fun (f, n) => (K[f]?.bind (·.code[n]?)).any fun i => i.places.any (·.path.any (· matches .left | .right)) then
           stats := bump "  run after all three checks that looks into an enum" stats
+      if tr.any fun (f, n) => (K[f]?.bind fun F => F.code[n]?.map (takes { K, F })).getD false then
+        stats := bump s!"  run in which something is moved out from behind a reference: {r}" stats
       if tr.any (·.1 ≠ 0) then stats := bump s!"  run with a call: {r}" stats
       if (tr.zip tr.tail).any fun (a, b) => a.1 ≠ 0 ∧ b.1 = 0 then stats := bump s!"  run with a return: {r}" stats
       if ["FREED", "GONE", "LOOP"].contains r then

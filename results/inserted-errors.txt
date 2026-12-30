@@ -1,593 +1,578 @@
-rustc/insert-errors.sh crates, for 1,290 recorded libraries, in two parts because the first recording had left out 34 of them.
+rustc/insert-errors.sh: errors inserted into real libraries. "rustc" is the released one. A line "function that only rustc rejects"
+names a function for which only rustc reports a wrong borrow or a wrong lifetime.
 
-== borrows, --share 0.5 --seed 1: the same 39 lines as with version 3
-only rustc rejects: actix-server-2.11.0: src/accept.rs:281
-only rustc rejects: futures-concurrency-7.7.1: src/future/try_join/array.rs:144
-only rustc rejects: futures-concurrency-7.7.1: src/future/try_join/array.rs:152
-only rustc rejects: gix-object-0.67.0: src/tree/editor.rs:391
-only rustc rejects: hashbrown-0.12.3: src/raw/mod.rs:1744
-only rustc rejects: hashbrown-0.12.3: src/raw/mod.rs:1745
-only rustc rejects: image-webp-0.2.5: src/decoder.rs:713
-only rustc rejects: indexmap-2.15.0: src/inner.rs:386
-only rustc rejects: indexmap-2.15.0: src/inner.rs:388
-only rustc rejects: indexmap-2.15.0: src/inner.rs:386
-only rustc rejects: indexmap-2.15.0: src/inner.rs:388
-only rustc rejects: lyon_tessellation-1.0.23: src/fill.rs:224
-only rustc rejects: naga-31.0.1: src/back/pipeline_constants.rs:285
-only rustc rejects: oxc_parser-0.164.0: src/top_level_await.rs:686
-only rustc rejects: oxc_parser-0.164.0: src/top_level_await.rs:713
-only rustc rejects: plist-1.11.0: src/stream/binary_writer.rs:323
-only rustc rejects: ra_ap_hir_ty-0.0.373: src/infer/path.rs:255
-only rustc rejects: ra_ap_hir_ty-0.0.373: src/infer/path.rs:257
-only rustc rejects: rustix-1.1.7: src/backend/linux_raw/param/auxv.rs:247
-only rustc rejects: taffy-0.17.0: src/compute/block.rs:836
-only rustc rejects: taffy-0.17.0: src/compute/block.rs:918
-only rustc rejects: taffy-0.17.0: src/compute/block.rs:919
-only rustc rejects: taffy-0.17.0: src/compute/flexbox.rs:1185
-only rustc rejects: taffy-0.17.0: src/compute/flexbox.rs:1186
-only rustc rejects: taffy-0.17.0: src/compute/flexbox.rs:1223
-only rustc rejects: taffy-0.17.0: src/compute/grid/mod.rs:779
-only rustc rejects: taffy-0.17.0: src/compute/grid/mod.rs:879
-only rustc rejects: taffy-0.17.0: src/compute/oof.rs:359
-only rustc rejects: taffy-0.17.0: src/compute/oof.rs:370
-only rustc rejects: taffy-0.17.0: src/compute/oof.rs:371
-only rustc rejects: taffy-0.17.0: src/compute/oof.rs:376
-only rustc rejects: tantivy-sstable-0.27.0: src/dictionary.rs:59
-only rustc rejects: tokio-1.55.0: src/process/mod.rs:1467
-only rustc rejects: tokio-1.55.0: src/util/idle_notified_set.rs:244
-only rustc rejects: toml-1.2.3+spec-1.1.0: src/de/parser/document.rs:464
-only rustc rejects: tower-0.5.3: src/buffer/worker.rs:183
-only rustc rejects: wasmparser-0.264.0: src/readers/core/types.rs:2180
-only rustc rejects: wasmparser-0.264.0: src/readers/core/types.rs:2192
-only rustc rejects: wgpu-core-31.0.1: src/command/bundle.rs:1960
-   1202 libraries
- 841173 borrows added
-  11857 lines with wrong borrows or lifetimes, says rustc
+== insert-errors.sh crates borrows
+line that only rustc rejects: actix-server-2.11.0: src/accept.rs:281
+line that only rustc rejects: futures-concurrency-7.7.1: src/future/try_join/array.rs:144
+line that only rustc rejects: futures-concurrency-7.7.1: src/future/try_join/array.rs:152
+function that only rustc rejects: gix-object-0.67.0: src/tree/editor.rs:272
+line that only rustc rejects: gix-object-0.67.0: src/tree/editor.rs:391
+line that only rustc rejects: hashbrown-0.12.3: src/raw/mod.rs:1744
+line that only rustc rejects: hashbrown-0.12.3: src/raw/mod.rs:1745
+line that only rustc rejects: image-webp-0.2.5: src/decoder.rs:713
+line that only rustc rejects: indexmap-2.15.0: src/inner.rs:386
+line that only rustc rejects: indexmap-2.15.0: src/inner.rs:388
+line that only rustc rejects: indexmap-2.15.0: src/inner.rs:386
+line that only rustc rejects: indexmap-2.15.0: src/inner.rs:388
+function that only rustc rejects: lyon_tessellation-1.0.23: src/fill.rs:220
+line that only rustc rejects: lyon_tessellation-1.0.23: src/fill.rs:224
+line that only rustc rejects: naga-31.0.1: src/back/pipeline_constants.rs:285
+line that only rustc rejects: oxc_parser-0.164.0: src/top_level_await.rs:686
+line that only rustc rejects: oxc_parser-0.164.0: src/top_level_await.rs:713
+line that only rustc rejects: plist-1.11.0: src/stream/binary_writer.rs:323
+line that only rustc rejects: ra_ap_hir_ty-0.0.373: src/infer/path.rs:255
+line that only rustc rejects: ra_ap_hir_ty-0.0.373: src/infer/path.rs:257
+function that only rustc rejects: rustix-1.1.7: src/backend/linux_raw/param/auxv.rs:241
+line that only rustc rejects: rustix-1.1.7: src/backend/linux_raw/param/auxv.rs:247
+function that only rustc rejects: taffy-0.17.0: src/compute/flexbox.rs:995
+line that only rustc rejects: taffy-0.17.0: src/compute/block.rs:836
+line that only rustc rejects: taffy-0.17.0: src/compute/block.rs:918
+line that only rustc rejects: taffy-0.17.0: src/compute/block.rs:919
+line that only rustc rejects: taffy-0.17.0: src/compute/flexbox.rs:1185
+line that only rustc rejects: taffy-0.17.0: src/compute/flexbox.rs:1186
+line that only rustc rejects: taffy-0.17.0: src/compute/flexbox.rs:1223
+line that only rustc rejects: taffy-0.17.0: src/compute/grid/mod.rs:779
+line that only rustc rejects: taffy-0.17.0: src/compute/grid/mod.rs:879
+line that only rustc rejects: taffy-0.17.0: src/compute/oof.rs:359
+line that only rustc rejects: taffy-0.17.0: src/compute/oof.rs:370
+line that only rustc rejects: taffy-0.17.0: src/compute/oof.rs:371
+line that only rustc rejects: taffy-0.17.0: src/compute/oof.rs:376
+function that only rustc rejects: tantivy-sstable-0.27.0: src/dictionary.rs:50
+line that only rustc rejects: tantivy-sstable-0.27.0: src/dictionary.rs:59
+function that only rustc rejects: tokio-1.55.0: src/util/idle_notified_set.rs:221
+line that only rustc rejects: tokio-1.55.0: src/process/mod.rs:1467
+line that only rustc rejects: tokio-1.55.0: src/util/idle_notified_set.rs:244
+line that only rustc rejects: toml-1.2.3+spec-1.1.0: src/de/parser/document.rs:464
+function that only rustc rejects: tower-0.5.3: src/buffer/worker.rs:147
+line that only rustc rejects: tower-0.5.3: src/buffer/worker.rs:183
+line that only rustc rejects: wasmparser-0.264.0: src/readers/core/types.rs:2180
+line that only rustc rejects: wasmparser-0.264.0: src/readers/core/types.rs:2192
+line that only rustc rejects: wgpu-core-31.0.1: src/command/bundle.rs:1960
+   1234 libraries
+ 848438 borrows added
+   6584 functions with wrong borrows or lifetimes, says rustc
+      7 functions that only rustc rejects
+      0 functions that only vp-rustc rejects
+  11909 lines with wrong borrows or lifetimes, says rustc
      39 lines that only rustc rejects
       0 lines that only vp-rustc rejects
--- the 34 others
-     32 libraries
-   7265 borrows added
-     52 lines with wrong borrows or lifetimes, says rustc
-      0 lines that only rustc rejects
-      0 lines that only vp-rustc rejects
 
-== lifetimes, --share 0.5 --seed 6: the same 2 functions as with version 3
-only rustc rejects: object-0.39.1: src/read/coff/comdat.rs:76
-only rustc rejects: ratatui-core-0.1.2: src/text/text.rs:555
-    773 libraries
-  27717 lifetimes exchanged
-  19576 functions with wrong borrows or lifetimes, says rustc
-      2 functions that only rustc rejects
-      0 functions that only vp-rustc rejects
--- the 34 others
-     16 libraries
-    308 lifetimes exchanged
-    137 functions with wrong borrows or lifetimes, says rustc
+== insert-errors.sh crates ends
+line that only rustc rejects: addr2line-0.27.1: src/frame.rs:90
+line that only rustc rejects: arrow-buffer-60.2.0: src/buffer/immutable.rs:442
+line that only rustc rejects: async-lock-3.5.0: src/mutex.rs:546
+line that only rustc rejects: async-lock-3.5.0: src/mutex.rs:564
+line that only rustc rejects: axum-0.8.9: src/routing/url_params.rs:38
+line that only rustc rejects: axum-0.8.9: src/routing/url_params.rs:44
+line that only rustc rejects: bevy_ecs-0.20.1: src/world/entity_access/world_mut.rs:1465
+line that only rustc rejects: bevy_ecs-0.20.1: src/world/entity_access/world_mut.rs:1597
+line that only rustc rejects: boa_engine-0.22.0: src/builtins/typed_array/builtin.rs:2082
+line that only rustc rejects: boa_engine-0.22.0: src/value/conversions/serde_json.rs:168
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/assignment/exponentiation.rs:68
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/assignment/exponentiation.rs:72
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/assignment/mod.rs:165
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/assignment/mod.rs:167
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/assignment/mod.rs:172
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/assignment/mod.rs:266
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/left_hand_side/call.rs:77
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/mod.rs:571
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/mod.rs:579
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/mod.rs:584
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/mod.rs:599
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/mod.rs:604
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:111
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:118
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:122
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:128
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:133
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:138
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:142
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:146
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:149
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:153
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:158
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:172
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:177
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:182
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:196
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:234
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:268
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:269
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/unary.rs:101
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/unary.rs:112
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/unary.rs:136
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/unary.rs:138
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/unary.rs:148
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/unary.rs:178
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/unary.rs:180
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/update.rs:97
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/update.rs:102
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/update.rs:171
+line that only rustc rejects: boa_parser-0.22.0: src/parser/expression/update.rs:194
+line that only rustc rejects: boa_parser-0.22.0: src/parser/statement/declaration/export.rs:164
+line that only rustc rejects: boa_parser-0.22.0: src/parser/statement/declaration/export.rs:177
+line that only rustc rejects: boa_parser-0.22.0: src/parser/statement/declaration/export.rs:182
+line that only rustc rejects: boa_parser-0.22.0: src/parser/statement/declaration/export.rs:203
+line that only rustc rejects: boa_parser-0.22.0: src/parser/statement/declaration/import.rs:331
+line that only rustc rejects: boa_parser-0.22.0: src/parser/statement/declaration/import.rs:333
+line that only rustc rejects: boa_parser-0.22.0: src/parser/statement/declaration/import.rs:346
+line that only rustc rejects: boa_parser-0.22.0: src/parser/statement/declaration/import.rs:348
+line that only rustc rejects: boa_parser-0.22.0: src/parser/statement/try_stm/catch.rs:167
+line that only rustc rejects: boa_parser-0.22.0: src/parser/statement/try_stm/catch.rs:172
+line that only rustc rejects: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:179
+line that only rustc rejects: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:208
+line that only rustc rejects: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:210
+line that only rustc rejects: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:217
+line that only vp-rustc rejects: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:169
+line that only vp-rustc rejects: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:178
+line that only rustc rejects: bytes-1.12.2: src/buf/buf_mut.rs:1080
+line that only rustc rejects: bytes-1.12.2: src/buf/buf_mut.rs:1080
+line that only rustc rejects: clap_builder-4.6.10: src/builder/command.rs:912
+line that only rustc rejects: compression-codecs-0.4.50: src/gzip/header.rs:135
+line that only rustc rejects: compression-codecs-0.4.50: src/gzip/header.rs:155
+line that only rustc rejects: compression-codecs-0.4.50: src/gzip/header.rs:163
+line that only rustc rejects: compression-codecs-0.4.50: src/gzip/header.rs:168
+line that only rustc rejects: compression-codecs-0.4.50: src/gzip/header.rs:176
+line that only rustc rejects: compression-codecs-0.4.50: src/gzip/header.rs:189
+crash or out of time: comrak-1.4.0: rustc 1, vp-rustc None
+line that only rustc rejects: cranelift-codegen-0.139.1: src/machinst/abi.rs:1725
+line that only rustc rejects: cranelift-frontend-0.139.1: src/ssa.rs:368
+line that only rustc rejects: cranelift-frontend-0.139.1: src/ssa.rs:378
+line that only rustc rejects: dynify-0.1.2: src/constructor.rs:335
+line that only rustc rejects: encoding_rs-0.8.44: src/handles.rs:1585
+line that only rustc rejects: encoding_rs-0.8.44: src/handles.rs:1614
+line that only rustc rejects: encoding_rs-0.8.44: src/handles.rs:1668
+line that only rustc rejects: fancy-regex-0.21.0: src/regexset.rs:361
+line that only rustc rejects: fixed_decimal-0.7.3: src/decimal.rs:1354
+line that only rustc rejects: full_moon-3.2.0: src/ast/parsers.rs:447
+line that only rustc rejects: full_moon-3.2.0: src/ast/parsers.rs:1193
+line that only rustc rejects: full_moon-3.2.0: src/ast/parsers.rs:2113
+line that only rustc rejects: full_moon-3.2.0: src/ast/parsers.rs:2135
+line that only rustc rejects: full_moon-3.2.0: src/ast/parsers.rs:2452
+line that only rustc rejects: full_moon-3.2.0: src/ast/parsers.rs:2453
+line that only rustc rejects: full_moon-3.2.0: src/ast/parsers.rs:2457
+line that only rustc rejects: full_moon-3.2.0: src/ast/parsers.rs:2472
+line that only rustc rejects: full_moon-3.2.0: src/ast/parsers.rs:2475
+line that only rustc rejects: full_moon-3.2.0: src/ast/parsers.rs:2480
+line that only rustc rejects: full_moon-3.2.0: src/ast/parsers.rs:2488
+line that only rustc rejects: full_moon-3.2.0: src/ast/parsers.rs:2527
+line that only rustc rejects: full_moon-3.2.0: src/ast/parsers.rs:2528
+line that only rustc rejects: futures-util-0.3.34: src/io/line_writer.rs:116
+line that only rustc rejects: futures-util-0.3.34: src/io/line_writer.rs:117
+line that only rustc rejects: gix-diff-0.71.0: src/blob/pipeline.rs:499
+line that only rustc rejects: gix-diff-0.71.0: src/blob/pipeline.rs:504
+line that only rustc rejects: gix-odb-0.88.0: src/store_impls/dynamic/find.rs:363
+line that only rustc rejects: gix-odb-0.88.0: src/store_impls/dynamic/find.rs:411
+line that only rustc rejects: graphql-parser-0.4.1: src/query/minify.rs:12
+line that only rustc rejects: guillotiere-0.7.0: src/allocator.rs:808
+line that only rustc rejects: harfrust-0.15.0: src/ot/lookup/gpos.rs:947
+line that only rustc rejects: harfrust-0.16.2: src/aat/layout.rs:537
+line that only rustc rejects: harfrust-0.16.2: src/ot/lookup/gpos.rs:952
+line that only rustc rejects: harfrust-0.5.2: src/hb/ot/gpos/cursive.rs:25
+line that only rustc rejects: harfrust-0.5.2: src/hb/ot/gpos/pair.rs:172
+line that only rustc rejects: harfrust-0.5.2: src/hb/ot_layout_gsubgpos.rs:155
+line that only rustc rejects: icu_datetime-2.3.0: src/scaffold/names_storage.rs:287
+line that only rustc rejects: intrusive-collections-0.10.3: src/rbtree.rs:2346
+line that only rustc rejects: itertools-0.13.0: src/adaptors/multi_product.rs:129
+line that only rustc rejects: jxl-render-0.12.4: src/features/upsampling.rs:21
+line that only rustc rejects: jxl-render-0.12.4: src/features/upsampling.rs:28
+line that only rustc rejects: jxl-render-0.12.4: src/features/upsampling.rs:39
+crash or out of time: libbz2-rs-sys-0.2.8: rustc 1, vp-rustc None
+line that only rustc rejects: lru-0.19.2: src/lib.rs:396
+line that only rustc rejects: lscolors-0.21.0: src/suffix.rs:104
+line that only rustc rejects: lyon_geom-1.0.20: src/cubic_bezier.rs:1058
+line that only rustc rejects: malachite-base-0.4.22: src/tuples/exhaustive.rs:1767
+line that only rustc rejects: malachite-base-0.4.22: src/tuples/exhaustive.rs:1773
+line that only rustc rejects: malachite-base-0.4.22: src/tuples/exhaustive.rs:1784
+line that only rustc rejects: malachite-nz-0.4.22: src/natural/arithmetic/gcd/mod.rs:263
+line that only rustc rejects: malachite-nz-0.4.22: src/natural/arithmetic/gcd/mod.rs:306
+line that only rustc rejects: malachite-nz-0.4.22: src/natural/arithmetic/gcd/mod.rs:312
+line that only rustc rejects: malachite-nz-0.4.22: src/natural/arithmetic/mul/fft.rs:53
+line that only rustc rejects: malachite-nz-0.4.22: src/natural/arithmetic/mul/fft.rs:1321
+line that only rustc rejects: markdown-1.0.0: src/to_html.rs:1178
+line that only rustc rejects: markdown-1.0.0: src/to_html.rs:1184
+line that only rustc rejects: markdown-1.0.0: src/to_mdast.rs:454
+crash or out of time: minijinja-3.1.0: rustc 1, vp-rustc None
+line that only rustc rejects: miniz_oxide-0.8.9: src/inflate/core.rs:855
+crash or out of time: naga-31.0.1: rustc 1, vp-rustc None
+line that only rustc rejects: nu-parser-0.118.0: src/parse_bindings.rs:298
+line that only rustc rejects: nu-parser-0.118.0: src/parse_bindings.rs:459
+line that only rustc rejects: nu-parser-0.118.0: src/parse_def.rs:764
+line that only rustc rejects: nu-parser-0.118.0: src/parse_def.rs:765
+line that only rustc rejects: nu-parser-0.118.0: src/parse_def.rs:772
+line that only rustc rejects: nu-parser-0.118.0: src/parse_def.rs:776
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:822
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1046
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1066
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1073
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1074
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1075
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1088
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1089
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1093
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1099
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1100
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1101
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1102
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1103
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1104
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1106
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1110
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1113
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1116
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1130
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1132
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1133
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1134
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1135
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1136
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1137
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1138
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1140
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1143
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1145
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1150
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1152
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1155
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1160
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1199
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1200
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1433
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1465
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1470
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1473
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1478
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1489
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1494
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1497
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1516
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1648
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1650
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1654
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:1661
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:1053
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:1060
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:1067
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:1076
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:1380
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:1388
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:1396
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:1400
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:1405
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:1716
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:1717
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:1724
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:1728
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:1729
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:2356
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:2357
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:2361
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:2362
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:2366
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:2367
+line that only rustc rejects: nu-parser-0.118.0: src/parse_module.rs:1731
+line that only rustc rejects: nu-parser-0.118.0: src/parse_module.rs:1735
+line that only rustc rejects: nu-parser-0.118.0: src/parse_signatures.rs:247
+line that only rustc rejects: nu-parser-0.118.0: src/parse_signatures.rs:248
+line that only rustc rejects: nu-parser-0.118.0: src/parse_signatures.rs:275
+line that only rustc rejects: nu-parser-0.118.0: src/parse_signatures.rs:276
+line that only rustc rejects: nu-parser-0.118.0: src/parse_signatures.rs:279
+line that only rustc rejects: nu-parser-0.118.0: src/parse_signatures.rs:281
+line that only rustc rejects: nu-parser-0.118.0: src/parse_signatures.rs:283
+line that only rustc rejects: nu-parser-0.118.0: src/parse_signatures.rs:285
+line that only rustc rejects: nu-parser-0.118.0: src/parse_signatures.rs:293
+line that only rustc rejects: nu-parser-0.118.0: src/parse_signatures.rs:294
+line that only rustc rejects: nu-parser-0.118.0: src/parse_source.rs:309
+line that only rustc rejects: nu-parser-0.118.0: src/parse_source.rs:317
+line that only rustc rejects: nu-parser-0.118.0: src/parse_source.rs:323
+line that only rustc rejects: nu-parser-0.118.0: src/parse_source.rs:335
+line that only rustc rejects: nu-parser-0.118.0: src/parse_source.rs:344
+line that only rustc rejects: nu-parser-0.118.0: src/parse_source.rs:353
+line that only rustc rejects: nu-parser-0.118.0: src/parse_source.rs:359
+line that only rustc rejects: nu-parser-0.118.0: src/parse_source.rs:371
+line that only rustc rejects: nu-parser-0.118.0: src/parse_source.rs:407
+line that only rustc rejects: nu-parser-0.118.0: src/parse_source.rs:417
+line that only rustc rejects: nu-parser-0.118.0: src/parse_source.rs:427
+line that only rustc rejects: nu-parser-0.118.0: src/parse_source.rs:439
+line that only rustc rejects: nu-parser-0.118.0: src/parse_source.rs:449
+crash or out of time: nu-protocol-0.118.0: rustc 1, vp-rustc None
+line that only rustc rejects: parquet-60.2.0: src/arrow/arrow_writer/levels.rs:972
+line that only rustc rejects: plist-1.11.0: src/stream/binary_reader.rs:298
+line that only rustc rejects: plist-1.11.0: src/stream/binary_reader.rs:303
+line that only vp-rustc rejects: portable-atomic-1.15.0: src/imp/atomic128/x86_64.rs:139
+line that only rustc rejects: quinn-proto-0.11.19: src/range_set/array_range_set.rs:93
+line that only rustc rejects: quinn-proto-0.11.19: src/range_set/array_range_set.rs:124
+line that only rustc rejects: quinn-proto-0.11.19: src/range_set/array_range_set.rs:125
+line that only rustc rejects: quinn-proto-0.11.19: src/range_set/array_range_set.rs:126
+line that only rustc rejects: ra-ap-rustc_index-0.170.1: src/bit_set.rs:727
+line that only rustc rejects: ra-ap-rustc_index-0.170.1: src/bit_set.rs:851
+line that only rustc rejects: ra-ap-rustc_next_trait_solver-0.170.1: src/solve/trait_goals.rs:1482
+line that only rustc rejects: ra-ap-rustc_next_trait_solver-0.170.1: src/solve/trait_goals.rs:1498
+line that only rustc rejects: ra-ap-rustc_next_trait_solver-0.170.1: src/solve/trait_goals.rs:1548
+line that only rustc rejects: ra-ap-rustc_next_trait_solver-0.170.1: src/solve/trait_goals.rs:1549
+line that only rustc rejects: ra-ap-rustc_next_trait_solver-0.170.1: src/solve/trait_goals.rs:1561
+line that only rustc rejects: ra-ap-rustc_pattern_analysis-0.170.1: src/constructor.rs:924
+line that only rustc rejects: ra_ap_hir-0.0.373: src/attrs.rs:428
+line that only rustc rejects: ra_ap_hir-0.0.373: src/attrs.rs:467
+line that only rustc rejects: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:1990
+line that only rustc rejects: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2086
+line that only rustc rejects: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2089
+line that only rustc rejects: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2092
+line that only rustc rejects: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2095
+line that only rustc rejects: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2112
+line that only rustc rejects: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2119
+line that only rustc rejects: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2157
+line that only rustc rejects: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2179
+line that only rustc rejects: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2207
+line that only rustc rejects: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2219
+line that only rustc rejects: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2231
+line that only rustc rejects: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2243
+line that only rustc rejects: ra_ap_hir_ty-0.0.373: src/lower.rs:871
+line that only rustc rejects: ra_ap_hir_ty-0.0.373: src/mir/lower/pattern_matching.rs:389
+line that only vp-rustc rejects: ra_ap_hir_ty-0.0.373: src/lower/path.rs:896
+line that only vp-rustc rejects: ra_ap_hir_ty-0.0.373: src/next_solver/inspect.rs:280
+line that only rustc rejects: regalloc2-0.15.4: src/ion/merge.rs:160
+line that only rustc rejects: regalloc2-0.15.4: src/ion/merge.rs:162
+line that only rustc rejects: regalloc2-0.15.4: src/ion/merge.rs:177
+line that only rustc rejects: regex-lite-0.1.9: src/string.rs:932
+line that only rustc rejects: regex-lite-0.1.9: src/string.rs:932
+line that only rustc rejects: regex-syntax-0.8.12: src/hir/literal.rs:1297
+line that only rustc rejects: regex-syntax-0.8.12: src/hir/mod.rs:3039
+line that only rustc rejects: regex-syntax-0.8.12: src/hir/mod.rs:3042
+line that only rustc rejects: regex-syntax-0.8.12: src/hir/mod.rs:3047
+line that only rustc rejects: regex-syntax-0.8.12: src/hir/mod.rs:3064
+line that only rustc rejects: regex-syntax-0.8.12: src/hir/literal.rs:1297
+line that only rustc rejects: regex-syntax-0.8.12: src/hir/mod.rs:3039
+line that only rustc rejects: regex-syntax-0.8.12: src/hir/mod.rs:3042
+line that only rustc rejects: regex-syntax-0.8.12: src/hir/mod.rs:3047
+line that only rustc rejects: regex-syntax-0.8.12: src/hir/mod.rs:3064
+line that only rustc rejects: rhai-1.27.0: src/func/func_call.rs:903
+line that only rustc rejects: rhai-1.27.0: src/optimizer.rs:464
+line that only rustc rejects: rhai-1.27.0: src/optimizer.rs:476
+line that only rustc rejects: rhai-1.27.0: src/optimizer.rs:487
+line that only rustc rejects: rhai-1.27.0: src/optimizer.rs:498
+line that only rustc rejects: rhai-1.27.0: src/optimizer.rs:529
+line that only rustc rejects: rhai-1.27.0: src/optimizer.rs:632
+line that only rustc rejects: rhai-1.27.0: src/optimizer.rs:638
+line that only rustc rejects: rhai-1.27.0: src/optimizer.rs:686
+line that only rustc rejects: rhai-1.27.0: src/optimizer.rs:774
+line that only rustc rejects: rhai-1.27.0: src/optimizer.rs:834
+line that only rustc rejects: rhai-1.27.0: src/optimizer.rs:863
+line that only rustc rejects: rhai-1.27.0: src/optimizer.rs:871
+line that only rustc rejects: rpds-1.2.1: src/map/red_black_tree_map/mod.rs:534
+crash or out of time: rustfft-6.4.1: rustc 1, vp-rustc None
+crash or out of time: rustpython-parser-0.4.0: rustc 1, vp-rustc None
+line that only rustc rejects: rustybuzz-0.20.1: src/hb/aat_layout_morx_table.rs:275
+line that only rustc rejects: rustybuzz-0.20.1: src/hb/aat_layout_morx_table.rs:276
+line that only rustc rejects: rustybuzz-0.20.1: src/hb/buffer.rs:1379
+line that only rustc rejects: rustybuzz-0.20.1: src/hb/ot/layout/GPOS/pair_pos.rs:15
+line that only rustc rejects: rustybuzz-0.20.1: src/hb/ot_shape_fallback.rs:264
+line that only rustc rejects: salsa-0.28.7: src/interned.rs:522
+line that only rustc rejects: salsa-0.28.7: src/interned.rs:531
+line that only rustc rejects: selectors-0.44.0: parser.rs:3624
+line that only rustc rejects: selectors-0.44.0: parser.rs:3642
+line that only rustc rejects: selectors-0.44.0: parser.rs:3643
+line that only rustc rejects: skrifa-0.40.0: src/outline/autohint/hint/edges.rs:183
+line that only rustc rejects: skrifa-0.40.0: src/outline/autohint/hint/edges.rs:204
+line that only rustc rejects: skrifa-0.40.0: src/outline/autohint/hint/edges.rs:206
+line that only rustc rejects: skrifa-0.40.0: src/outline/autohint/hint/edges.rs:247
+line that only rustc rejects: skrifa-0.40.0: src/outline/autohint/hint/edges.rs:249
+line that only rustc rejects: skrifa-0.49.0: src/outline/glyf/hint/zone.rs:445
+line that only rustc rejects: skrifa-0.50.0: src/outline/autohint/hint/edges.rs:623
+line that only rustc rejects: symphonia-core-0.6.1: src/io/media_source_stream.rs:374
+line that only rustc rejects: symphonia-format-isomp4-0.6.1: src/atoms/stsd.rs:102
+line that only rustc rejects: symphonia-format-mkv-0.6.1: src/ebml.rs:803
+line that only rustc rejects: symphonia-format-ogg-0.6.1: src/logical.rs:414
+line that only rustc rejects: sysinfo-0.40.5: src/unix/linux/cpu.rs:517
+crash or out of time: tera-2.4.0: rustc 1, vp-rustc None
+line that only rustc rejects: tokio-1.55.0: src/io/util/write_all_buf.rs:64
+line that only rustc rejects: tokio-1.55.0: src/task/join_set.rs:506
+line that only rustc rejects: tokio-util-0.7.20: src/sync/poll_semaphore.rs:82
+line that only rustc rejects: tokio-util-0.7.20: src/sync/poll_semaphore.rs:99
+line that only rustc rejects: toml-1.2.3+spec-1.1.0: src/value.rs:513
+line that only rustc rejects: toml_edit-0.22.27: src/ser/map.rs:179
+line that only rustc rejects: typed-path-0.13.0: src/windows/non_utf8.rs:139
+line that only rustc rejects: typed-path-0.13.0: src/windows/non_utf8.rs:190
+line that only rustc rejects: typed-path-0.13.0: src/windows/non_utf8.rs:193
+line that only rustc rejects: walrus-0.29.1: src/module/debug/scopes.rs:786
+line that only rustc rejects: walrus-0.29.1: src/module/debug/source_map.rs:290
+line that only rustc rejects: wasmparser-0.228.0: src/validator/operators.rs:919
+line that only rustc rejects: wasmparser-0.245.1: src/validator/component.rs:496
+line that only rustc rejects: wasmparser-0.245.1: src/validator/component.rs:498
+line that only rustc rejects: wasmparser-0.245.1: src/validator/operators.rs:842
+line that only rustc rejects: wasmparser-0.264.0: src/validator/operators.rs:3988
+line that only rustc rejects: wgpu-core-31.0.1: src/command/render.rs:1616
+line that only rustc rejects: wgpu-core-31.0.1: src/device/ray_tracing.rs:478
+line that only rustc rejects: wgpu-hal-31.0.1: src/vulkan/device.rs:1006
+line that only rustc rejects: wgpu-hal-31.0.1: src/vulkan/instance.rs:1059
+line that only rustc rejects: wgpu-hal-31.0.1: src/vulkan/instance.rs:1060
+line that only rustc rejects: wgpu-hal-31.0.1: src/vulkan/instance.rs:1061
+line that only rustc rejects: wgpu-hal-31.0.1: src/vulkan/instance.rs:1063
+line that only rustc rejects: wgpu-hal-31.0.1: src/vulkan/instance.rs:1066
+line that only rustc rejects: wgpu-hal-31.0.1: src/vulkan/instance.rs:1094
+line that only rustc rejects: wgpu-hal-31.0.1: src/vulkan/instance.rs:1118
+line that only rustc rejects: winnow-1.0.5: src/error.rs:1199
+line that only rustc rejects: winnow-1.0.5: src/error.rs:1199
+line that only rustc rejects: zbus-6.8.0: src/connection/mod.rs:1100
+line that only rustc rejects: zbus-6.8.0: src/runtime/io/reader.rs:262
+line that only rustc rejects: zbus-6.8.0: src/runtime/io/reader.rs:295
+line that only rustc rejects: zbus-6.8.0: src/runtime/io/reader.rs:301
+line that only rustc rejects: zip-9.10.1: src/read/stream.rs:440
+line that only vp-rustc rejects: zmij_ecma-1.0.23: src/lib.rs:522
+line that only rustc rejects: zruntime-0.2.5: src/process/mod.rs:736
+line that only rustc rejects: zune-jpeg-0.5.19: src/decoder.rs:2981
+   1234 libraries
+ 848438 borrows added
+ 115934 functions with wrong borrows or lifetimes, says rustc
       0 functions that only rustc rejects
       0 functions that only vp-rustc rejects
+ 447066 lines with wrong borrows or lifetimes, says rustc
+    349 lines that only rustc rejects
+      6 lines that only vp-rustc rejects
+      8 crash or out of time
 
-== ends, --share 0.5 --seed 1: here every library was compiled with the released rustc, with version 3 ("third") and with the final
-program ("new"), and also compared by function. A line "line A not B" is a line that A rejects and B does not. A line "FUNCTION A not B"
-would be a function that only A rejects. There is none.
-line rustc not new: addr2line-0.27.1: src/frame.rs:90
-line rustc not new: arrow-buffer-60.2.0: src/buffer/immutable.rs:442
-line rustc not new: async-lock-3.5.0: src/mutex.rs:546
-line rustc not new: async-lock-3.5.0: src/mutex.rs:564
-line rustc not new: axum-0.8.9: src/routing/url_params.rs:38
-line rustc not new: axum-0.8.9: src/routing/url_params.rs:44
-line rustc not new: bevy_ecs-0.20.1: src/world/entity_access/world_mut.rs:1465
-line rustc not new: bevy_ecs-0.20.1: src/world/entity_access/world_mut.rs:1597
-line rustc not new: boa_engine-0.22.0: src/builtins/typed_array/builtin.rs:2082
-line rustc not new: boa_engine-0.22.0: src/value/conversions/serde_json.rs:168
-line rustc not new: boa_parser-0.22.0: src/parser/expression/assignment/exponentiation.rs:68
-line rustc not new: boa_parser-0.22.0: src/parser/expression/assignment/exponentiation.rs:72
-line rustc not new: boa_parser-0.22.0: src/parser/expression/assignment/mod.rs:165
-line rustc not new: boa_parser-0.22.0: src/parser/expression/assignment/mod.rs:167
-line rustc not new: boa_parser-0.22.0: src/parser/expression/assignment/mod.rs:172
-line rustc not new: boa_parser-0.22.0: src/parser/expression/assignment/mod.rs:266
-line rustc not new: boa_parser-0.22.0: src/parser/expression/left_hand_side/call.rs:77
-line rustc not new: boa_parser-0.22.0: src/parser/expression/mod.rs:571
-line rustc not new: boa_parser-0.22.0: src/parser/expression/mod.rs:579
-line rustc not new: boa_parser-0.22.0: src/parser/expression/mod.rs:584
-line rustc not new: boa_parser-0.22.0: src/parser/expression/mod.rs:599
-line rustc not new: boa_parser-0.22.0: src/parser/expression/mod.rs:604
-line rustc not new: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:111
-line rustc not new: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:118
-line rustc not new: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:122
-line rustc not new: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:128
-line rustc not new: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:133
-line rustc not new: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:138
-line rustc not new: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:142
-line rustc not new: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:146
-line rustc not new: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:149
-line rustc not new: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:153
-line rustc not new: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:158
-line rustc not new: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:172
-line rustc not new: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:177
-line rustc not new: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:182
-line rustc not new: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:196
-line rustc not new: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:234
-line rustc not new: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:268
-line rustc not new: boa_parser-0.22.0: src/parser/expression/primary/mod.rs:269
-line rustc not new: boa_parser-0.22.0: src/parser/expression/unary.rs:101
-line rustc not new: boa_parser-0.22.0: src/parser/expression/unary.rs:112
-line rustc not new: boa_parser-0.22.0: src/parser/expression/unary.rs:136
-line rustc not new: boa_parser-0.22.0: src/parser/expression/unary.rs:138
-line rustc not new: boa_parser-0.22.0: src/parser/expression/unary.rs:148
-line rustc not new: boa_parser-0.22.0: src/parser/expression/unary.rs:178
-line rustc not new: boa_parser-0.22.0: src/parser/expression/unary.rs:180
-line rustc not new: boa_parser-0.22.0: src/parser/expression/update.rs:97
-line rustc not new: boa_parser-0.22.0: src/parser/expression/update.rs:102
-line rustc not new: boa_parser-0.22.0: src/parser/expression/update.rs:171
-line rustc not new: boa_parser-0.22.0: src/parser/expression/update.rs:194
-line rustc not new: boa_parser-0.22.0: src/parser/statement/declaration/export.rs:164
-line rustc not new: boa_parser-0.22.0: src/parser/statement/declaration/export.rs:177
-line rustc not new: boa_parser-0.22.0: src/parser/statement/declaration/export.rs:182
-line rustc not new: boa_parser-0.22.0: src/parser/statement/declaration/export.rs:203
-line rustc not new: boa_parser-0.22.0: src/parser/statement/declaration/import.rs:331
-line rustc not new: boa_parser-0.22.0: src/parser/statement/declaration/import.rs:333
-line rustc not new: boa_parser-0.22.0: src/parser/statement/declaration/import.rs:346
-line rustc not new: boa_parser-0.22.0: src/parser/statement/declaration/import.rs:348
-line rustc not new: boa_parser-0.22.0: src/parser/statement/try_stm/catch.rs:167
-line rustc not new: boa_parser-0.22.0: src/parser/statement/try_stm/catch.rs:172
-line rustc not new: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:179
-line rustc not new: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:208
-line rustc not new: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:210
-line rustc not new: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:217
-line new not rustc: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:169
-line new not rustc: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:178
-line rustc not new: bytes-1.12.2: src/buf/buf_mut.rs:1080
-line third not new: bytes-1.12.2: src/buf/buf_mut.rs:1080
-line rustc not new: bytes-1.12.2: src/buf/buf_mut.rs:1080
-line third not new: bytes-1.12.2: src/buf/buf_mut.rs:1080
-line rustc not new: clap_builder-4.6.10: src/builder/command.rs:912
-line rustc not new: compression-codecs-0.4.50: src/gzip/header.rs:135
-line rustc not new: compression-codecs-0.4.50: src/gzip/header.rs:155
-line rustc not new: compression-codecs-0.4.50: src/gzip/header.rs:163
-line rustc not new: compression-codecs-0.4.50: src/gzip/header.rs:168
-line rustc not new: compression-codecs-0.4.50: src/gzip/header.rs:176
-line rustc not new: compression-codecs-0.4.50: src/gzip/header.rs:189
-crash or out of time: comrak-1.4.0: {'rustc': 1, 'third': None, 'new': None}
-line rustc not new: cranelift-codegen-0.139.1: src/machinst/abi.rs:1725
-line rustc not new: cranelift-frontend-0.139.1: src/ssa.rs:368
-line rustc not new: cranelift-frontend-0.139.1: src/ssa.rs:378
-line rustc not new: dynify-0.1.2: src/constructor.rs:335
-line rustc not new: encoding_rs-0.8.44: src/handles.rs:1585
-line rustc not new: encoding_rs-0.8.44: src/handles.rs:1614
-line rustc not new: encoding_rs-0.8.44: src/handles.rs:1668
-line rustc not new: fancy-regex-0.21.0: src/regexset.rs:361
-line third not new: fancy-regex-0.21.0: src/regexset.rs:361
-line rustc not new: fixed_decimal-0.7.3: src/decimal.rs:1354
-line rustc not new: full_moon-3.2.0: src/ast/parsers.rs:447
-line rustc not new: full_moon-3.2.0: src/ast/parsers.rs:1193
-line rustc not new: full_moon-3.2.0: src/ast/parsers.rs:2113
-line rustc not new: full_moon-3.2.0: src/ast/parsers.rs:2135
-line rustc not new: full_moon-3.2.0: src/ast/parsers.rs:2452
-line rustc not new: full_moon-3.2.0: src/ast/parsers.rs:2453
-line rustc not new: full_moon-3.2.0: src/ast/parsers.rs:2457
-line rustc not new: full_moon-3.2.0: src/ast/parsers.rs:2472
-line rustc not new: full_moon-3.2.0: src/ast/parsers.rs:2475
-line rustc not new: full_moon-3.2.0: src/ast/parsers.rs:2480
-line rustc not new: full_moon-3.2.0: src/ast/parsers.rs:2488
-line rustc not new: full_moon-3.2.0: src/ast/parsers.rs:2527
-line rustc not new: full_moon-3.2.0: src/ast/parsers.rs:2528
-line rustc not new: futures-util-0.3.34: src/io/line_writer.rs:116
-line rustc not new: futures-util-0.3.34: src/io/line_writer.rs:117
-line rustc not new: gix-diff-0.71.0: src/blob/pipeline.rs:499
-line rustc not new: gix-diff-0.71.0: src/blob/pipeline.rs:504
-line rustc not new: gix-odb-0.88.0: src/store_impls/dynamic/find.rs:363
-line rustc not new: gix-odb-0.88.0: src/store_impls/dynamic/find.rs:411
-line rustc not new: graphql-parser-0.4.1: src/query/minify.rs:12
-line third not new: graphql-parser-0.4.1: src/query/minify.rs:12
-line rustc not new: guillotiere-0.7.0: src/allocator.rs:808
-line rustc not new: harfrust-0.15.0: src/ot/lookup/gpos.rs:947
-line rustc not new: harfrust-0.16.2: src/aat/layout.rs:537
-line rustc not new: harfrust-0.16.2: src/ot/lookup/gpos.rs:952
-line third not new: harfrust-0.16.2: src/aat/layout.rs:537
-line rustc not new: harfrust-0.5.2: src/hb/ot/gpos/cursive.rs:25
-line rustc not new: harfrust-0.5.2: src/hb/ot/gpos/pair.rs:172
-line rustc not new: harfrust-0.5.2: src/hb/ot_layout_gsubgpos.rs:155
-line rustc not new: icu_datetime-2.3.0: src/scaffold/names_storage.rs:287
-line rustc not new: intrusive-collections-0.10.3: src/rbtree.rs:2346
-line rustc not new: itertools-0.13.0: src/adaptors/multi_product.rs:129
-line rustc not new: jxl-render-0.12.4: src/features/upsampling.rs:21
-line rustc not new: jxl-render-0.12.4: src/features/upsampling.rs:28
-line rustc not new: jxl-render-0.12.4: src/features/upsampling.rs:39
-crash or out of time: libbz2-rs-sys-0.2.8: {'rustc': 1, 'third': None, 'new': None}
-line rustc not new: lru-0.19.2: src/lib.rs:396
-line rustc not new: lscolors-0.21.0: src/suffix.rs:104
-line third not new: lscolors-0.21.0: src/suffix.rs:104
-line rustc not new: malachite-base-0.4.22: src/tuples/exhaustive.rs:1767
-line rustc not new: malachite-base-0.4.22: src/tuples/exhaustive.rs:1773
-line rustc not new: malachite-base-0.4.22: src/tuples/exhaustive.rs:1784
-line rustc not new: malachite-nz-0.4.22: src/natural/arithmetic/gcd/mod.rs:263
-line rustc not new: malachite-nz-0.4.22: src/natural/arithmetic/gcd/mod.rs:306
-line rustc not new: malachite-nz-0.4.22: src/natural/arithmetic/gcd/mod.rs:312
-line rustc not new: malachite-nz-0.4.22: src/natural/arithmetic/mul/fft.rs:53
-line rustc not new: malachite-nz-0.4.22: src/natural/arithmetic/mul/fft.rs:1321
-line third not new: malachite-nz-0.4.22: src/natural/arithmetic/gcd/mod.rs:263
-line rustc not new: markdown-1.0.0: src/to_html.rs:1178
-line rustc not new: markdown-1.0.0: src/to_html.rs:1184
-line rustc not new: markdown-1.0.0: src/to_mdast.rs:454
-crash or out of time: minijinja-3.1.0: {'rustc': 1, 'third': None, 'new': None}
-line rustc not new: miniz_oxide-0.8.9: src/inflate/core.rs:855
-crash or out of time: naga-31.0.1: {'rustc': 1, 'third': None, 'new': None}
-line rustc not new: nu-parser-0.118.0: src/parse_bindings.rs:298
-line rustc not new: nu-parser-0.118.0: src/parse_bindings.rs:459
-line rustc not new: nu-parser-0.118.0: src/parse_def.rs:764
-line rustc not new: nu-parser-0.118.0: src/parse_def.rs:765
-line rustc not new: nu-parser-0.118.0: src/parse_def.rs:772
-line rustc not new: nu-parser-0.118.0: src/parse_def.rs:776
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:822
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1046
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1066
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1073
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1074
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1075
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1088
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1089
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1093
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1099
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1100
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1101
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1102
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1103
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1104
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1106
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1110
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1113
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1116
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1130
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1132
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1133
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1134
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1135
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1136
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1137
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1138
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1140
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1143
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1145
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1150
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1152
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1155
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1160
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1199
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1200
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1433
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1465
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1470
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1473
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1478
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1489
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1494
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1497
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1516
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1648
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1650
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1654
-line rustc not new: nu-parser-0.118.0: src/parse_expressions.rs:1661
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:1053
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:1060
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:1067
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:1076
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:1380
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:1388
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:1396
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:1400
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:1405
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:1716
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:1717
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:1724
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:1728
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:1729
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:2356
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:2357
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:2361
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:2362
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:2366
-line rustc not new: nu-parser-0.118.0: src/parse_literals.rs:2367
-line rustc not new: nu-parser-0.118.0: src/parse_module.rs:1731
-line rustc not new: nu-parser-0.118.0: src/parse_module.rs:1735
-line rustc not new: nu-parser-0.118.0: src/parse_signatures.rs:247
-line rustc not new: nu-parser-0.118.0: src/parse_signatures.rs:248
-line rustc not new: nu-parser-0.118.0: src/parse_signatures.rs:275
-line rustc not new: nu-parser-0.118.0: src/parse_signatures.rs:276
-line rustc not new: nu-parser-0.118.0: src/parse_signatures.rs:279
-line rustc not new: nu-parser-0.118.0: src/parse_signatures.rs:281
-line rustc not new: nu-parser-0.118.0: src/parse_signatures.rs:283
-line rustc not new: nu-parser-0.118.0: src/parse_signatures.rs:285
-line rustc not new: nu-parser-0.118.0: src/parse_signatures.rs:293
-line rustc not new: nu-parser-0.118.0: src/parse_signatures.rs:294
-line rustc not new: nu-parser-0.118.0: src/parse_source.rs:309
-line rustc not new: nu-parser-0.118.0: src/parse_source.rs:317
-line rustc not new: nu-parser-0.118.0: src/parse_source.rs:323
-line rustc not new: nu-parser-0.118.0: src/parse_source.rs:335
-line rustc not new: nu-parser-0.118.0: src/parse_source.rs:344
-line rustc not new: nu-parser-0.118.0: src/parse_source.rs:353
-line rustc not new: nu-parser-0.118.0: src/parse_source.rs:359
-line rustc not new: nu-parser-0.118.0: src/parse_source.rs:371
-line rustc not new: nu-parser-0.118.0: src/parse_source.rs:407
-line rustc not new: nu-parser-0.118.0: src/parse_source.rs:417
-line rustc not new: nu-parser-0.118.0: src/parse_source.rs:427
-line rustc not new: nu-parser-0.118.0: src/parse_source.rs:439
-line rustc not new: nu-parser-0.118.0: src/parse_source.rs:449
-crash or out of time: nu-protocol-0.118.0: {'rustc': 1, 'third': None, 'new': None}
-line rustc not new: parquet-60.2.0: src/arrow/arrow_writer/levels.rs:972
-line rustc not new: plist-1.11.0: src/stream/binary_reader.rs:298
-line rustc not new: plist-1.11.0: src/stream/binary_reader.rs:303
-line new not rustc: portable-atomic-1.15.0: src/imp/atomic128/x86_64.rs:139
-line rustc not new: quinn-proto-0.11.19: src/range_set/array_range_set.rs:93
-line rustc not new: quinn-proto-0.11.19: src/range_set/array_range_set.rs:124
-line rustc not new: quinn-proto-0.11.19: src/range_set/array_range_set.rs:125
-line rustc not new: quinn-proto-0.11.19: src/range_set/array_range_set.rs:126
-line rustc not new: ra-ap-rustc_index-0.170.1: src/bit_set.rs:727
-line rustc not new: ra-ap-rustc_index-0.170.1: src/bit_set.rs:851
-line rustc not new: ra-ap-rustc_next_trait_solver-0.170.1: src/solve/trait_goals.rs:1482
-line rustc not new: ra-ap-rustc_next_trait_solver-0.170.1: src/solve/trait_goals.rs:1498
-line rustc not new: ra-ap-rustc_next_trait_solver-0.170.1: src/solve/trait_goals.rs:1548
-line rustc not new: ra-ap-rustc_next_trait_solver-0.170.1: src/solve/trait_goals.rs:1549
-line rustc not new: ra-ap-rustc_next_trait_solver-0.170.1: src/solve/trait_goals.rs:1561
-line rustc not new: ra-ap-rustc_pattern_analysis-0.170.1: src/constructor.rs:924
-line rustc not new: ra_ap_hir-0.0.373: src/attrs.rs:428
-line rustc not new: ra_ap_hir-0.0.373: src/attrs.rs:467
-line rustc not new: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:1990
-line rustc not new: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2086
-line rustc not new: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2089
-line rustc not new: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2092
-line rustc not new: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2095
-line rustc not new: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2112
-line rustc not new: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2119
-line rustc not new: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2157
-line rustc not new: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2179
-line rustc not new: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2207
-line rustc not new: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2219
-line rustc not new: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2231
-line rustc not new: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2243
-line rustc not new: ra_ap_hir_ty-0.0.373: src/lower.rs:871
-line rustc not new: ra_ap_hir_ty-0.0.373: src/mir/lower/pattern_matching.rs:389
-line new not rustc: ra_ap_hir_ty-0.0.373: src/lower/path.rs:896
-line new not rustc: ra_ap_hir_ty-0.0.373: src/next_solver/inspect.rs:280
-line rustc not new: regalloc2-0.15.4: src/ion/merge.rs:160
-line rustc not new: regalloc2-0.15.4: src/ion/merge.rs:162
-line rustc not new: regalloc2-0.15.4: src/ion/merge.rs:177
-line rustc not new: regex-lite-0.1.9: src/string.rs:932
-line rustc not new: regex-lite-0.1.9: src/string.rs:932
-line rustc not new: regex-syntax-0.8.12: src/hir/literal.rs:1297
-line rustc not new: regex-syntax-0.8.12: src/hir/mod.rs:3039
-line rustc not new: regex-syntax-0.8.12: src/hir/mod.rs:3042
-line rustc not new: regex-syntax-0.8.12: src/hir/mod.rs:3047
-line rustc not new: regex-syntax-0.8.12: src/hir/mod.rs:3064
-line rustc not new: regex-syntax-0.8.12: src/hir/literal.rs:1297
-line rustc not new: regex-syntax-0.8.12: src/hir/mod.rs:3039
-line rustc not new: regex-syntax-0.8.12: src/hir/mod.rs:3042
-line rustc not new: regex-syntax-0.8.12: src/hir/mod.rs:3047
-line rustc not new: regex-syntax-0.8.12: src/hir/mod.rs:3064
-line rustc not new: rhai-1.27.0: src/func/func_call.rs:903
-line rustc not new: rhai-1.27.0: src/optimizer.rs:464
-line rustc not new: rhai-1.27.0: src/optimizer.rs:476
-line rustc not new: rhai-1.27.0: src/optimizer.rs:487
-line rustc not new: rhai-1.27.0: src/optimizer.rs:498
-line rustc not new: rhai-1.27.0: src/optimizer.rs:529
-line rustc not new: rhai-1.27.0: src/optimizer.rs:632
-line rustc not new: rhai-1.27.0: src/optimizer.rs:638
-line rustc not new: rhai-1.27.0: src/optimizer.rs:686
-line rustc not new: rhai-1.27.0: src/optimizer.rs:774
-line rustc not new: rhai-1.27.0: src/optimizer.rs:834
-line rustc not new: rhai-1.27.0: src/optimizer.rs:863
-line rustc not new: rhai-1.27.0: src/optimizer.rs:871
-line rustc not new: rpds-1.2.1: src/map/red_black_tree_map/mod.rs:534
-crash or out of time: rustfft-6.4.1: {'rustc': 1, 'third': None, 'new': None}
-crash or out of time: rustpython-parser-0.4.0: {'rustc': 1, 'third': None, 'new': None}
-line rustc not new: rustybuzz-0.20.1: src/hb/aat_layout_morx_table.rs:275
-line rustc not new: rustybuzz-0.20.1: src/hb/aat_layout_morx_table.rs:276
-line rustc not new: rustybuzz-0.20.1: src/hb/buffer.rs:1379
-line rustc not new: rustybuzz-0.20.1: src/hb/ot/layout/GPOS/pair_pos.rs:15
-line rustc not new: rustybuzz-0.20.1: src/hb/ot_shape_fallback.rs:264
-line third not new: rustybuzz-0.20.1: src/hb/aat_layout_morx_table.rs:275
-line third not new: rustybuzz-0.20.1: src/hb/aat_layout_morx_table.rs:276
-line rustc not new: salsa-0.28.7: src/interned.rs:522
-line rustc not new: salsa-0.28.7: src/interned.rs:531
-line rustc not new: selectors-0.44.0: parser.rs:3624
-line rustc not new: selectors-0.44.0: parser.rs:3642
-line rustc not new: selectors-0.44.0: parser.rs:3643
-line rustc not new: skrifa-0.40.0: src/outline/autohint/hint/edges.rs:183
-line rustc not new: skrifa-0.40.0: src/outline/autohint/hint/edges.rs:204
-line rustc not new: skrifa-0.40.0: src/outline/autohint/hint/edges.rs:206
-line rustc not new: skrifa-0.40.0: src/outline/autohint/hint/edges.rs:247
-line rustc not new: skrifa-0.40.0: src/outline/autohint/hint/edges.rs:249
-line rustc not new: skrifa-0.49.0: src/outline/glyf/hint/zone.rs:445
-line rustc not new: skrifa-0.50.0: src/outline/autohint/hint/edges.rs:623
-line rustc not new: symphonia-core-0.6.1: src/io/media_source_stream.rs:374
-line rustc not new: symphonia-format-isomp4-0.6.1: src/atoms/stsd.rs:102
-line rustc not new: symphonia-format-mkv-0.6.1: src/ebml.rs:803
-line rustc not new: symphonia-format-ogg-0.6.1: src/logical.rs:414
-line rustc not new: sysinfo-0.40.5: src/unix/linux/cpu.rs:517
-line third not new: sysinfo-0.40.5: src/unix/linux/cpu.rs:517
-crash or out of time: tera-2.4.0: {'rustc': 1, 'third': None, 'new': None}
-line rustc not new: tokio-1.55.0: src/io/util/write_all_buf.rs:64
-line rustc not new: tokio-1.55.0: src/task/join_set.rs:506
-line rustc not new: tokio-util-0.7.20: src/sync/poll_semaphore.rs:82
-line rustc not new: tokio-util-0.7.20: src/sync/poll_semaphore.rs:99
-line rustc not new: toml-1.2.3+spec-1.1.0: src/value.rs:513
-line rustc not new: toml_edit-0.22.27: src/ser/map.rs:179
-line rustc not new: typed-path-0.13.0: src/windows/non_utf8.rs:139
-line rustc not new: typed-path-0.13.0: src/windows/non_utf8.rs:190
-line rustc not new: typed-path-0.13.0: src/windows/non_utf8.rs:193
-line rustc not new: walrus-0.29.1: src/module/debug/scopes.rs:786
-line rustc not new: walrus-0.29.1: src/module/debug/source_map.rs:290
-line third not new: walrus-0.29.1: src/module/debug/source_map.rs:290
-line rustc not new: wasmparser-0.228.0: src/validator/operators.rs:919
-line rustc not new: wasmparser-0.245.1: src/validator/component.rs:496
-line rustc not new: wasmparser-0.245.1: src/validator/component.rs:498
-line rustc not new: wasmparser-0.245.1: src/validator/operators.rs:842
-line rustc not new: wasmparser-0.264.0: src/validator/operators.rs:3988
-line rustc not new: wgpu-core-31.0.1: src/command/render.rs:1616
-line rustc not new: wgpu-core-31.0.1: src/device/ray_tracing.rs:478
-line third not new: wgpu-core-31.0.1: src/device/ray_tracing.rs:478
-line rustc not new: wgpu-hal-31.0.1: src/vulkan/device.rs:1006
-line rustc not new: wgpu-hal-31.0.1: src/vulkan/instance.rs:1059
-line rustc not new: wgpu-hal-31.0.1: src/vulkan/instance.rs:1060
-line rustc not new: wgpu-hal-31.0.1: src/vulkan/instance.rs:1061
-line rustc not new: wgpu-hal-31.0.1: src/vulkan/instance.rs:1063
-line rustc not new: wgpu-hal-31.0.1: src/vulkan/instance.rs:1066
-line rustc not new: wgpu-hal-31.0.1: src/vulkan/instance.rs:1094
-line rustc not new: wgpu-hal-31.0.1: src/vulkan/instance.rs:1118
-line third not new: wgpu-hal-31.0.1: src/vulkan/device.rs:1006
-line third not new: wgpu-hal-31.0.1: src/vulkan/instance.rs:1059
-line third not new: wgpu-hal-31.0.1: src/vulkan/instance.rs:1060
-line third not new: wgpu-hal-31.0.1: src/vulkan/instance.rs:1061
-line third not new: wgpu-hal-31.0.1: src/vulkan/instance.rs:1063
-line third not new: wgpu-hal-31.0.1: src/vulkan/instance.rs:1066
-line third not new: wgpu-hal-31.0.1: src/vulkan/instance.rs:1094
-line rustc not new: winnow-1.0.5: src/error.rs:1199
-line third not new: winnow-1.0.5: src/error.rs:1199
-line rustc not new: winnow-1.0.5: src/error.rs:1199
-line third not new: winnow-1.0.5: src/error.rs:1199
-line rustc not new: zbus-6.8.0: src/connection/mod.rs:1100
-line rustc not new: zbus-6.8.0: src/runtime/io/reader.rs:262
-line rustc not new: zbus-6.8.0: src/runtime/io/reader.rs:295
-line rustc not new: zbus-6.8.0: src/runtime/io/reader.rs:301
-line rustc not new: zip-9.10.1: src/read/stream.rs:440
-line third not new: zip-9.10.1: src/read/stream.rs:440
-line new not rustc: zmij_ecma-1.0.23: src/lib.rs:522
-line rustc not new: zruntime-0.2.5: src/process/mod.rs:736
-line third not new: zruntime-0.2.5: src/process/mod.rs:736
-line rustc not new: zune-jpeg-0.5.19: src/decoder.rs:2981
-    1202 libraries
-  841173 borrows added
-  443041 lines rustc rejects
-  114851 functions rustc rejects
-  114851 functions third rejects
-  114851 functions new rejects
-     348 lines rustc rejects and new does not
-       6 lines new rejects and rustc does not
-      23 lines third rejects and new does not
-       8 crash or out of time
--- the 34 others
-line rustc not new: lyon_geom-1.0.20: src/cubic_bezier.rs:1058
-line third not new: lyon_geom-1.0.20: src/cubic_bezier.rs:1058
-      32 libraries
-    7265 borrows added
-    4025 lines rustc rejects
-    1083 functions rustc rejects
-    1083 functions third rejects
-    1083 functions new rejects
-       1 lines rustc rejects and new does not
-       1 lines third rejects and new does not
--- the 8 out of time, with --share 0.03 --seed 2
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2309
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2329
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2337
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2379
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2387
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2417
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2430
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2432
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2434
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2462
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2464
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2466
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2469
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2473
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2476
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2480
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2517
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2523
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2531
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2535
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2539
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2555
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2569
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2571
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2578
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2580
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2588
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2590
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2618
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2643
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2676
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2678
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2680
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2697
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2707
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2784
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2786
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2805
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2826
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2855
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2918
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2923
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2925
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2933
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2948
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2950
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2952
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2955
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2975
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2979
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2986
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:2991
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3014
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3016
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3018
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3020
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3031
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3033
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3035
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3037
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3039
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3044
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3049
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3054
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3056
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3057
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3059
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3062
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3077
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3082
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3084
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3086
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3088
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3105
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3110
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3134
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3145
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3152
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3177
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3211
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3243
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3255
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3257
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3271
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3273
-line rustc not new: naga-31.0.1: src/back/msl/writer.rs:3275
-line rustc not new: naga-31.0.1: src/front/wgsl/lower/construction.rs:185
-line rustc not new: naga-31.0.1: src/front/wgsl/lower/construction.rs:348
-line rustc not new: naga-31.0.1: src/front/wgsl/lower/construction.rs:371
-line rustc not new: naga-31.0.1: src/front/wgsl/lower/construction.rs:373
-line rustc not new: naga-31.0.1: src/front/wgsl/lower/construction.rs:382
-line rustc not new: naga-31.0.1: src/front/wgsl/lower/construction.rs:402
-line rustc not new: naga-31.0.1: src/front/wgsl/lower/construction.rs:403
-line rustc not new: naga-31.0.1: src/front/wgsl/lower/construction.rs:407
-line rustc not new: naga-31.0.1: src/front/wgsl/lower/construction.rs:418
-line rustc not new: naga-31.0.1: src/front/wgsl/lower/construction.rs:439
-line rustc not new: naga-31.0.1: src/front/wgsl/lower/construction.rs:440
-line rustc not new: naga-31.0.1: src/front/wgsl/lower/construction.rs:444
-line rustc not new: naga-31.0.1: src/front/wgsl/lower/construction.rs:455
-line rustc not new: naga-31.0.1: src/front/wgsl/lower/construction.rs:484
-line rustc not new: naga-31.0.1: src/front/wgsl/lower/construction.rs:490
-line rustc not new: naga-31.0.1: src/front/wgsl/lower/construction.rs:511
-line rustc not new: naga-31.0.1: src/front/wgsl/lower/construction.rs:577
-line rustc not new: naga-31.0.1: src/front/wgsl/lower/construction.rs:596
-       8 libraries
-    2425 borrows added
-    7028 lines rustc rejects
-     916 functions rustc rejects
-     916 functions third rejects
-     916 functions new rejects
-     104 lines rustc rejects and new does not
+== insert-errors.sh ... ends 0.03 2, only for the 8 libraries that are out of time above, and the 176 that they need
+line that only rustc rejects: itertools-0.15.0: src/adaptors/multi_product.rs:129
+line that only rustc rejects: malachite-nz-0.4.22: src/natural/arithmetic/gcd/mod.rs:263
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2309
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2329
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2337
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2379
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2387
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2417
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2430
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2432
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2434
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2462
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2464
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2466
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2469
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2473
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2476
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2480
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2517
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2523
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2531
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2535
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2539
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2555
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2569
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2571
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2578
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2580
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2588
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2590
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2618
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2643
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2676
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2678
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2680
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2697
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2707
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2784
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2786
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2805
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2826
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2855
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2918
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2923
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2925
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2933
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2948
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2950
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2952
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2955
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2975
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2979
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2986
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2991
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3014
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3016
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3018
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3020
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3031
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3033
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3035
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3037
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3039
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3044
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3049
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3054
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3056
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3057
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3059
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3062
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3077
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3082
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3084
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3086
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3088
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3105
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3110
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3134
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3145
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3152
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3177
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3211
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3243
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3255
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3257
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3271
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3273
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3275
+line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:185
+line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:348
+line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:371
+line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:373
+line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:382
+line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:402
+line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:403
+line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:407
+line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:418
+line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:439
+line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:440
+line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:444
+line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:455
+line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:484
+line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:490
+line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:511
+line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:577
+line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:596
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:338
+line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:344
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:82
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:83
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:112
+line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:113
+line that only rustc rejects: nu-parser-0.118.0: src/parse_module.rs:1731
+line that only rustc rejects: nu-parser-0.118.0: src/parse_module.rs:1735
+line that only rustc rejects: nu-parser-0.118.0: src/parse_module.rs:1783
+line that only rustc rejects: nu-parser-0.118.0: src/parse_module.rs:1806
+line that only rustc rejects: nu-parser-0.118.0: src/parse_module.rs:1816
+line that only rustc rejects: nu-parser-0.118.0: src/parse_module.rs:1852
+line that only rustc rejects: nu-parser-0.118.0: src/parse_module.rs:1856
+line that only rustc rejects: petgraph-0.8.3: src/algo/scc/tarjan_scc.rs:108
+line that only rustc rejects: regex-syntax-0.8.12: src/hir/interval.rs:394
+line that only rustc rejects: regex-syntax-0.8.12: src/hir/literal.rs:1883
+line that only rustc rejects: regex-syntax-0.8.12: src/hir/literal.rs:1884
+line that only vp-rustc rejects: zmij-1.0.23: src/lib.rs:506
+    184 libraries
+  10247 borrows added
+   2827 functions with wrong borrows or lifetimes, says rustc
+      0 functions that only rustc rejects
+      0 functions that only vp-rustc rejects
+  11016 lines with wrong borrows or lifetimes, says rustc
+    123 lines that only rustc rejects
+      1 lines that only vp-rustc rejects
+
+== insert-errors.sh crates lifetimes 0.5 6
+function that only rustc rejects: object-0.39.1: src/read/coff/comdat.rs:76
+function that only rustc rejects: ratatui-core-0.1.2: src/text/text.rs:555
+    789 libraries
+  28025 lifetimes exchanged
+  19713 functions with wrong borrows or lifetimes, says rustc
+      2 functions that only rustc rejects
+      0 functions that only vp-rustc rejects
 
 == who rejects the lines that differ, in the 70 packages that have some ("next" is -Zpolonius=next)
 rustc: addr2line-0.27.1: src/frame.rs:90
@@ -651,14 +636,14 @@ rustc: boa_parser-0.22.0: src/parser/statement/declaration/import.rs:346
 rustc: boa_parser-0.22.0: src/parser/statement/declaration/import.rs:348
 rustc: boa_parser-0.22.0: src/parser/statement/try_stm/catch.rs:167
 rustc: boa_parser-0.22.0: src/parser/statement/try_stm/catch.rs:172
-new,next,third: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:169
-new,next,third: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:178
+vp-rustc,next: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:169
+vp-rustc,next: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:178
 rustc: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:179
 rustc: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:208
 rustc: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:210
 rustc: boa_parser-0.22.0: src/parser/statement/variable/mod.rs:217
-rustc,third: bytes-1.12.2: src/buf/buf_mut.rs:1080
-rustc,third: bytes-1.12.2: src/buf/buf_mut.rs:1080
+rustc: bytes-1.12.2: src/buf/buf_mut.rs:1080
+rustc: bytes-1.12.2: src/buf/buf_mut.rs:1080
 rustc: clap_builder-4.6.10: src/builder/command.rs:912
 rustc,next: compression-codecs-0.4.50: src/gzip/header.rs:135
 rustc,next: compression-codecs-0.4.50: src/gzip/header.rs:155
@@ -673,7 +658,7 @@ rustc: dynify-0.1.2: src/constructor.rs:335
 rustc: encoding_rs-0.8.44: src/handles.rs:1585
 rustc: encoding_rs-0.8.44: src/handles.rs:1614
 rustc: encoding_rs-0.8.44: src/handles.rs:1668
-rustc,third: fancy-regex-0.21.0: src/regexset.rs:361
+rustc: fancy-regex-0.21.0: src/regexset.rs:361
 rustc: fixed_decimal-0.7.3: src/decimal.rs:1354
 rustc: full_moon-3.2.0: src/ast/parsers.rs:447
 rustc: full_moon-3.2.0: src/ast/parsers.rs:1193
@@ -694,10 +679,10 @@ rustc: gix-diff-0.71.0: src/blob/pipeline.rs:499
 rustc: gix-diff-0.71.0: src/blob/pipeline.rs:504
 rustc: gix-odb-0.88.0: src/store_impls/dynamic/find.rs:363
 rustc: gix-odb-0.88.0: src/store_impls/dynamic/find.rs:411
-rustc,third: graphql-parser-0.4.1: src/query/minify.rs:12
+rustc: graphql-parser-0.4.1: src/query/minify.rs:12
 rustc: guillotiere-0.7.0: src/allocator.rs:808
 rustc: harfrust-0.15.0: src/ot/lookup/gpos.rs:947
-rustc,third: harfrust-0.16.2: src/aat/layout.rs:537
+rustc: harfrust-0.16.2: src/aat/layout.rs:537
 rustc: harfrust-0.16.2: src/ot/lookup/gpos.rs:952
 rustc: harfrust-0.5.2: src/hb/ot/gpos/cursive.rs:25
 rustc: harfrust-0.5.2: src/hb/ot/gpos/pair.rs:172
@@ -709,11 +694,11 @@ rustc: jxl-render-0.12.4: src/features/upsampling.rs:21
 rustc: jxl-render-0.12.4: src/features/upsampling.rs:28
 rustc: jxl-render-0.12.4: src/features/upsampling.rs:39
 rustc: lru-0.19.2: src/lib.rs:396
-rustc,third: lscolors-0.21.0: src/suffix.rs:104
+rustc: lscolors-0.21.0: src/suffix.rs:104
 rustc: malachite-base-0.4.22: src/tuples/exhaustive.rs:1767
 rustc: malachite-base-0.4.22: src/tuples/exhaustive.rs:1773
 rustc: malachite-base-0.4.22: src/tuples/exhaustive.rs:1784
-rustc,third: malachite-nz-0.4.22: src/natural/arithmetic/gcd/mod.rs:263
+rustc: malachite-nz-0.4.22: src/natural/arithmetic/gcd/mod.rs:263
 rustc: malachite-nz-0.4.22: src/natural/arithmetic/gcd/mod.rs:306
 rustc: malachite-nz-0.4.22: src/natural/arithmetic/gcd/mod.rs:312
 rustc: malachite-nz-0.4.22: src/natural/arithmetic/mul/fft.rs:53
@@ -825,7 +810,7 @@ rustc: nu-parser-0.118.0: src/parse_source.rs:449
 rustc: parquet-60.2.0: src/arrow/arrow_writer/levels.rs:972
 rustc: plist-1.11.0: src/stream/binary_reader.rs:298
 rustc: plist-1.11.0: src/stream/binary_reader.rs:303
-new,third: portable-atomic-1.15.0: src/imp/atomic128/x86_64.rs:139
+vp-rustc: portable-atomic-1.15.0: src/imp/atomic128/x86_64.rs:139
 rustc: quinn-proto-0.11.19: src/range_set/array_range_set.rs:93
 rustc: quinn-proto-0.11.19: src/range_set/array_range_set.rs:124
 rustc: quinn-proto-0.11.19: src/range_set/array_range_set.rs:125
@@ -854,9 +839,9 @@ rustc: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2219
 rustc: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2231
 rustc: ra_ap_hir_def-0.0.373: src/nameres/collector.rs:2243
 rustc: ra_ap_hir_ty-0.0.373: src/lower.rs:871
-new,third: ra_ap_hir_ty-0.0.373: src/lower/path.rs:896
+vp-rustc: ra_ap_hir_ty-0.0.373: src/lower/path.rs:896
 rustc: ra_ap_hir_ty-0.0.373: src/mir/lower/pattern_matching.rs:389
-new,third: ra_ap_hir_ty-0.0.373: src/next_solver/inspect.rs:280
+vp-rustc: ra_ap_hir_ty-0.0.373: src/next_solver/inspect.rs:280
 rustc: regalloc2-0.15.4: src/ion/merge.rs:160
 rustc: regalloc2-0.15.4: src/ion/merge.rs:162
 rustc: regalloc2-0.15.4: src/ion/merge.rs:177
@@ -886,8 +871,8 @@ rustc: rhai-1.27.0: src/optimizer.rs:834
 rustc: rhai-1.27.0: src/optimizer.rs:863
 rustc: rhai-1.27.0: src/optimizer.rs:871
 rustc: rpds-1.2.1: src/map/red_black_tree_map/mod.rs:534
-rustc,next,third: rustybuzz-0.20.1: src/hb/aat_layout_morx_table.rs:275
-rustc,next,third: rustybuzz-0.20.1: src/hb/aat_layout_morx_table.rs:276
+rustc,next: rustybuzz-0.20.1: src/hb/aat_layout_morx_table.rs:275
+rustc,next: rustybuzz-0.20.1: src/hb/aat_layout_morx_table.rs:276
 rustc: rustybuzz-0.20.1: src/hb/buffer.rs:1379
 rustc: rustybuzz-0.20.1: src/hb/ot/layout/GPOS/pair_pos.rs:15
 rustc: rustybuzz-0.20.1: src/hb/ot_shape_fallback.rs:264
@@ -907,7 +892,7 @@ rustc: symphonia-core-0.6.1: src/io/media_source_stream.rs:374
 rustc: symphonia-format-isomp4-0.6.1: src/atoms/stsd.rs:102
 rustc: symphonia-format-mkv-0.6.1: src/ebml.rs:803
 rustc: symphonia-format-ogg-0.6.1: src/logical.rs:414
-rustc,third: sysinfo-0.40.5: src/unix/linux/cpu.rs:517
+rustc: sysinfo-0.40.5: src/unix/linux/cpu.rs:517
 rustc: tokio-1.55.0: src/io/util/write_all_buf.rs:64
 rustc: tokio-1.55.0: src/task/join_set.rs:506
 rustc: tokio-util-0.7.20: src/sync/poll_semaphore.rs:82
@@ -918,36 +903,34 @@ rustc: typed-path-0.13.0: src/windows/non_utf8.rs:139
 rustc: typed-path-0.13.0: src/windows/non_utf8.rs:190
 rustc: typed-path-0.13.0: src/windows/non_utf8.rs:193
 rustc: walrus-0.29.1: src/module/debug/scopes.rs:786
-rustc,third: walrus-0.29.1: src/module/debug/source_map.rs:290
+rustc: walrus-0.29.1: src/module/debug/source_map.rs:290
 rustc: wasmparser-0.228.0: src/validator/operators.rs:919
 rustc: wasmparser-0.245.1: src/validator/component.rs:496
 rustc: wasmparser-0.245.1: src/validator/component.rs:498
 rustc: wasmparser-0.245.1: src/validator/operators.rs:842
 rustc: wasmparser-0.264.0: src/validator/operators.rs:3988
 rustc,next: wgpu-core-31.0.1: src/command/render.rs:1616
-rustc,third: wgpu-core-31.0.1: src/device/ray_tracing.rs:478
-rustc,third: wgpu-hal-31.0.1: src/vulkan/device.rs:1006
-rustc,third: wgpu-hal-31.0.1: src/vulkan/instance.rs:1059
-rustc,third: wgpu-hal-31.0.1: src/vulkan/instance.rs:1060
-rustc,third: wgpu-hal-31.0.1: src/vulkan/instance.rs:1061
-rustc,third: wgpu-hal-31.0.1: src/vulkan/instance.rs:1063
-rustc,third: wgpu-hal-31.0.1: src/vulkan/instance.rs:1066
-rustc,third: wgpu-hal-31.0.1: src/vulkan/instance.rs:1094
+rustc: wgpu-core-31.0.1: src/device/ray_tracing.rs:478
+rustc: wgpu-hal-31.0.1: src/vulkan/device.rs:1006
+rustc: wgpu-hal-31.0.1: src/vulkan/instance.rs:1059
+rustc: wgpu-hal-31.0.1: src/vulkan/instance.rs:1060
+rustc: wgpu-hal-31.0.1: src/vulkan/instance.rs:1061
+rustc: wgpu-hal-31.0.1: src/vulkan/instance.rs:1063
+rustc: wgpu-hal-31.0.1: src/vulkan/instance.rs:1066
+rustc: wgpu-hal-31.0.1: src/vulkan/instance.rs:1094
 rustc: wgpu-hal-31.0.1: src/vulkan/instance.rs:1118
-rustc,third: winnow-1.0.5: src/error.rs:1199
-rustc,third: winnow-1.0.5: src/error.rs:1199
+rustc: winnow-1.0.5: src/error.rs:1199
+rustc: winnow-1.0.5: src/error.rs:1199
 rustc: zbus-6.8.0: src/connection/mod.rs:1100
 rustc: zbus-6.8.0: src/runtime/io/reader.rs:262
 rustc: zbus-6.8.0: src/runtime/io/reader.rs:295
 rustc: zbus-6.8.0: src/runtime/io/reader.rs:301
-rustc,third: zip-9.10.1: src/read/stream.rs:440
-new,third: zmij_ecma-1.0.23: src/lib.rs:522
-rustc,next,third: zruntime-0.2.5: src/process/mod.rs:736
+rustc: zip-9.10.1: src/read/stream.rs:440
+vp-rustc: zmij_ecma-1.0.23: src/lib.rs:522
+rustc,next: zruntime-0.2.5: src/process/mod.rs:736
 rustc: zune-jpeg-0.5.19: src/decoder.rs:2981
 102423 both reject
-   311 rejected by rustc
-    20 rejected by rustc, third
-    14 rejected by rustc, next
-     4 rejected by new, third
-     3 rejected by rustc, next, third
-     2 rejected by new, next, third
+   331 rejected by rustc
+    17 rejected by rustc, next
+     4 rejected by vp-rustc
+     2 rejected by vp-rustc, next

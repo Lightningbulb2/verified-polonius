@@ -108,24 +108,32 @@ where
 /-- For rustc, to look for the variant of an enum is to use all of it. For us it is allowed if what is in the enum was moved away. -/
 def wholeEnums (F : Fn) : Fn := { F with code := F.code.map fun | .assign p (.tag q _) n => .assign p (.ref 0 .shr q) n | i => i }
 
-/-- Programs that pass all checks in `rustc_safe`, and which `vp-rustc` accepts, too. In a few points it asks for more. -/
+/-- A value is moved out from behind a reference in one of the runs. -/
+def swaps (K : Crate) : Bool := runs.any fun inputs => (run K limit (K.start inputs) []).2.any fun (f, n) =>
+  K[f]?.any fun F => F.code[n]?.any (takes { K, F })
+
+/-- Programs that pass all checks in `rustc_safe`, and which `vp-rustc` accepts, too. In a few points it asks for more, see
+`likeRustc` and `dropsByCall`. One in four is about enums, and one in four about values that are moved out from behind a
+reference. -/
 def harmless (seed count : Nat) : List (Crate × Style) := Id.run do
   let mut gen : Gen := { rng := mkStdGen seed }
   let mut l := []
   let mut k := 0
   while l.length < count do
     k := k + 1
-    let ((K, named), gen') := (do return (← if k % 4 = 0 then randEnums else anyCrate, ← rand 2) : G (Crate × Nat)).run gen
+    let kind := l.length % 4
+    let ((K, named), gen') :=
+      (do return (← if kind = 0 then randEnums else if kind = 1 then randSwaps else anyCrate, ← rand 2) : G (Crate × Nat)).run gen
     gen := gen'
     let style := if named = 0 then .named else .generic
     let K : Crate := (K.map withoutTests).map fun F => settled 0 (if k % 3 = 0 then F else dropsAtEnd F)
-    if !K.valid then continue
+    if !K.valid || kind = 1 && !swaps K then continue
     -- mostly those in which memory is freed
     let frees := fun (F : Fn) => F.code.any fun | .drop p _ => (p.ty (F.program K)).any hasBox | _ => false
     if k % 5 ≠ 0 && !K.any frees then continue
     let K : Crate := K.map fun F => separate style { K, F }
-    if K.valid && (K.all fun F => (verdict { K, F } (rustcs := true)).any (·.accepts) && (wholeEnums F).filled && F.filled && F.tested &&
-        usual { K, F }) &&
+    if K.valid && (K.all fun F => (verdict { K, F } (rustcs := true) (calls := true)).any (·.accepts) &&
+        (wholeEnums F).filled && F.filled && F.tested && usual { K, F }) &&
       runs.all fun inputs => !dropsTwice K inputs then l := (K, style) :: l
   return l.reverse
 
@@ -268,6 +276,8 @@ fn frees() { unsafe {
 #[inline(never)] pub fn zero() -> i32 { std::hint::black_box(0) }
 /// What `*r = x` does with the old value, before it stores the new one.
 #[inline(never)] pub fn drop_behind<T>(r: &mut T) { unsafe { std::ptr::drop_in_place(r) } }
+/// The first half of `mem::replace`. The second half comes at the next node.
+#[inline(never)] pub fn take_behind<T>(r: &mut T) -> T { unsafe { std::ptr::read(r) } }
 /// The model does not say what comes out of a calculation. It takes the next number, and leaves out one more.
 #[inline(never)] pub fn compute(a: i32, b: i32) -> i32 { std::hint::black_box((a, b)); let n = input(); input(); n }
 #[inline(never)] pub fn show<T: Show>(x: &T) { let mut s = \"=\".to_string(); x.show(&mut s); out(&s) }
@@ -357,6 +367,20 @@ def blocks (f : Nat) (cleanup : Bool) (n : Node) (i : Instr) : List String × Li
   let goto := fun (m : Node) => ([], [first, block 1 s!"Goto(b{m})"])
   match i with
   | .assign p (.make e) m =>
+    -- the real `mem::replace` has already done this
+    if W.P.code.zipIdx.any fun (i, k) => i.succs.contains n && (replaces W.P k).isSome then
+      return ([shown p], [first, block 1 s!"Goto(b{n}x2)", shows 2 p m])
+    if let (.op (.move q), true) := (e, takes W.P i) then
+      let t := (q.ty W.P).getD .int
+      let behind := s!"r{n} = &mut {W.place q}; "
+      let vars := [shown p, s!"  let r{n}: &mut {type t};"]
+      match replaces W.P n with
+      | some (_, _, e) =>
+        let (r, extra) := (W.value n t e).run {}
+        return (vars ++ extra.vars.map (fun (x, t) => s!"  let {x}: {type t};") ++ [s!"  let n{n}: {type t};"],
+          [first, block 1 (s!"{String.join extra.code}n{n} = {r}; {behind}" ++
+            call s!"{W.place p} = std::mem::replace(Move(r{n}), Move(n{n}))" s!"b{n}x2"), shows 2 p m])
+      | none => return (vars, [first, block 1 (behind ++ call s!"{W.place p} = take_behind(Move(r{n}))" s!"b{n}x2"), shows 2 p m])
     let (r, extra) := (W.value n ((p.ty W.P).getD .int) e).run {}
     return (shown p :: extra.vars.map (fun (x, t) => s!"  let {x}: {type t};"),
       [first, block 1 s!"{String.join extra.code}{W.place p} = {r}; Goto(b{n}x2)", shows 2 p m])

@@ -1,4 +1,5 @@
-"""Compiles the programs in tests/ and compares the errors to the `//~ ERROR` notes in them.
+"""Compiles the programs in tests/ and compares the errors to the `//~ ERROR` notes in them. Then it tests whether the
+compiler finds libraries behind symbolic links (see realpath.rs).
 
 usage: python3 -I test.py <toolchain>/bin/vp-rustc [FLAG...]
 
@@ -33,6 +34,25 @@ def errors(file, compiler):
     return done.returncode, found
 
 
+def finds_libraries(compiler):
+    """Tests whether a library that can be reached in several ways is one, and another one with the same name is not."""
+    with tempfile.TemporaryDirectory() as folder:
+        def compile(program, out, *places):
+            command = [*compiler, "-", f"--crate-name={out}", "--crate-type=lib", "--emit=metadata", "--edition=2021",
+                       f"--out-dir={folder}/{out}", *(f"-L{folder}/{place}" for place in places)]
+            return subprocess.run(command, env=ENV, input=program, capture_output=True, text=True)
+
+        for place in "first", "second":
+            compile(f"pub struct {place.title()};", "twice").check_returncode()
+            os.rename(f"{folder}/twice", f"{folder}/{place}")
+        os.symlink("first", f"{folder}/link")
+        os.mkdir(f"{folder}/links")
+        os.symlink("../link/libtwice.rmeta", f"{folder}/links/libtwice.rmeta")
+        user = "extern crate twice; pub use twice::First;"
+        same, other = compile(user, "same", "first", "link", "links"), compile(user, "other", "first", "second")
+        return same.returncode == 0 and other.returncode == 1 and "error[E0464]" in other.stderr
+
+
 failed = False
 for file in sorted((pathlib.Path(__file__).resolve().parent / "tests").glob("*.rs")):
     notes = [(number, line.split("//~ ERROR ")[1]) for number, line in enumerate(file.read_text().splitlines(), 1)
@@ -47,4 +67,6 @@ for file in sorted((pathlib.Path(__file__).resolve().parent / "tests").glob("*.r
     for what, errors_ in ("missed", missed), ("unexpected", extra):
         for line, message in errors_:
             print(f"       {what}: line {line}: {message}")
-sys.exit(failed)
+good = finds_libraries(sys.argv[1:])
+print(f"{'ok  ' if good else 'FAIL'} libraries behind symbolic links")
+sys.exit(failed or not good)

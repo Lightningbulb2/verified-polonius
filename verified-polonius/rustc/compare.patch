@@ -1,18 +1,18 @@
 --- a/src/diagnostics/mod.rs
 +++ b/src/diagnostics/mod.rs
-@@ -97,6 +97,12 @@
-     /// Buffer of diagnostics to be reported. Each one is paired with a span for sorting purposes;
-     /// by default it's the primary span.
+@@ -99,6 +99,12 @@
      buffered_diags: Vec<(Span, Diag<'diag>)>,
-+}
-+
+ }
+ 
 +impl BorrowckDiagnosticsBuffer<'_, '_> {
 +    pub(crate) fn len(&self) -> usize {
 +        self.buffered_move_errors.len() + self.buffered_mut_errors.len() + self.buffered_diags.len()
 +    }
- }
- 
++}
++
  impl<'diag, 'tcx> BorrowckDiagnosticsBuffer<'diag, 'tcx> {
+     pub(crate) fn buffer_error(&mut self, diag: Diag<'diag>) {
+         let sort_span = diag.span.primary_span().unwrap_or(DUMMY_SP);
 --- a/src/lib.rs
 +++ b/src/lib.rs
 @@ -78,6 +78,7 @@
@@ -44,7 +44,7 @@
      // All of this is only about the variables that do not need their `mut`.
 --- a/src/nll.rs
 +++ b/src/nll.rs
-@@ -186,6 +186,24 @@
+@@ -195,6 +195,25 @@
                  drops,
                  may_have_conditions: is_nested && !root_cx.is_exact(),
              };
@@ -59,6 +59,7 @@
 +                    location_table,
 +                    body,
 +                    borrow_set,
++                    &loans,
 +                    move_data,
 +                    regioncx,
 +                    &subsets,
@@ -66,22 +67,133 @@
 +                let everywhere = everywhere.unwrap();
 +                crate::compare::quick_check(&function, facts, everywhere, location_table);
 +            }
-             if let Some(conditions) = function.accept() {
-                 if !conditions.is_empty() {
-                     root_cx.set_estimated();
+             match function.check() {
+                 Answer::Accepted(conditions) => {
+                     if !conditions.is_empty() {
+--- a/src/polonius/legacy/loan_invalidations.rs
++++ b/src/polonius/legacy/loan_invalidations.rs
+@@ -43,7 +43,7 @@
+         statements.map(move |statement_index| Location { block, statement_index })
+     });
+     let borrows = || loans.iter().map(|loan| &borrow_set[loan]);
+-    for_each_access(tcx, body, borrow_set, borrows(), all_facts, locations, |access| {
++    for_each_access(tcx, body, borrow_set, borrows(), all_facts, true, locations, |access| {
+         let check = |loan| {
+             if access.conflicts_with(tcx, body, borrow_set, loan, all_facts) {
+                 let point = location_table.start_index(access.location);
+@@ -171,6 +171,7 @@
+     borrow_set: &BorrowSet<'tcx>,
+     borrows: impl Iterator<Item = &'a BorrowData<'tcx>>,
+     all_facts: bool,
++    compares_all: bool,
+     locations: impl Iterator<Item = Location>,
+     found: impl FnMut(Access<'tcx>),
+ ) {
+@@ -179,7 +180,7 @@
+     for borrow in borrows {
+         let bit = local_bit(borrow.borrowed_place.local);
+         borrowed |= bit;
+-        if let BorrowKind::Mut { .. } = borrow.kind {
++        if compares_all || matches!(borrow.kind, BorrowKind::Mut { .. }) {
+             mutably_borrowed |= bit;
+         }
+     }
 --- a/src/region_infer/quick.rs
 +++ b/src/region_infer/quick.rs
-@@ -65,6 +65,13 @@
-             OUTLINE.set(outline);
+@@ -93,6 +93,18 @@
          }
-         accepted.then_some(conditions)
-+    }
+         answer
+     }
 +
 +    /// The outline itself, unless it is clear already that the answer would be no.
-+    pub(crate) fn outline(&self) -> Option<(Vec<u32>, Conditions)> {
-+        let mut outline = Outline::default();
-+        outline.describe(self)?;
-+        Some((outline.words, outline.conditions))
-     }
++    pub(crate) fn outline(&self) -> Option<crate::compare::Described> {
++        let mut it = Outline::default();
++        it.describe(self)?;
++        Some(crate::compare::Described {
++            outline: it.spans,
++            conditions: it.conditions,
++            has_region_error: it.has_region_error,
++            open: it.open,
++        })
++    }
  }
  
+ thread_local!(static OUTLINE: RefCell<Outline> = RefCell::default());
+@@ -740,7 +752,8 @@
+             points.map(|it| location_map.to_location(PointIndex::from_u32(it)))
+         });
+         let mut accesses = Vec::new();
+-        for_each_access(f.tcx, f.body, f.borrow_set, f.borrow_set.iter(), false, locations, |access| {
++        let borrows = f.borrow_set.iter();
++        for_each_access(f.tcx, f.body, f.borrow_set, borrows, false, false, locations, |access| {
+             let point = location_map.point_from_location(access.location).as_u32();
+             let local = access.local().map_or(NO_LOCAL, Local::as_u32);
+             accesses.push((position(local, point), access));
+--- a/src/region_infer/region_context.rs
++++ b/src/region_infer/region_context.rs
+@@ -1088,6 +1088,9 @@
+                     // The function could only say something about the regions in the type and `'static`. But
+                     // what it said may hold only because of a bound of the caller.
+                     let outlived = outlived_by(start, &|it| of_type.contains_key(&it), &may_skip);
++                    let all = outlived_by(start, &|it| of_type.contains_key(&it), &|_| false);
++                    let is_wanted = |it: &&ConstraintSccIndex| wanted.binary_search(it).is_ok();
++                    assert!(outlived.iter().filter(is_wanted).eq(all.iter().filter(is_wanted)));
+                     let others = outlived.iter().skip(1).filter_map(|it| of_type.get(it)?.first());
+                     let reasons = reasons.iter().filter(|&&reason| outlived.contains(&scc(reason)));
+                     let subs = others.chain(reasons).filter(|&&sub| sub != equal[0]);
+--- a/src/type_check/liveness/trace.rs
++++ b/src/type_check/liveness/trace.rs
+@@ -415,6 +415,7 @@
+         self.add_defs_for(local);
+         self.compute_use_live_points_for(local);
+         self.compute_drop_live_points_for(local);
++        self.compare_drop_live_points(local);
+ 
+         let local_ty = self.body.local_decls[local].ty;
+ 
+@@ -452,6 +453,45 @@
+         }
+     }
+ 
++    /// The usual way to find the same points: one by one.
++    fn compare_drop_live_points(&mut self, local: Local) {
++        let mut found = DenseBitSet::new_empty(self.location_map.num_points());
++        let mut drop_locations = vec![];
++        let mut stack = vec![];
++        if let Some(path) = self.move_data.rev_lookup.find_local(local) {
++            for drop_point in self.local_use_map.drops(local) {
++                let location = self.location_map.to_location(drop_point);
++                if self.initialized_at_terminator(location.block, path) {
++                    found.insert(drop_point);
++                    drop_locations.push(location);
++                    stack.push(drop_point);
++                }
++            }
++            while let Some(last) = stack.pop() {
++                let block = self.location_map.to_location(last).block;
++                let is_whole = (self.location_map.entry_point(block)..last).rev().all(|it| {
++                    !self.defs.contains(it) && !self.use_live_at.contains(it) && found.insert(it)
++                });
++                if !is_whole {
++                    continue;
++                }
++                for &block in &self.body.basic_blocks.predecessors()[block] {
++                    let end = self.location_map.point_from_location(self.body.terminator_loc(block));
++                    if self.initialized_at_exit(block, path)
++                        && !self.defs.contains(end)
++                        && !self.use_live_at.contains(end)
++                        && found.insert(end)
++                    {
++                        stack.push(end);
++                    }
++                }
++            }
++        }
++        let name = self.infcx.tcx.def_path_debug_str(self.body.source.def_id());
++        assert!(found.iter().eq(self.drop_live_at.iter()), "{name}: {local:?} is live elsewhere");
++        assert_eq!(drop_locations, self.drop_locations, "{name}: {local:?}");
++    }
++
+     /// Clear the value of fields that are "per local variable".
+     fn reset_local_state(&mut self) {
+         self.defs.clear();

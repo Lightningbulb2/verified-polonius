@@ -53,6 +53,7 @@ for ((seed = first; seed < first + crates; seed++)); do
         status=1; echo; echo "seed $seed:"; grep -v '^functions ' "$work/$seed/result" || echo "no result"
     fi
 done
-# number 30 is about an instruction that is not in MIR, and 31 and 32 are about uses that rustc has anyway
+# number 30 is about an instruction that is not in MIR, 31 and 32 are about uses that rustc has anyway, and 35 is about programs that
+# rustc rejects before it makes any facts
 if { seq 1 29; echo 33; echo 34; } | xargs -P "${PROCESSES:-16}" -I{} bash -c 'wrong {}'; then echo "Each of 31 wrong versions was noticed."; else status=1; fi
 exit $status

@@ -57,6 +57,11 @@ never goes wrong if it consists of instances of functions that passed this check
 63,813 functions in 219 crates pass (83 %). 10,455 cannot be translated into the core language, all but 16 of them
 because of `unsafe`. Of those that can, all pass but 78. See "Real functions" below, also for what that does not say.
 
+**`mem::swap`, `mem::replace`, `mem::take`, `Option::take` and `Option::replace`** move a value out from behind a reference. rustc
+does not allow this, so the standard library has to get around its checks. Here these functions are written in the core
+language ([Safety/Library.lean](Safety/Library.lean)). `library_safe` says the same as `rustc_safe` for programs that also use
+them.
+
 **No unsound rule was found.** What did turn up is listed below.
 
 ## For which programs
@@ -103,11 +108,22 @@ signature.
 **Two-phase borrows** (`v.push(v.len())`) are not in the language, but what they do is: such a borrow counts as made
 where it is first used.
 
+**Moving a value out from behind a reference.** After `x = *r` there would be no value behind `r`, so rustc does not allow it
+(E0507). The core language does if the next instruction puts a new value there: `x = move *r; *r = move v`. This is what
+`mem::replace` does. Nothing can happen between the two instructions, not even a panic, so nobody sees the empty place. It is
+enough to write `mem::swap`, `mem::take`, `Option::take` and `Option::replace`, too, for every type `T`.
+
 **Not covered**: arrays of anything but plain data (they are black boxes), function pointers and trait objects as something
-that can be called, moving a value out from behind a reference (`mem::swap`), changing one behind a `&` (`Cell`), values
-with several owners (`Rc`), statics, threads and `unsafe`. All functions that a program calls have to be in the core
-language, too, except `Box::new`. Almost every real program calls some function that is not (`Vec` is built from `unsafe`
-code), so this is not a statement about whole real programs.
+that can be called, changing a value behind a `&` (`Cell`), values with several owners (`Rc`), statics, threads and
+`unsafe`. All functions that a program calls have to be in the core language, too, except `Box::new`. Almost every real
+program calls some function that is not (`Vec` is built from `unsafe` code), so this is not a statement about whole real
+programs.
+
+**Why not `Cell` and `Rc`?** Nothing is wrong with them, but they are made to get around the two rules on which the proof
+rests. The first one is that nothing changes behind a `&`. A cell can be changed through each of the references to it. None of
+them was borrowed from another, so there is no loan that Polonius could look at. The second one is that each value has one
+owner. An `Rc` has several, and a counter decides at run time who frees it. With a cell inside, it can even contain itself.
+`mem::swap` keeps to both rules, and only leaves a place empty for a moment.
 
 ## What is assumed
 
@@ -131,7 +147,7 @@ code), so this is not a statement about whole real programs.
 3. **Programs are well typed** (`Crate.valid`), as after rustc's type check. This includes some properties of the MIR that
    rustc makes. Without these two the theorem is false, and the examples show why:
    * Something behind a reference is only dropped to put a new value there at once: `*r = b` becomes
-     `drop(*r); *r = move b` (`hole` in the examples).
+     `drop(*r); *r = move b` (`hole` in the examples). It is only moved away for the same reason (`nothingThere`).
    * The variable for the result of a function is never borrowed (`resultBorrowed`).
 
    A third one is only needed for the proof: `x.0 = &x` is not a single instruction (`circleAtOnce`). rustc always
@@ -202,10 +218,13 @@ a small example, in which 16 of 20 functions pass. In two Rust programs that bel
 
 What this does not say, and what has to be trusted:
 
-* **Some library functions do what nothing in the core language can do.** `mem::swap`, `mem::replace` and `Option::take`
-  move a value out from behind a `&mut`. Cells and locks (`Cell`, `RefCell`, `Mutex`) change a value behind a `&`. `Rc`
-  and `Arc` give a value several owners. In a program of the theorem, other functions with the same signatures take their
-  place, and these cannot do it. About 700 of the functions that pass use something like this (1.3 %).
+* **Some library types do what nothing in the core language can do.** Cells and locks (`Cell`, `RefCell`, `Mutex`) change a
+  value behind a `&`. `Rc` and `Arc` give a value several owners. In a program of the theorem, other functions with the
+  same signatures take their place, and these cannot do it. About 570 of the functions that pass use something like this
+  (1.1 %).
+* **`mem::swap` and the four others were written by hand** for `library_safe`, since the real ones have `unsafe` code or are
+  built into the compiler. That both do the same is tested, see `link.sh` and `native.sh` below. 138 of the functions
+  that pass call one of them.
 * **The translation is not proved, and the check does not notice if it leaves something out.** On purpose it leaves out what
   does nothing at run time, such as rustc's false edges and `FakeRead`.
 * **Operations that the language does not have are calls of unknown functions** that get the same operands: constants
@@ -242,11 +261,9 @@ It leaves out the lifetime that stands for the body of the function, the borrows
 guards of a `match`, the allocation in `vec!`, and accesses at places where nothing happens any more. None of this has
 to be trusted: the theorem holds for any facts that cover those of `Facts.lean` and have no error.
 
-**A mistake in an earlier version of this file.** It said that the theorem holds for real programs in which all
-functions pass. The theorem was right, but for calls between real functions its condition could not be met: the check
-used signatures that lacked relations which rustc always has in the called function (`'static: 'a`). So for programs
-with calls it said almost nothing. Now this is a condition of its own (`Filling.fits`), and there is a test with a whole
-program, see `link.sh` below.
+**Programs with calls.** Passing functions alone are not enough for a call between two real functions: the signature that the
+check uses also has to have the relations which rustc always has in the called function (`'static: 'a`). This is a condition
+of its own (`Filling.fits`), and there is a test with a whole program that meets it, see `link.sh` below.
 
 ## How the definitions were tested
 
@@ -255,9 +272,9 @@ program, see `link.sh` below.
   Most of them have two or three functions with random signatures, and calls that can panic. Then it compares for each
   function: the control flow graph and all facts; which loans are live at which point and which errors there are, by the
   official rules; and the errors that `vp-rustc` and `rustc -Zpolonius=next` (both 1.101.0) print, with the loan and the
-  access, or that a relation is not declared. Of 19,941 functions in 10,000 programs, 19,748 are the same and none
-  is different. For the other 193, rustc crashed before it wrote the facts, because of the unusual MIR. The
-  printed errors were compared for 19,353 functions with `vp-rustc`, and for 16,292 with `next` (see the last point
+  access, or that a relation is not declared. Of 19,948 functions in 10,000 programs, 19,642 are the same and none
+  is different. For the other 306, rustc crashed before it wrote the facts, because of the unusual MIR. The
+  printed errors were compared for 19,290 functions with `vp-rustc`, and for 16,066 with `next` (see the last point
   under "What turned up"). In the two points in which `Facts.lean` asks for less ("What is assumed"), this compares
   rustc's rules.
 * **On a real machine.** Does the machine do what `Lang.lean` says? `scripts/native.sh` makes random programs that pass
@@ -265,35 +282,39 @@ program, see `link.sh` below.
   runs them. They print which way they take, every value that they store, with everything that it owns and with the
   places where references lead to, and when a box is freed. The model says in advance what this has to be. Freed memory
   is overwritten and not used again, so if a program read it, it would print something else. In 4,000 programs with four
-  runs each there is no difference, and none in 8,000 others. In 2,522 of the 16,000 runs a function is called, in 2,339
-  memory is freed, and 984 end with a panic. (Those that do not end are stopped after 150 instructions.) So this also
+  runs each there is no difference, and none in 8,000 others. In 1,406 of the 16,000 runs a function is called, in 4,535
+  memory is freed, 410 end with a panic, and in 4,176 a value is moved out from behind a reference. In 2,226 of these
+  the program calls the real `mem::replace`. (Runs that do not end are stopped after 150 instructions.) So this also
   tests what rustc does after borrow checking: drops, panics, and the machine code.
 * **With whole programs.** `scripts/link.sh` takes Rust programs with generic functions, code of `Drop` implementations
   and a library whose types are black boxes for them ([Testing/link/](Testing/link/)). Each function is checked once.
-  Then the test finds all instances that the program needs, as a compiler does: 106 functions, made from 66, in the
-  first program, and 12 in the second. All conditions of `rustc_safe` are met, so there are real programs that the
-  theorem speaks about, and these run to their end in the model, in 187 to 4,173 steps. The first one also builds a list
-  and a tree of values with destructors, changes them, and checks that each destructor ran once. Both panic, the second
-  one also while it drops something, and up to four functions that wait clean up. (Closures and arrays do not occur in
-  them.)
+  Then the test finds all instances that the program needs, as a compiler does: 128 functions, made from 79, in the
+  first program, 12 in the second, and 7 in the third. All conditions of `library_safe` are met, so there are real
+  programs that the theorem speaks about, and these run to their end in the model, in 66 to 5,669 steps. The first one
+  builds lists and trees, also of values with destructors, changes them, and checks that each destructor ran once. It
+  uses `mem::swap`, `mem::replace`, `mem::take`, `Option::take` and `Option::replace`, for example to turn a list around.
+  All three panic, the second one also while it drops something, the third inside of `mem::take`, and up to four
+  functions that wait clean up. The programs check each value that they get, and hang if it is not the expected one.
+  They do not hang, neither in the model nor compiled with `vp-rustc`. (Closures and arrays do not occur in them.)
 * **By running programs.** `scripts/fuzz.sh` makes random programs, asks the verified checker, and runs them with
-  several inputs. Of 80,000 programs it accepts 45,462 (13,881 of them with calls, 3,442 with types that contain
-  themselves, 110 only because a part of a variable is used without the rest), and none of these uses a dangling
-  reference. Of those that it rejects, 3,217 really do. 25,817 of the accepted programs also pass the two other checks.
-  In their 51,634 runs nothing goes wrong at all, although 10,408 of them look into an enum. Of the other accepted
-  programs, some look into a wrong variant (3,793 runs), use a missing value (1,857), or do something else that makes no
-  sense (1,849). Hardly any random program would pass the two other checks as it is. So in three of four programs, the
-  test first replaces by a jump each instruction that one of them does not allow. (Before these checks were there,
-  160,000 other programs had the same result.)
+  several inputs. Of 80,000 programs it accepts 44,390 (11,849 of them with calls, 3,133 with types that contain
+  themselves, 2,458 that move a value out from behind a reference, 66 only because a part of a variable is used without
+  the rest), and none of these uses a dangling reference. Of those that it rejects, 5,205 really do. 25,650 of the
+  accepted programs also pass the two other checks. In their 51,300 runs nothing goes wrong at all, although 10,456 of
+  them look into an enum. Of the other accepted programs, some look into a wrong variant (3,785 runs), use a missing
+  value (1,967), or do something else that makes no sense (1,725). Hardly any random program would pass the two other
+  checks as it is. So in three of four programs, the test first replaces by a jump each instruction that one of them
+  does not allow. (Before these checks were there, 160,000 other programs had the same result.)
 * **The tests can fail.** There are 11 mistakes that can be put into the model, and the comparison with real runs notices
-  each of them. There are 34 wrong versions of the facts. The comparison with rustc notices 31 of them. The
+  each of them. There are 35 wrong versions of the facts. The comparison with rustc notices 31 of them. The
   others cannot be noticed there: number 30 is about the test for drop flags, which is not in MIR before borrow
-  checking, and 31 and 32 are about the weaker rule for parts. For 31 versions there are accepted programs that go
-  wrong. Random runs find one for 30 of them, with a few hundred thousand programs each at most. For the last one there
-  is one among the examples: where the variables of a function live on after a panic (`stashedBeforePanic`). One version
-  only rejects too much. The last two overlook that a type contains itself behind a `&mut`, so that its lifetimes cannot
-  be made shorter. No program is known that goes wrong because of this: in `T<'a>`, a `&'a mut T<'a>` leads to something
-  that has its own loan in its type, and so nobody else can use it any more.
+  checking, 31 and 32 are about the weaker rule for parts, and 35 allows to move a value out from behind a reference
+  without a new one, which rustc never does. For 32 versions there are accepted programs that go wrong. Random runs find
+  one for 31 of them, with a few hundred thousand programs each at most. For the last one there is one among the
+  examples: where the variables of a function live on after a panic (`stashedBeforePanic`). One version only rejects too
+  much. The two others overlook that a type contains itself behind a `&mut`, so that its lifetimes cannot be made
+  shorter. No program is known that goes wrong because of this: in `T<'a>`, a `&'a mut T<'a>` leads to something that has
+  its own loan in its type, and so nobody else can use it any more.
 
   There are also 21 wrong versions of the check for missing values ([Testing/Gaps.lean](Testing/Gaps.lean)), and 23 of
   the one for the variants of enums ([Testing/Variants.lean](Testing/Variants.lean)). For each of them there is a
@@ -309,9 +330,8 @@ program, see `link.sh` below.
   assignments, 195,276 calls, 183,380 borrows, 101,868 drops and 1,507,289 storage instructions, without any exception.
   First it makes sure that it finds the 11 functions with unusual MIR in [Testing/unusual.rs](Testing/unusual.rs).
 
-The examples found a mistake in an earlier version: the theorem spoke only about freed memory. In
-`drop(b); **r = 2`, where `r` points to `b`, the run stopped one step earlier, at the empty `b`, with an error that the
-theorem did not exclude. Now it does (`gone`).
+The theorem does not only exclude the use of freed memory. In `drop(b); **r = 2`, where `r` points to `b`, the run stops one
+step earlier, at the empty `b`. This is an error, too (`gone`), and the theorem excludes it.
 
 ## What turned up on the way
 
@@ -322,12 +342,6 @@ None of this is a danger for Rust programs.
   ([Testing/hand_written.rs](Testing/hand_written.rs)). But the caller sees two independent parts: it may drop the first and
   then read through the second. rustc never makes such MIR from Rust code, and writing it by hand takes an internal
   feature (`custom_mir`).
-* **`vp-rustc` rejected a few functions that both rule sets accept.** At the end of a function it did not ask the
-  verified checker which loans are left, but today's borrow checker. Example: `fn f<'a>(r: &'a i32, x: i32) -> &'a i32 {
-  let mut p = &x; assert!(*p > 0); p = r; p }`. This is repaired since 2026-12-29. While it was
-  repaired, it turned out that the facts of rustc lack something at such places: earlier builds accept some wrong
-  programs ([rust-lang/rust#164420](https://github.com/rust-lang/rust/issues/164420)). `Facts.lean` is not affected: the end of a function is an access there, and the
-  theorem needs it.
 * **`-Zpolonius=next` rejects some functions only because parameters have their own lifetimes.** Example (`storeLast`):
 
   ```rust
@@ -372,7 +386,8 @@ step:
   contains the loan;
 * so whoever moves, drops or overwrites something under the other's feet invalidates a live loan, and that is an
   error that both have in common;
-* hence whatever can still be used is there, and if it lies behind a reference, it has a value.
+* hence whatever can still be used is there, and if it lies behind a reference, it has a value. (The only exception is a
+  place whose value was dropped or moved away, if the next instruction puts a new one there.)
 
 What makes this work for two rule sets at once: they keep different things in mind. The official rules remember
 that a lifetime got all loans of another one. The rules of `next` forget this at the next step, except for lifetimes
@@ -437,12 +452,13 @@ error in the instance would be one in the function. A new lifetime can only flow
 | `Instance` | a function that was checked with black boxes: if it has no error, no instance of it has one |
 | `Names`, `Levels`, `Calls` | the functions that have begun, put together; calls and returns as single instructions |
 | `Join`, `Simulate`, `Run`, `Main` | the running program does the same as these instructions; the theorem |
+| `Library` | `mem::swap` and the others, and the theorem for programs that use them |
 
 ## Commands
 
 ```bash
 scripts/audit.sh          # checks the whole proof from nothing (about a minute); needs only Lean
-lake build                # the test programs, for all of the following
+lake build                # all test programs. The scripts below also build what they need
 scripts/examples.sh       # the examples with the real compilers
 scripts/against-rustc.sh  # 10,000 random programs against the compilers (a few minutes)
 scripts/native.sh         # runs 4,000 random programs on this machine and in the model (about a minute)
@@ -463,9 +479,11 @@ tests printed is in [results/safety-proof/](../results/README.md).
 
 The proof began with single functions and grew step by step: calls, structs and enums, real functions, black boxes for type
 parameters and types of libraries, panics that go on in the calling functions, code of `Drop` implementations, closures,
-two-phase borrows, types that contain themselves, and the checks for missing values and for the variants of enums. Now no
-error is left that a run could end with. Without `unsafe`, 94 functions of the 53,374 are left: 16 that cannot be translated, and 78 where the last check does not
-succeed. For `unsafe` code, as in `Vec`, one would have to prove for each library that it behaves like code in the core
-language. That is a different kind of proof (RustBelt does this).
+two-phase borrows, types that contain themselves, the checks for missing values and for the variants of enums, and moving
+values out from behind a reference, as in `mem::swap`. Now no error is left that a run could end with. Without `unsafe`,
+94 functions of the 53,374 are left: 16 that cannot be translated, and 78 where the last check does not succeed. `Cell` and
+`Rc` need a proof in which a value can change behind a `&` and can have several owners. For `unsafe` code, as in `Vec`, one
+would have to prove for each library that it behaves like code in the core language. That is a different kind of proof
+(RustBelt does this, also for `Cell` and `Rc`).
 
 [NOTES.md](NOTES.md) has the design in more detail, in the order in which it grew, and ideas for what is missing.

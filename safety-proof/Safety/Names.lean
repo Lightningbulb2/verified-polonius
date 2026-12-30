@@ -342,7 +342,16 @@ theorem Expr.ty_ren (e : Expr) : (e.ren i).ty Q = (e.ty P).map (Ty.map (enc i)) 
 
 theorem Rvalue.ty_ren (e : Rvalue) : (e.ren i).ty Q = (e.ty P).map (Ty.map (enc i)) := by
   cases e with
-  | make e => exact e.ty_ren h
+  | make e =>
+    cases e with
+    | op o =>
+      cases o with
+      | move p => simp only [Rvalue.ren, Expr.ren, Operand.ren, Rvalue.ty, Place.ty_ren h, Place.mutable_ren h]; split <;> rfl
+      | const n => exact Expr.ty_ren h (.op (.const n))
+      | copy p => exact Expr.ty_ren h (.op (.copy p))
+    | pair a b => exact Expr.ty_ren h (.pair a b)
+    | left a t => exact Expr.ty_ren h (.left a t)
+    | right t a => exact Expr.ty_ren h (.right t a)
   | ref r m p =>
     cases m <;> simp only [Rvalue.ren, Rvalue.ty, Place.ty_ren h, Place.mutable_ren h]
     · cases p.ty P <;> rfl
@@ -392,6 +401,21 @@ theorem Rvalue.around_ren (e : Rvalue) (p : Place) : (e.ren i).around (p.ren i) 
   cases e <;> first | rfl | simp only [Rvalue.ren, Rvalue.around, Place.ren, enc_beq]
 
 include h in
+theorem Rvalue.taken_ren (e : Rvalue) : (e.ren i).taken Q = (e.taken P).map (Place.ren i) := by
+  cases e with
+  | make e =>
+    cases e with
+    | op o =>
+      cases o with
+      | move p => simp only [Rvalue.ren, Expr.ren, Operand.ren, Rvalue.taken, Place.owned_ren h]; split <;> rfl
+      | _ => rfl
+    | _ => rfl
+  | _ => rfl
+
+theorem Place.overlaps_ren (p q : Place) : (p.ren i).overlaps (q.ren i) = p.overlaps q := by
+  simp only [Place.overlaps, Place.ren, enc_beq]
+
+include h in
 theorem Instr.wellTyped_ren (c : Instr) (ht : c.wellTyped P = true) : (c.ren i).wellTyped Q = true := by
   have erase : ∀ t : Option Ty, (t.map (Ty.map (enc i))).map Ty.erase = t.map Ty.erase := by
     rintro (_ | t)
@@ -405,7 +429,8 @@ theorem Instr.wellTyped_ren (c : Instr) (ht : c.wellTyped P = true) : (c.ren i).
       | none => rfl
       | some t => simp only [Option.map_some, Function.comp, Rvalue.goal_ren, Rvalue.map_goal, Ty.map_erase]
     simpa only [Instr.ren, Instr.wellTyped, Place.mutable_ren h, Place.ty_ren h, Rvalue.ty_ren h, erase, goal,
-      Rvalue.around_ren, Option.isSome_map] using ht
+      Rvalue.around_ren, Option.isSome_map, Rvalue.taken_ren h, Option.all_map, Function.comp, Place.overlaps_ren,
+      filled_ren h] using ht
   | drop p n =>
     simpa only [Instr.ren, Instr.wellTyped, Place.mutable_ren h, Place.ty_ren h, Place.owned_ren h, filled_ren h,
       Option.isSome_map] using ht
@@ -447,9 +472,6 @@ theorem Instr.succs_ren {c : Instr} (hc : c.inner = true) : (c.ren i).succs = c.
   | switch o cases other => simp [Instr.ren, Instr.succs]
   | call | ret | resume => cases hc
   | _ => rfl
-
-theorem Place.overlaps_ren (p q : Place) : (p.ren i).overlaps (q.ren i) = p.overlaps q := by
-  simp only [Place.overlaps, Place.ren, enc_beq]
 
 theorem Instr.kills_ren {c : Instr} (hc : c.inner = true) (L : Loan) :
     (c.ren i).kills.any (·.overlaps (L.ren i).place) = c.kills.any (·.overlaps L.place) := by

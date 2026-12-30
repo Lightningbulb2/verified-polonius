@@ -18,6 +18,9 @@ conflict with it. The quick check goes through it once:
 * `a` outlives `b`: then `a` matters wherever `b` does, and has to outlive whatever `b` has to.
 * Where a variable is live, its regions matter. It is live before each use, and before a place where it is live
   unless it is defined there.
+* The same goes for a variable whose destructor will run. But that does nothing if the value was moved out before, as
+  in a chain of iterators, where each one moves into the next. So here a variable counts only where it may hold a
+  value: from the places on where it gets one, wherever control flows, until all of it is moved out.
 * A universal region (a lifetime of the caller) only has to outlive what the function declares. In a closure it
   may have to outlive more: these relations are the *conditions* under which the closure is accepted.
 * The scope of a loan begins after the borrow and goes on wherever control flows, as long as its region matters
@@ -28,8 +31,16 @@ If all of this holds, the function has no errors, except that the conditions may
 table is built, and memory is only read. rustc writes intervals instead of points, and one that covers a whole block is
 verified in one step.
 
-It says yes to 99.98% of all functions. It cannot tell apart what holds only at some points, so it sometimes says no
-to a correct function. And it may, because then rustc writes down all the facts, and the exact checker decides.
+In our largest collection, 968,673 functions, it says yes to every one. But it cannot tell apart what holds only at some
+points. So there are correct functions where a conflict seems to remain, and in a wrong one it does remain. Then the
+exact checker decides.
+
+**Open loans.** That would take long for a function with thousands of borrows and one mistake. So rustc leaves the loans
+with such a conflict *open*: the outline says that nothing is in conflict with them, and describes the function without
+these loans. The quick check proves that all the others are in no error. Then rustc writes down facts about the open
+ones only, and `split_correct` ([Split.lean](../lean/VP/Split.lean)) proves that the errors found in these facts are the
+errors of the function. If a relation between lifetimes is not declared and cannot be a condition, the quick check
+proves the same about the loans, and the exact checker only has to find out which relations are missing.
 
 **Conditions.** A closure often needs a relation between lifetimes which only its creator can prove, the function
 around it. rustc then checks that in the creator. Polonius would find out exactly which relations a closure needs. The
@@ -48,6 +59,12 @@ borrow or conflict was left out. It says nothing about the answer in it. A wrong
 verified. That rustc's outlines fulfill this cannot be proved in Lean, because Rust code makes them. It is tested:
 `OutlineTest.lean` contains a program that finds out whether `Describes` holds for an outline and the facts of
 the same function, and a proof that its answer is always right (`describes_iff`).
+
+**How it is called.** The code of the quick check needs nothing that Lean's runtime has to prepare, so `vp-rustc` starts
+this runtime only when a function needs the exact checker. Lean's own library is not set up even then, because the
+checker uses nothing of it that would have to be (`VP_WITHOUT_INIT`). And the quick check does not copy the outline,
+which can have hundreds of megabytes: rustc leaves 24 bytes free in front of it, for the header of a Lean object
+(`vp_quick` in `capi/vp_shim.c`).
 
 ## What the exact checker computes
 
@@ -103,7 +120,10 @@ points back into a pair.
   is compared with its count as it is read.
 * **One fixpoint** (`Fixpoint.lean`). `flow` propagates words along the edges until nothing
   changes; a function says which bits may cross an edge. For each bit the result is plain graph
-  reachability (`Reach`), and each relation below is proved to be such a reachability problem:
+  reachability (`Reach`), and each relation below is proved to be such a reachability problem. It looks at all nodes
+  again and again, which is right for control flow, because few rounds are enough there. A long chain of constraints
+  can need as many rounds as it has links. So in a static graph with 256 edges or more, `spread` first follows the
+  changes from node to node, and then one round of `flow` finds nothing left to do.
 
 | relation | starts at | goes along | not into |
 |---|---|---|---|
@@ -193,7 +213,9 @@ official engine: 63 of these at a time, with a search that visits only pairs a l
 Some functions have hundreds of megabytes of facts. `check_compact` takes them over from rustc and frees them
 piece by piece while it copies them, so they are never there twice.
 
-Lean's runtime manages its memory with mimalloc 2.2.3. With the usual settings, that version never gives a
+In `vp-rustc`, the memory of the checker comes from rustc's own allocator (`VP_USE_MALLOC` in `capi/vp_shim.c`).
+
+Everywhere else, Lean's runtime manages it with mimalloc 2.2.3. With the usual settings, that version never gives a
 block of more than 64 MB back to the system. `capi/vp_shim.c` changes one setting to avoid that, and hands
 back the memory of every large function at once.
 
@@ -214,9 +236,9 @@ Not proved, and therefore trusted:
 * that `Spec.lean` says the same as the rules of the official engine (it is short, cites its
   source for every rule, and the answers were compared on 930,981 functions of real code and on
   millions of random ones), and `Alpha.lean` the same as those of `-Zpolonius=next`;
-* the glue: cutting a bundle file into tables, or copying them when called from Rust, and
-  reading the answer back;
+* the glue: cutting a bundle file into tables, or copying them when called from Rust, writing the header of an
+  outline, and reading the answer back;
 * rustc's own generation of the facts, and that its outlines describe the same function.
 
-The proof says that the rules are followed. It does not say that the rules guarantee memory safety; that is the subject of
-[safety-proof](../../safety-proof/README.md).
+The proof says that the rules are followed. It does not say that the rules guarantee memory safety; that is the subject
+of [safety-proof](../../safety-proof/README.md).

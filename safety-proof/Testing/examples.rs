@@ -103,6 +103,24 @@ fn put_then_drop_y() { // error
 fn put_then_drop_x() { // error
     let mut x = Box::new(1); let mut y = Box::new(2); let mut p = &mut x; put(&mut p, &mut y); drop(x); **p = 3;
 }
+fn replaced() { // ok
+    let mut b = Box::new(1); let c = Box::new(2); let r = &mut b; let old = std::mem::replace(r, c); **r = 3; drop(old); drop(b);
+}
+fn reference_inside_in_order() { // ok
+    let mut b = Box::new(1); let c = Box::new(2); let r = &mut b; let x = &**r; let _y = *x; let old = std::mem::replace(r, c); drop(old);
+}
+fn reference_inside() { // error
+    let mut b = Box::new(1); let c = Box::new(2); let r = &mut b; let x = &**r; let old = std::mem::replace(r, c); drop(old); let _y = *x;
+}
+fn swapped() { // ok
+    let a = Box::new(1); let b = Box::new(2); let (mut p, mut q) = (&a, &b); std::mem::swap(&mut p, &mut q); let _y = **q;
+}
+fn swap_then_drop_a() { // error
+    let a = Box::new(1); let b = Box::new(2); let (mut p, mut q) = (&a, &b); std::mem::swap(&mut p, &mut q); drop(a); let _y = **q;
+}
+fn swap_then_drop_b() { // error
+    let a = Box::new(1); let b = Box::new(2); let (mut p, mut q) = (&a, &b); std::mem::swap(&mut p, &mut q); drop(b); let _y = **q;
+}
 fn down<'a>(r: &'a mut Box<i32>) -> &'a mut Box<i32> { if c() { **r = 1; down(r) } else { r } } // ok
 fn recursion_in_order() { // ok
     let mut b = Box::new(0); let r = down(&mut b); **r = 2; drop(b);

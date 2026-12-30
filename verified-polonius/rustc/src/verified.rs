@@ -13,13 +13,12 @@ use crate::polonius::legacy::{
 use crate::polonius::{ConstraintDirection, LiveRegionVariances, record_live_region_variance};
 use crate::universal_regions::UniversalRegions;
 
-/// With `everywhere`, nobody else reads the facts, and they are used up. The `directions` are needed only
-/// if there are loan errors.
+/// With `everywhere`, nobody else reads the facts, and they are used up.
 pub(crate) fn compute(
     facts: &mut PoloniusFacts,
     everywhere: Option<Everywhere>,
     location_table: &PoloniusLocationTable,
-    directions: impl FnOnce() -> Directions<PoloniusRegionVid>,
+    directions: &Directions<PoloniusRegionVid>,
 ) -> PoloniusOutput {
     let tables = if let Some(everywhere) = everywhere {
         // "Everywhere" is at all points of the body, also those that no fact mentions.
@@ -30,12 +29,9 @@ pub(crate) fn compute(
     } else {
         Tables::new(facts, Counts::of(facts))
     };
-    let mut found = tables.check().expect("every id is below its count");
-    if !found.loan.is_empty() {
-        // `-Zpolonius=next` sees that some of these accesses are fine, and misses it for others that the
-        // check above accepts. Both are sound, so only what both reject is an error.
-        found = tables.check_both(&directions()).expect("every origin is below its count");
-    }
+    // `-Zpolonius=next` sees that some accesses are fine which the official engine rejects, and misses it for others
+    // that the engine accepts. Both are sound, so only what both reject is an error.
+    let mut found = tables.check_both(directions).expect("every id is below its count");
     found.loan.sort_unstable();
     found.loan.dedup();
     let mut out = empty();

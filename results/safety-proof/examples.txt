@@ -1,8 +1,8 @@
 $ scripts/examples.sh
 
-vp-rustc, examples.rs: errors in 24 of 49 functions, as expected
-rustc -Zpolonius=next, examples.rs: errors in 25 of 49 functions, as expected
-rustc, examples.rs: errors in 29 of 49 functions, as expected
+vp-rustc, examples.rs: errors in 27 of 55 functions, as expected
+rustc -Zpolonius=next, examples.rs: errors in 28 of 55 functions, as expected
+rustc, examples.rs: errors in 32 of 55 functions, as expected
 vp-rustc, hand_written.rs: errors in 4 of 6 functions, as expected
 rustc -Zpolonius=next, hand_written.rs: errors in 1 of 6 functions, as expected
 rustc, hand_written.rs: errors in 3 of 6 functions, as expected

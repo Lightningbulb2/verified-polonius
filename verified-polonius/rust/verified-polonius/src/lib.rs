@@ -32,7 +32,7 @@ extern "C" {
         backward_only: *mut Obj,
     ) -> *mut Obj;
     fn vp_drop_tables(t: *const *mut Obj);
-    fn vp_quick(outline: *const u32, n: usize, conditions: u8) -> u8;
+    fn vp_quick(table: *mut [u32; 2], n: usize, conditions: u8) -> u8;
 }
 
 /// All errors of one function. Rows may repeat and come in no particular order.
@@ -294,16 +294,25 @@ impl Drop for Tables {
     }
 }
 
-/// The quick check. If it returns `true`, the function that `outline` describes has neither loan errors
+/// `accept` needs room for this many pairs of words in front of the outline.
+pub const SPARE: usize = 3;
+
+/// The quick check. If it returns `true`, the function that the outline describes has neither loan errors
 /// nor subset errors; if it returns `false`, that means nothing. With `conditions`, there may be subset errors
 /// after a `true`, but only such that the outline lists as conditions. lean/VP/Outline.lean says what an
 /// outline consists of, what has to be true of it (`Describes`), and what a `Condition` is.
-pub fn accept(outline: &[u32], conditions: bool) -> bool {
-    THREAD.with(|_| ());
+///
+/// The words of the outline start after `SPARE` pairs of words, which are overwritten. It is not copied, because the
+/// outline of a large function can have hundreds of megabytes.
+pub fn accept(table: &mut [[u32; 2]], conditions: bool) -> bool {
     #[cfg(target_endian = "big")]
     compile_error!("the words of an outline are little-endian");
-    // SAFETY: the words are copied, and nothing else is kept.
-    unsafe { vp_quick(outline.as_ptr(), outline.len(), conditions.into()) != 0 }
+    let start = table.as_mut_ptr();
+    assert!(table.len() >= SPARE && start.cast::<u64>().is_aligned());
+    // SAFETY: the table is large enough and aligned, and nobody else uses it. Afterwards Lean has no reference to it.
+    // Its runtime need not be up, because the code of the quick check refers to nothing that has to be
+    // initialized; rustc/build.sh makes sure of that.
+    unsafe { vp_quick(start, 2 * (table.len() - SPARE), conditions.into()) != 0 }
 }
 
 /// Reads the checker's result.

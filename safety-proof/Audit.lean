@@ -39,4 +39,5 @@ run_cmd do
 #print axioms Safety.accepted_filled
 #print axioms Safety.accepted_tested
 #print axioms Safety.rustc_safe
+#print axioms Safety.library_safe
 #print axioms Safety.Filling.accepted

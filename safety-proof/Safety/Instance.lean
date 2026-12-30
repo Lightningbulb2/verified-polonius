@@ -728,7 +728,23 @@ theorem expr_ty {e : Expr} {s s' : Ty} (h : e.ty P = some s) (h' : (φ.expr G e)
 
 theorem rvalue_ty {e : Rvalue} {s s' : Ty} (h : e.ty P = some s) (h' : (φ.rvalue G e).ty Q = some s') : s' = fill s := by
   cases e with
-  | make e => exact expr_ty fits h h'
+  | make e =>
+    cases e with
+    | op o =>
+      cases o with
+      | move p =>
+        simp only [rvalue, expr, Rvalue.ty] at h h'
+        split at h; rotate_left
+        · cases h
+        split at h'; rotate_left
+        · cases h'
+        rw [place_ty fits h] at h'
+        exact (Option.some.inj h').symm
+      | const n => exact expr_ty fits (e := .op (.const n)) h h'
+      | copy p => exact expr_ty fits (e := .op (.copy p)) h h'
+    | pair a b => exact expr_ty fits (e := .pair a b) h h'
+    | left a u => exact expr_ty fits (e := .left a u) h h'
+    | right u a => exact expr_ty fits (e := .right u a) h h'
   | ref r m p =>
     cases m <;> simp only [rvalue, Rvalue.ty] at h h'
     · obtain ⟨t, ht, rfl⟩ := Option.map_eq_some_iff.1 h
@@ -785,22 +801,23 @@ theorem goal_ty {e : Rvalue} {s t : Ty} (hf : t.fits φ.type = true) (hs : e.ty 
 
 /-! ### The lifetimes in the type of an expression -/
 
+theorem place_regions {p : Place} {s : Ty} (h : p.ty P = some s) {r : Region} (hr : r ∈ s.regions) :
+    ∃ t ∈ G.fn.vars, r ∈ t.regions := by
+  have := Ty.regions_at h hr
+  simp only [Fn.program] at this
+  cases ht : G.fn.vars[p.var]? with
+  | none => simp [ht, Ty.regions] at this
+  | some t => exact ⟨t, List.mem_of_getElem? ht, by simpa [ht] using this⟩
+
 theorem operand_regions {o : Operand} {s : Ty} (h : o.ty P = some s) {r : Region} (hr : r ∈ s.regions) :
     ∃ t ∈ G.fn.vars, r ∈ t.regions := by
-  have key : ∀ {p : Place}, p.ty P = some s → ∃ t ∈ G.fn.vars, r ∈ t.regions := by
-    intro p h
-    have := Ty.regions_at h hr
-    simp only [Fn.program] at this
-    cases ht : G.fn.vars[p.var]? with
-    | none => simp [ht, Ty.regions] at this
-    | some t => exact ⟨t, List.mem_of_getElem? ht, by simpa [ht] using this⟩
   cases o with
   | const n => cases h; cases hr
-  | copy p => exact key (Option.filter_eq_some_iff.1 h).1
+  | copy p => exact place_regions (Option.filter_eq_some_iff.1 h).1 hr
   | move p =>
     simp only [Operand.ty] at h
     split at h
-    · exact key h
+    · exact place_regions h hr
     · cases h
 
 theorem expr_regions {e : Expr} {s : Ty} (h : e.ty P = some s) {r : Region} (hr : r ∈ s.regions) :
@@ -826,7 +843,10 @@ theorem expr_regions {e : Expr} {s : Ty} (h : e.ty P = some s) {r : Region} (hr 
 theorem rvalue_regions {e : Rvalue} {s : Ty} (h : e.ty P = some s) {r : Region} (hr : r ∈ s.regions) :
     (∃ t ∈ G.fn.vars, r ∈ t.regions) ∨ r ∈ e.regions := by
   cases e with
-  | make e => exact expr_regions h hr
+  | make e =>
+    rcases Rvalue.make_ty h with h | ⟨p, _, _, _, h⟩
+    · exact expr_regions h hr
+    · exact .inl (place_regions (p := p) h hr)
   | ref a m p =>
     have key : ∀ {t}, p.ty P = some t → r ∈ (Ty.ref a m t).regions →
         (∃ t ∈ G.fn.vars, r ∈ t.regions) ∨ r ∈ (Rvalue.ref a m p).regions := by
@@ -948,7 +968,7 @@ theorem borrowed {n : Node} {p : Place} {r : Region} {w : Mut} {q : Place} {m : 
     (hc : G.fn.code[n]? = some (.assign p (.ref r w q) m)) : ∃ u, q.ty P = some u := by
   have wt := good.typed hc
   simp only [Instr.wellTyped, Bool.and_eq_true, beq_iff_eq] at wt
-  obtain ⟨⟨⟨_, hp⟩, _⟩, he⟩ := wt
+  obtain ⟨⟨⟨⟨_, hp⟩, _⟩, he⟩, _⟩ := wt
   obtain ⟨t, hp⟩ := Option.isSome_iff_exists.1 hp
   rw [hp] at he
   obtain ⟨s, hs, _⟩ := Option.map_eq_some_iff.1 he
@@ -962,7 +982,7 @@ theorem assign_row {n : Node} {p : Place} {e : Rvalue} {m : Node} (hi : G.fn.cod
     (h : (x, y) ∈ (φ.instr G n (.assign p e m)).subsets Q) : φ.Row G ((Instr.assign p e m).subsets P) x y := by
   have wt := good.typed hi
   simp only [Instr.wellTyped, Bool.and_eq_true, beq_iff_eq] at wt
-  obtain ⟨⟨⟨_, hp⟩, _⟩, he⟩ := wt
+  obtain ⟨⟨⟨⟨_, hp⟩, _⟩, he⟩, _⟩ := wt
   obtain ⟨t, hp⟩ := Option.isSome_iff_exists.1 hp
   rw [hp] at he
   obtain ⟨s, hs, he⟩ := Option.map_eq_some_iff.1 he

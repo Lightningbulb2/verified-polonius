@@ -359,11 +359,8 @@ theorem pass_holds (E : Nat → Var → Option Block) {W V : Prop} (hV : V → �
       (named (s := { t with env := E k }) rfl).symm
     -- nothing that the argument needs is missing, and there is storage for the parameter
     have ready : W → { t with env := E k }.operand ((fn k).program K) o ≠ .error .uninit := fun w h' => by
-      have wt := (arg_laws H hj).typed rfl
-      simp only [Instr.wellTyped, Bool.and_eq_true, beq_iff_eq, Option.isSome_iff_exists] at wt
-      obtain ⟨⟨⟨_, _, tyD⟩, _⟩, wt⟩ := wt
-      rw [tyD, Option.map_some, Option.map_eq_some_iff] at wt
-      obtain ⟨T₁, hT, _⟩ := wt
+      obtain ⟨_, _, T₁, hT, _⟩ := arg_ty H hj
+      have hT := (Operand.ty_ren con o).trans (congrArg (Option.map _) hT)
       have F : Filled (one K fn (.assign ⟨enc (k + 1) (j + 1), []⟩ (.make (.op (o.ren k))) 1) (entry K fn k T L n ρ)
           (entry K fn k T L n ρ) (entry K fn k T L n ρ)) (fun _ => False)
           (lacks (put (put G k g.lack) (k + 1) ((fn (k + 1)).params j))) (join E (k + 1) t) := ⟨(h.2 w).live, (h.2 w).hole⟩

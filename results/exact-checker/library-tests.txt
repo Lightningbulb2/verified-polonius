@@ -1,20 +1,30 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `release` profile [optimized] target(s) in 1.90s
-     Running unittests src/lib.rs (verified-polonius-build/target/release/deps/verified_polonius-ef8cacaaa7e46519)
+    Finished `release` profile [optimized] target(s) in 3.56s
+     Running unittests src/lib.rs (scratch/target/release/deps/verified_polonius-ef8cacaaa7e46519)
+
 running 0 tests
+
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-     Running tests/basic.rs (verified-polonius-build/target/release/deps/basic-3fcc7092df282faa)
+
+     Running tests/basic.rs (scratch/target/release/deps/basic-3fcc7092df282faa)
+
 running 7 tests
 test accepts_when_the_reference_is_dead ... ok
 test finds_a_conflict ... ok
+test panics_still_unwind ... ok
 test refuses_ids_out_of_range ... ok
 test compact_form_means_every_point ... ok
 test works_on_many_threads ... ok
-test panics_still_unwind ... ok
 test big_functions_give_their_memory_back ... ok
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+
    Doc-tests verified_polonius
+
 running 0 tests
+
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `release` profile [optimized] target(s) in 0.02s
+     Running `scratch/target/release/examples/smoke`
+Errors { loan: [(0, 1)], subset: [], moves: [] }
+ok

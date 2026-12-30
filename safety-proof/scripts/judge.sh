@@ -10,7 +10,11 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 out=$(realpath "$1"); export out
 mkdir -p "$out/judged" "$out/pieces"
-[[ -x $out/judge ]] || cp .lake/build/bin/real-functions "$out/judge"
+if [[ ! -x $out/judge ]]; then
+    export PATH="${LEAN_BIN:-$PWD/../verified-polonius-build/lean-4.29.0-linux/bin}:$PATH"
+    log=$(lake build real-functions 2>&1) || { echo "$log"; exit 1; }
+    cp .lake/build/bin/real-functions "$out/judge"
+fi
 # In pieces of 50 functions. If one of these takes too long, then each of its functions is checked alone.
 for f in "$out"/lists/*.json; do split -l 50 -d -a 4 "$f" "$out/pieces/$(basename "$f" .json)=="; done
 judge() { timeout "${LIMIT:-100}" "$out/judge" "$1" > "$1.txt"; }

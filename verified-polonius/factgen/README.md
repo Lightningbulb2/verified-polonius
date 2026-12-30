@@ -96,68 +96,65 @@ a refusal is allowed only if some id is out of range.
 
 ## What was run
 
-On 2026-12-25 with the finished checker, all without a disagreement, crash or hang:
+On 2026-12-30, all without a disagreement, crash or hang:
 
-* **4 405 750 random functions** in two runs of `fuzz.sh --seconds 240` (seeds 2 and 3). Each went to `Naive` and
-  the checker; 1 432 952 also to `vpraw-checked`, 1 054 191 to `vpcheck` itself, 252 451 to the oracle. The same runs
-  tried 36 191 evolved functions and 35 554 damaged bundle files.
+* **2 949 046 random functions** in two runs of `fuzz.sh --seconds 240` (seeds 2 and 3). Each went to `Naive` and
+  the checker; 954 269 also to `vpraw-checked`, 706 442 to `vpcheck` itself, 169 246 to the oracle. The same runs
+  tried 45 038 evolved functions and 24 554 damaged bundle files.
 * **60 817 408 functions of `exh1` to `exh8`**, that is, all there are.
 * `selfcheck`, official algorithms and oracle: 7 000 000 `tiny`, 1 000 000 `raw`, 64 000 `mir` and 194 000 `fz-` functions,
   and all 8 388 608 of `exh8`; the only differences are those of `Hybrid` described below.
-
-Earlier versions of the checker, most of them without the compact form, went through 15 million random functions,
-633 000 evolved ones and `exh1` to `exh7`. The tests never found a wrong answer there, either.
 
 The random functions were not trivial. The last three columns are about those that also ran in
 the counting build (every fourth):
 
 | kind | functions | loan errors | subset errors | move errors | no error | refused | > 63 paths | loan stage | exact stage |
 |---|---|---|---|---|---|---|---|---|---|
-| `tiny` | 1 128 704 | 32% | 17% | 20% | 50% | – | 0% | 55% | 41% |
-| `raw` | 828 608 | 38% | 21% | 23% | 40% | – | 0% | 73% | 52% |
-| `mir` | 109 967 | 53% | 21% | 15% | 33% | – | 0% | 80% | 63% |
-| `fz-mix` | 520 922 | 31% | 16% | 19% | 50% | – | 5% | 58% | 41% |
-| `fz-line` | 107 136 | 17% | 0% | 82% | 15% | – | 83% | 42% | 17% |
-| `fz-rows` | 869 952 | 49% | 21% | 0% | 42% | – | 0% | 63% | 59% |
-| `fz-slots` | 226 912 | 64% | 12% | 0% | 33% | – | 0% | 84% | 82% |
-| `fz-wide` | 70 416 | 62% | 51% | 59% | 5% | – | 27% | 77% | 86% |
-| `fz-many` | 101 116 | 62% | 40% | 11% | 14% | – | 7% | 72% | 80% |
-| `bad` | 442 017 | 39% | 16% | 20% | 39% | 59% | 12% | 34% | 18% |
-| all | 4 405 750 | 40% | 19% | 17% | 42% | 6% | 4% | 61% | 48% |
+| `tiny` | 755 072 | 32% | 17% | 20% | 50% | – | 0% | 55% | 41% |
+| `raw` | 557 760 | 38% | 21% | 23% | 40% | – | 0% | 73% | 52% |
+| `mir` | 77 168 | 53% | 21% | 15% | 33% | – | 0% | 80% | 63% |
+| `fz-mix` | 345 856 | 31% | 16% | 19% | 50% | – | 5% | 58% | 41% |
+| `fz-line` | 68 800 | 17% | 0% | 82% | 15% | – | 83% | 42% | 17% |
+| `fz-rows` | 584 416 | 49% | 21% | 0% | 42% | – | 0% | 63% | 59% |
+| `fz-slots` | 154 744 | 64% | 12% | 0% | 33% | – | 0% | 84% | 82% |
+| `fz-wide` | 47 470 | 62% | 51% | 59% | 5% | – | 27% | 77% | 86% |
+| `fz-many` | 68 416 | 62% | 40% | 11% | 14% | – | 7% | 71% | 79% |
+| `bad` | 289 344 | 39% | 16% | 20% | 39% | 59% | 12% | 34% | 18% |
+| all | 2 949 046 | 40% | 19% | 17% | 42% | 6% | 4% | 61% | 48% |
 
-Of `bad`, 319 775 functions had an id out of range; 259 999 were refused, rightly, and the others answered,
-rightly. Of the 1 101 435 functions in the counting build, so many had exactly this number of
+Of `bad`, 209 330 functions had an id out of range; 170 133 were refused, rightly, and the others answered,
+rightly. Of the 737 260 functions in the counting build, so many had exactly this number of
 
 | | 62 | 63 | 64 | 65 | 126 | 127 | 128 | 129 |
 |---|---|---|---|---|---|---|---|---|
-| points | 1 217 | 149 | 1 125 | 183 | 360 | 376 | 271 | 50 |
-| origins | 3 664 | 3 951 | 4 127 | 4 336 | 3 846 | 4 142 | 4 312 | 1 062 |
-| loans | 1 041 | 1 143 | 1 303 | 1 259 | 1 061 | 1 622 | 1 223 | 639 |
-| variables | 4 175 | 4 379 | 4 198 | 4 263 | 4 140 | 4 141 | 4 163 | 285 |
-| paths | 312 | 400 | 493 | 506 | 394 | 465 | 469 | 191 |
-| universal origins | 579 | 575 | 629 | 591 | 613 | 650 | 617 | 21 |
-| origins in the exact stage | 364 | 365 | 434 | 401 | 87 | 195 | 172 | 139 |
-| slots | 152 | 137 | 249 | 228 | 35 | 128 | 126 | 122 |
+| points | 850 | 101 | 777 | 132 | 245 | 250 | 193 | 29 |
+| origins | 2 496 | 2 686 | 2 775 | 2 916 | 2 547 | 2 812 | 2 919 | 674 |
+| loans | 688 | 769 | 870 | 846 | 723 | 1 114 | 794 | 431 |
+| variables | 2 833 | 2 969 | 2 822 | 2 885 | 2 703 | 2 811 | 2 829 | 188 |
+| paths | 201 | 271 | 335 | 353 | 259 | 316 | 326 | 135 |
+| universal origins | 400 | 405 | 421 | 411 | 424 | 441 | 397 | 15 |
+| origins in the exact stage | 254 | 257 | 292 | 280 | 58 | 134 | 123 | 100 |
+| slots | 115 | 99 | 162 | 156 | 26 | 88 | 91 | 89 |
 
 and so many had
 
-* no error: 41.6%
-* 10 to 99 errors: 10.0%
+* no error: 41.7%
+* 10 to 99 errors: 10.1%
 * 100 errors or more: 1.3%
 * a table with a row twice: 73.0%
-* a point that is its own successor: 28.1%
+* a point that is its own successor: 28.0%
 * a point not reachable from the first: 22.2%
 * loans or subsets at a point without edges: 27.3%
 * universal origin without any other fact: 0.8%
 * universal origin without `placeholder`: 7.7%
 * loan killed where it is issued: 24.1%
 * loan issued more than once: 37.8%
-* rows of a subset at every point but one: 9.4%
+* rows of a subset at every point but one: 9.3%
 * a pair that holds everywhere: 41.9%
-* a pair that holds everywhere and has rows as well: 13.5%
-* path assigned and moved at one point: 17.1%
+* a pair that holds everywhere and has rows as well: 13.6%
+* path assigned and moved at one point: 17.0%
 
-All kinds together ran 500 of the 743 branches in the C code of the checker. The other 243 were read
+All kinds together ran 528 of the 782 branches in the C code of the checker. The other 254 were read
 one by one. They belong to array accesses that turn out to be in range, to comparisons that cannot fail, to
 variants for shared data that Lean generates, to code for tables larger than a machine index can address,
 which cannot exist, and to tables with 2^32 rows or more, which were not tested.
@@ -285,15 +282,15 @@ point where it is invalidated. `tiny` and `raw` have all of these.
 
 ### In the checker
 
-`broken/mutants.py` has 124 small changes that break the Lean checker. "First noticed by" says how
+`broken/mutants.py` has 125 small changes that break the Lean checker. "First noticed by" says how
 many functions of which kind it took (the three quickest); the last column is the first place where
 Lean rejects the changed checker if proofs are on. The unchanged checker passes both. That Lean rejects
 a change means that the proofs do not go through any more. A theorem that said too little would let some
 of these pass.
 
-The tests notice 124 of 124, and Lean rejects all of them: 117 in a theorem, 7 in a definition that
-contains proofs itself. By kind: `tiny` 73, `raw` 81, `mir` 55, `fz-mix` 89, `fz-line` 58, `fz-rows` 68,
-`fz-slots` 83, `fz-wide` 111, `fz-many` 110, `bad` 118.
+The tests notice 125 of 125, and Lean rejects all of them: 118 in a theorem, 7 in a definition that
+contains proofs itself. By kind: `tiny` 73, `raw` 81, `mir` 58, `fz-mix` 90, `fz-line` 57, `fz-rows` 68,
+`fz-slots` 82, `fz-wide` 112, `fz-many` 110, `bad` 117.
 
 At first the tests missed five of them. Four (`loan-tables-earlier`, `loan-tables-stale`,
 `solve-empty-first-word`, `solve-sum-first-word`) are in code for more than 63 loans or slots, although every
@@ -304,12 +301,13 @@ overlooks an invalid id in a pair, which shows only if other rows use the same i
 |---|---|---|
 | `word-64-items`: groups of 64 items, although only 63 have a bit | `fz-many` 1, `fz-slots` 2, `fz-wide` 2 | `testBit_pow2` |
 | `word-62-bits`: the last item of a full group has no bit | `fz-many` 1, `fz-slots` 2, `fz-wide` 2 | `testBit_pow2` |
-| `word-unit-drops-last`: the last item of every group is lost | `fz-many` 1, `fz-wide` 1, `mir` 1 | `testBit_unitBits` |
-| `word-image-cache`: the cached image belongs to another word | `fz-line` 3, `fz-mix` 3, `fz-wide` 5 | `testBit_orImage` |
+| `word-unit-drops-last`: the last item of every group is lost | `raw` 1, `mir` 1, `fz-wide` 1 | `testBit_unitBits` |
+| `word-image-cache`: the cached image belongs to another word | `fz-mix` 3, `fz-line` 3, `mir` 5 | `testBit_orImage` |
 | `flow-self-loop`: no second pass when the point read last has changed | `fz-wide` 5, `fz-slots` 9, `fz-line` 11 | `flowGo_done` |
-| `flow-one-pass`: forward flow stops after one pass over the edges | `fz-many` 1, `mir` 1, `fz-line` 2 | `flowGo_done` |
+| `flow-one-pass`: forward flow stops after one pass over the edges | `mir` 1, `fz-many` 1, `raw` 2 | `flowGo_done` |
 | `flowback-low`: backward flow: no second pass when the point read last has changed | `fz-many` 37, `fz-line` 41, `bad` 110 | `flowBackGo_done` |
 | `flowback-one-pass`: backward flow stops after one pass | `mir` 1, `fz-mix` 3, `fz-many` 9 | `flowBackGo_steps` |
+| `spread-wrong-way`: in larger graphs, some marks also go against the direction of the edges | `fz-wide` 792 | `spread_eq` |
 | `moves-jumps-ignored`: code that is jumped into counts as straight | `fz-line` 19, `fz-wide` 28, `fz-many` 108 | `heads_spec` |
 | `moves-self-loop-straight`: a self-loop counts as straight code | `fz-wide` 46, `fz-many` 160, `fz-line` 683 | `of_starts_eq_zero` |
 | `moves-same-point`: a move at the point of the assignment is taken for an earlier one | `fz-line` 15, `fz-many` 16, `fz-wide` 20 | `flags?_some` |
@@ -322,10 +320,10 @@ overlooks an invalid id in a pair, which shows only if other rows use the same i
 | `moves-tree-access`: accessing a path no longer flags its descendants | `fz-wide` 3, `fz-mix` 431, `fz-many` 562 | `flags?_some` |
 | `moves-64-direct`: 64 paths in one word | `fz-wide` 24, `fz-line` 144, `fz-many` 372 | `errors?_some` |
 | `moves-skip-between-groups`: one path between two groups is forgotten | `fz-wide` 19, `fz-many` 44, `bad` 1 405 | `chunks?_some` |
-| `moves-report-source`: the access is looked up at the wrong end of the edge | `fz-line` 2, `tiny` 2, `mir` 3 | `mem_reportAll` |
-| `moves-assign-before`: an assignment takes effect one edge late | `fz-line` 2, `raw` 2, `tiny` 3 | `chunk?_some` |
+| `moves-report-source`: the access is looked up at the wrong end of the edge | `tiny` 2, `fz-line` 2, `mir` 3 | `mem_reportAll` |
+| `moves-assign-before`: an assignment takes effect one edge late | `raw` 2, `fz-line` 2, `tiny` 3 | `chunk?_some` |
 | `live-no-kill`: definitions do not end liveness | `fz-slots` 1, `fz-many` 3, `mir` 4 | `useChunk?_some` |
-| `live-def-kills-use`: a variable used and defined at one point is not live there | `fz-slots` 1, `fz-mix` 2, `fz-many` 3 | `useChunk?_some` |
+| `live-def-kills-use`: a variable used and defined at one point is not live there | `fz-slots` 1, `fz-mix` 2, `fz-rows` 3 | `useChunk?_some` |
 | `live-skip-between-groups`: one variable between two groups is forgotten | `fz-wide` 471, `fz-many` 968 | `loops_use` |
 | `live-drop-exit`: a drop needs the variable initialized after it, not before | `fz-line` 5, `fz-many` 17, `fz-mix` 19 | `dropChunk?_some` |
 | `live-drop-anywhere`: drop-liveness goes on through points where the variable is moved | `fz-line` 4, `fz-many` 17, `bad` 417 | `dropChunk?_some` |
@@ -334,16 +332,16 @@ overlooks an invalid id in a pair, which shows only if other rows use the same i
 | `live-drop-children`: fields do not count as parts of their variable | `fz-line` 23, `fz-many` 26, `fz-mix` 597 | `dropChunk?_some` |
 | `live-drop-skip-between-groups`: one dropped variable between two groups is forgotten | `fz-many` 17 | `loops_drop` |
 | `live-init-skip-between-groups`: one path between two groups is forgotten | `fz-many` 46 | `loops_init` |
-| `live-universal-source`: universal origins are not live at exits | `fz-many` 1, `fz-slots` 1, `raw` 1 | `testBit_orNodes_from` |
+| `live-universal-source`: universal origins are not live at exits | `raw` 1, `fz-slots` 1, `fz-many` 1 | `testBit_orNodes_from` |
 | `live-universal-everywhere`: universal origins are live at points outside the control flow as well | `fz-mix` 7, `raw` 12, `fz-slots` 18 | `image?_some` |
 | `subset-two-universals`: two universal origins are too few to look at | `fz-many` 4, `fz-rows` 7, `raw` 9 | `subsets?_some` |
-| `subset-any-first`: only the first universal origin is looked at | `fz-many` 1, `raw` 1, `fz-wide` 2 | `anyPair_false` |
+| `subset-any-first`: only the first universal origin is looked at | `raw` 1, `fz-many` 1, `fz-wide` 2 | `anyPair_false` |
 | `subset-known-direct`: known subsets are not transitive | `fz-wide` 3, `fz-rows` 9, `fz-many` 15 | `mem_subsetChunk?` |
-| `subset-known-reverse`: known subsets are read backwards | `fz-rows` 2, `mir` 2, `fz-wide` 3 | `mem_subsetChunk?` |
+| `subset-known-reverse`: known subsets are read backwards | `mir` 2, `fz-rows` 2, `fz-wide` 3 | `mem_subsetChunk?` |
 | `subset-skip-between-groups`: one universal origin between two groups is forgotten | `fz-many` 1, `fz-wide` 23, `bad` 52 | `subsetChunks?_chunked` |
 | `loan-kill-at-target`: a kill takes effect one edge early | `fz-slots` 1, `fz-wide` 2, `raw` 4 | `mem_loanChunk?` |
 | `loan-skip-between-groups`: one loan between two groups is forgotten | `fz-slots` 2, `fz-wide` 2, `fz-many` 9 | `mem_loanChunks?` |
-| `loan-static-direct`: only the origin a loan is issued in is thought to hold it | `fz-slots` 1, `fz-wide` 1, `mir` 1 | `mem_loanChunk?` |
+| `loan-static-direct`: only the origin a loan is issued in is thought to hold it | `mir` 1, `fz-slots` 1, `fz-wide` 1 | `mem_loanChunk?` |
 | `loan-tables-bit`: in the tables for several groups, a loan has the bit of its neighbour | `fz-slots` 2, `fz-wide` 2, `fz-many` 9 | `tables?_some` |
 | `loan-tables-start`: the last loan of a group is entered into the table of the next one | `fz-slots` 2, `fz-wide` 2, `fz-many` 9 | `tables?_some` |
 | `loan-tables-earlier`: loans of earlier groups are taken for the first loan of this one | `fz-many` 190, `bad` 997 | `tables?_some` |
@@ -365,9 +363,9 @@ overlooks an invalid id in a pair, which shows only if other rows use the same i
 | `rows-partial-row3`: the same in tables with three columns | `bad` 28 | `fold?` |
 | `rows-partial-edge`: the same in tables of edges | `bad` 76 | `edges?` |
 | `rows-range-edges`: an edge to a point just out of range is accepted | `bad` 4 | `edgesGo_eq` |
-| `rows-refuses-last`: the last origin is refused as out of range | `fz-many` 1, `fz-rows` 1, `raw` 1 | `go_eq` |
+| `rows-refuses-last`: the last origin is refused as out of range | `tiny` 1, `raw` 1, `fz-rows` 1 | `go_eq` |
 | `rows-empty`: a table with one row of three columns counts as empty | `mir` 1, `fz-line` 3, `fz-mix` 4 | `isEmpty_iff` |
-| `rows-self-pair`: pairs of neighbours are skipped instead of pairs of equals | `fz-many` 1, `raw` 1, `mir` 4 | `staticGo_answer` |
+| `rows-self-pair`: pairs of neighbours are skipped instead of pairs of equals | `raw` 1, `fz-many` 1, `mir` 4 | `staticGo_answer` |
 | `rows-static-forgets-pairs`: the rows of `subset_base` replace the pairs that hold everywhere, instead of joining them | `fz-many` 1, `fz-wide` 2, `fz-mix` 4 | `static?_answer` |
 | `rows-base-forgets-pairs`: the same in the exact stage | `fz-many` 1, `fz-wide` 2, `fz-mix` 4 | `base?_answer` |
 | `pairs-no-suspicion`: pairs raise no suspicion | `fz-many` 1, `fz-wide` 2, `fz-mix` 4 | `static?_some` |
@@ -375,23 +373,23 @@ overlooks an invalid id in a pair, which shows only if other rows use the same i
 | `pairs-wrong-number`: the exact stage takes an origin for its number | `fz-many` 1, `fz-wide` 2, `mir` 4 | `base?_some` |
 | `pairs-reversed`: pairs are read backwards | `fz-many` 1, `fz-rows` 2, `fz-wide` 2 | `everywhere?_some` |
 | `pairs-first-origin`: pairs that begin with the first origin are lost | `fz-many` 2, `fz-line` 5, `fz-rows` 6 | `everywhere?_some` |
-| `pairs-neighbours`: pairs of neighbours are skipped instead of pairs of equals | `fz-many` 2, `fz-wide` 2, `fz-line` 5 | `everywhere?_some` |
+| `pairs-neighbours`: pairs of neighbours are skipped instead of pairs of equals | `fz-wide` 2, `fz-many` 2, `fz-line` 5 | `everywhere?_some` |
 | `pairs-range`: a pair with an origin just out of range is accepted | `bad` 666 | `everywhere?_some` |
 | `pairs-one-point`: pairs are ignored in a function with one point | `fz-mix` 9, `bad` 11, `fz-wide` 33 | `everywhere?_some` |
-| `pairs-hide-rows`: where there are pairs, the rows of `subset_base` raise no suspicion | `fz-many` 1, `fz-wide` 1, `fz-slots` 3 | `static?_some` |
-| `slots-ignore-taken`: seats are not marked as taken | `fz-many` 1, `fz-slots` 1, `raw` 1 | `colorAll_seated` |
+| `pairs-hide-rows`: where there are pairs, the rows of `subset_base` raise no suspicion | `fz-wide` 1, `fz-many` 1, `mir` 3 | `static?_some` |
+| `slots-ignore-taken`: seats are not marked as taken | `raw` 1, `fz-slots` 1, `fz-many` 1 | `colorAll_seated` |
 | `slots-universal-present`: universal origins have a seat only where they are live | `fz-wide` 3, `fz-many` 4, `fz-mix` 9 | `slots?_upto` |
-| `slots-about-to-be-live`: an origin about to be live has no seat yet | `fz-slots` 1, `fz-many` 3, `mir` 3 | `slots?_upto` |
+| `slots-about-to-be-live`: an origin about to be live has no seat yet | `fz-slots` 1, `mir` 3, `fz-many` 3 | `slots?_upto` |
 | `slots-groups-clash`: a new group does not see the seats taken by the earlier ones | `fz-many` 1, `fz-wide` 2, `bad` 57 | `slots?_upto` |
 | `slots-count`: the number of slots is one too small | `fz-many` 1, `raw` 2, `fz-line` 3 | `colorAll_seated` |
 | `slots-live-of-first-group`: liveness of later groups goes to the slots of the first | `fz-many` 1, `fz-wide` 2, `bad` 57 | `slots?_upto` |
 | `slots-first-group-only`: origins of later groups are mistaken for the first ones | `fz-many` 1, `fz-wide` 2, `bad` 57 | `foldPresent_push` |
-| `init-issue-skipped`: a loan issued where no subset begins is lost | `fz-slots` 2, `raw` 2, `fz-line` 3 | `initRows_upto` |
-| `init-base-skipped`: subsets are ignored at points without a new loan | `fz-slots` 1, `raw` 1, `fz-many` 5 | `initRows_upto` |
-| `init-edges-stay`: subsets of one point hold at all later ones | `fz-many` 1, `fz-slots` 1, `fz-wide` 1 | `initRows_upto` |
+| `init-issue-skipped`: a loan issued where no subset begins is lost | `raw` 2, `fz-slots` 2, `fz-mix` 3 | `initRows_upto` |
+| `init-base-skipped`: subsets are ignored at points without a new loan | `raw` 1, `fz-slots` 1, `fz-many` 5 | `initRows_upto` |
+| `init-edges-stay`: subsets of one point hold at all later ones | `fz-slots` 1, `fz-wide` 1, `fz-many` 1 | `initRows_upto` |
 | `init-issue-overwrites`: a loan issued into two origins at once goes only into one | `fz-slots` 1, `fz-wide` 5, `fz-rows` 20 | `initRows_upto` |
 | `init-not-transitive`: origins without a seat do not pass anything on | `mir` 1, `fz-many` 4, `fz-wide` 7 | `initRows_upto` |
-| `init-only-itself`: an origin's row starts with nothing but the origin itself | `fz-many` 1, `fz-slots` 1, `raw` 1 | `initRows_upto` |
+| `init-only-itself`: an origin's row starts with nothing but the origin itself | `raw` 1, `fz-slots` 1, `fz-many` 1 | `initRows_upto` |
 | `init-not-cleared`: what origins reach at one point stays for the next | `fz-slots` 1, `fz-wide` 1, `fz-many` 10 | `initRows_upto` |
 | `init-sources-stay`: the same, for origins without a seat | `fz-slots` 1, `fz-wide` 1, `fz-many` 10 | `initRows_upto` |
 | `init-present-stay`: the same, for origins without a subset at the point | `fz-slots` 2, `fz-line` 30, `fz-rows` 402 | `initRows_upto` |
@@ -399,11 +397,11 @@ overlooks an invalid id in a pair, which shows only if other rows use the same i
 | `init-earlier-parts`: origins of an earlier part are taken for some of this one | `fz-many` 1, `fz-wide` 2, `bad` 89 | `asks_bitsOf` |
 | `init-last-part`: the last part is missing | `fz-many` 1, `fz-wide` 2, `bad` 57 | `initialParts_eq` |
 | `init-same-part`: every part after the first is the second one | `fz-many` 11, `fz-wide` 58, `bad` 576 | `append_tables` |
-| `solve-no-successors`: a change at a point does not reach its successors | `fz-many` 1, `mir` 1, `fz-wide` 2 | `pass_spec` |
-| `solve-one-pass`: the solver stops after one pass | `fz-many` 1, `mir` 1, `fz-wide` 2 | `loop_spec` |
-| `solve-no-closure`: a row that gets new columns does not get what these contain | `fz-many` 1, `fz-slots` 1, `fz-wide` 2 | `has_addRow` |
-| `solve-no-absorb`: rows that contain a row do not get what is added to it | `fz-many` 1, `fz-slots` 3, `mir` 3 | `has_addRow` |
-| `solve-loan-rows-open`: the same, for the row of the last loan only | `mir` 3, `fz-many` 27, `fz-slots` 27 | `has_addRow` |
+| `solve-no-successors`: a change at a point does not reach its successors | `mir` 1, `fz-many` 1, `fz-wide` 2 | `pass_spec` |
+| `solve-one-pass`: the solver stops after one pass | `mir` 1, `fz-many` 1, `fz-wide` 2 | `loop_spec` |
+| `solve-no-closure`: a row that gets new columns does not get what these contain | `fz-slots` 1, `fz-many` 1, `fz-wide` 2 | `has_addRow` |
+| `solve-no-absorb`: rows that contain a row do not get what is added to it | `fz-many` 1, `mir` 3, `fz-slots` 3 | `has_addRow` |
+| `solve-loan-rows-open`: the same, for the row of the last loan only | `mir` 3, `fz-slots` 27, `fz-many` 27 | `has_addRow` |
 | `solve-always-copy`: rows that flow in are not combined with those present | `fz-many` 1, `fz-wide` 6, `fz-slots` 19 | `visit_spec` |
 | `solve-empty-first-word`: rows without one of the first 63 columns count as empty | `fz-many` 1 125 | `visit_spec` |
 | `solve-add-first-word`: columns after the first 63 are mistaken for the first ones | `fz-many` 1, `fz-wide` 2, `bad` 57 | `has_addRow` |
@@ -422,10 +420,10 @@ overlooks an invalid id in a pair, which shows only if other rows use the same i
 | `exact-last-word`: slots left over after the last full word are dropped | `fz-many` 1, `fz-wide` 2, `bad` 57 | `run?_some` |
 | `exact-universal-target`: universal origins that hold a loan are left out | `raw` 2, `fz-wide` 3, `fz-mix` 4 | `members?_some` |
 | `exact-drop-target`: origins that are only drop-live are left out | `fz-line` 3, `fz-many` 17, `fz-wide` 43 | `members?_some` |
-| `exact-first-point`: subset errors at point 0 are not read | `fz-many` 1, `raw` 1, `fz-wide` 2 | `mem_readPair` |
-| `exact-pairs-only-sources`: the second origin of a suspicious pair is left out | `fz-many` 1, `raw` 1, `mir` 12 | `members?_some` |
-| `check-either-empty`: with only one kind of suspicion nothing is reported | `fz-many` 1, `fz-wide` 1, `mir` 1 | `check_correct` |
-| `check-moves-lost`: move errors are reported only together with others | `fz-line` 2, `tiny` 2, `raw` 7 | `check_correct` |
+| `exact-first-point`: subset errors at point 0 are not read | `raw` 1, `fz-many` 1, `fz-wide` 2 | `mem_readPair` |
+| `exact-pairs-only-sources`: the second origin of a suspicious pair is left out | `raw` 1, `fz-many` 1, `mir` 12 | `members?_some` |
+| `check-either-empty`: with only one kind of suspicion nothing is reported | `raw` 1, `mir` 1, `fz-wide` 1 | `check_correct` |
+| `check-moves-lost`: move errors are reported only together with others | `tiny` 2, `fz-line` 2, `raw` 7 | `check_correct` |
 
 ## A fixed bundle
 

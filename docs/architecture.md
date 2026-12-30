@@ -15,8 +15,8 @@ flowchart TD
     rustc --> types["rustc's type check of the MIR: relations between lifetimes,<br>and where each one matters"]
     types --> outline["outline of the function (quick.rs)"]
     outline --> quick(["quick check (proved)"])
-    quick -->|"yes: 99.98 % of all functions"| done["no errors"]
-    quick -->|"not sure"| facts["all facts about the function"]
+    quick -->|"yes: nearly all functions"| done["no errors"]
+    quick -->|"yes, but some loans are open"| facts["facts about these loans"]
     facts --> exact(["exact checker for both rule sets (proved)"])
     exact -->|"nothing found"| done
     exact -->|"errors"| messages["rustc's own code makes the messages"]
@@ -31,9 +31,11 @@ it can be used. That is the *outline*, a list of numbers. The quick check goes t
 missing. That is much less work than computing it, and the proof says: if the check is satisfied, then the function has no
 errors by the official rules. If it is not satisfied, that means nothing yet.
 
-**The exact checker.** For the other functions, rustc writes down all facts, and the exact checker finds exactly the errors
-that the rules define. First by the official rules; then, only for the accesses that these forbid, by the rules of
-`-Zpolonius=next`. What both forbid is an error.
+**The exact checker.** Sometimes a loan seems to be in conflict with something. That is so in every function with a borrow
+error, and in some correct ones. Such loans are left *open*. The quick check then only proves that all other loans are fine,
+and rustc writes down facts about the open ones. From these, the exact checker finds exactly the errors that the rules define:
+first by the official rules, then, only for the accesses that these forbid, by the rules of `-Zpolonius=next`. What both forbid
+is an error.
 
 **Closures.** A closure can need a relation between two lifetimes that only the function around it can prove. Then the quick
 check accepts it *under conditions*, and rustc checks these conditions in the function around it. If there is an error
@@ -89,7 +91,7 @@ only about programs in the small language; [guarantees.md](guarantees.md) says w
 
 | | |
 |---|---|
-| [lean/](../verified-polonius/lean) | the checker and its proof, 13,400 lines of Lean. [PROOF.md](../verified-polonius/docs/PROOF.md) is the guide |
+| [lean/](../verified-polonius/lean) | the checker and its proof, 14,300 lines of Lean. [PROOF.md](../verified-polonius/docs/PROOF.md) is the guide |
 | [rustc/](../verified-polonius/rustc) | the patch for rustc 1.101.0, the new files, the script that builds `vp-rustc`, and its tests |
 | [rust/](../verified-polonius/rust/verified-polonius), [capi/](../verified-polonius/capi) | the interface for Rust and C. You can use the checker as a library, too |
 | [bench/](../verified-polonius/bench) | measurements: against the official engine, inside of rustc, and with `cargo check` |

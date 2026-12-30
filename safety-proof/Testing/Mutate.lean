@@ -34,7 +34,7 @@ def someCrate : G Crate := do
   | _ => randCrate
 
 def anyCrate : G Crate := do
-  let K ← someCrate
+  let K ← if (← get).takes ∧ (← rand 6) = 0 then randSwaps else someCrate
   match ← rand 5 with
   | 0 => return K
   | 1 | 2 => return repair K [1, 0, 1, 1] 12

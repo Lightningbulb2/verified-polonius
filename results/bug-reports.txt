@@ -1,126 +1,125 @@
 Programs from the Rust project's bug reports: 4,310, that is all code blocks that could be a program, also those that do not get as
-far as borrow checking. "third" is version 3, "new" is version 4. Both answer the same for all of them, in the 2021 and in the 2024 edition.
+far as borrow checking.
 
 == 2021 edition: programs on which the compilers disagree
 4310 programs, 58 of them here
-17462-1    rustc: rejects E0499@11  next: rejects E0499@11  third: ok  new: ok
-21906-1    rustc: rejects E0499@12  next: ok  third: ok  new: ok
-36170-1    rustc: rejects E0499@15  next: ok  third: ok  new: ok
-38614-1    rustc: rejects E0502@8  next: ok  third: ok  new: ok
-45402-1    rustc: rejects E0499@10  next: ok  third: ok  new: ok
-47680-1    rustc: rejects E0499@34,42  next: rejects E0499@34  third: ok  new: ok
-50029-1    rustc: ok  next: ok  third: rejects E0499@11  new: rejects E0499@11
-51132-1    rustc: rejects E0499@5  next: ok  third: ok  new: ok
-51526-1    rustc: rejects E0502@12  next: ok  third: ok  new: ok
-51545-1    rustc: rejects E0499@5  next: ok  third: ok  new: ok
-51826-1    rustc: rejects E0499@11  next: ok  third: ok  new: ok
-54663-1    rustc: rejects E0499@5  next: ok  third: ok  new: ok
-57165-1    rustc: rejects E0499+E0503@8  next: rejects E0499+E0503@8  third: ok  new: ok
-62013-1    rustc: rejects E0506@18,26  next: ok  third: ok  new: ok
-62170-1    rustc: rejects E0505@12  next: rejects E0505@12  third: ok  new: ok
-63185-1    rustc: rejects E0499@9  next: ok  third: ok  new: ok
-67824-1    rustc: rejects E0499@9  next: rejects E0499@9  third: ok  new: ok
-68934-1    rustc: rejects E0505@20  next: ok  third: ok  new: ok
-70044-1    rustc: rejects E0502@11  next: ok  third: ok  new: ok
-70044-2    rustc: rejects E0502@11  next: ok  third: ok  new: ok
-74068-1    rustc: rejects E0502@7,15  next: ok  third: ok  new: ok
-75112-1    rustc: rejects E0499@16  next: ok  third: ok  new: ok
-84361-1    rustc: rejects E0499@7  next: ok  third: ok  new: ok
-86842-1    rustc: rejects E0499@15  next: ok  third: ok  new: ok
-87930-1    rustc: rejects E0499@12  next: ok  third: ok  new: ok
-91363-2    rustc: rejects E0499@16  next: rejects E0499@16  third: ok  new: ok
-92038-1    rustc: rejects E0505@4  next: ok  third: ok  new: ok
-92038-3    rustc: rejects E0499@4  next: ok  third: ok  new: ok
-97901-1    rustc: rejects E0506@5  next: ok  third: ok  new: ok
-97901-3    rustc: rejects E0506@8  next: ok  third: ok  new: ok
-112087-1   rustc: rejects E0506@8  next: ok  third: ok  new: ok
-113322-1   rustc: rejects E0506@8  next: ok  third: ok  new: ok
-115390-1   rustc: rejects E0506@9  next: ok  third: ok  new: ok
-123839-1   rustc: rejects E0506@22  next: ok  third: ok  new: ok
-124070-1   rustc: rejects E0502@16  next: ok  third: ok  new: ok
-124070-3   rustc: rejects E0499@14  next: ok  third: ok  new: ok
-124070-4   rustc: rejects E0499@13  next: ok  third: ok  new: ok
-124254-1   rustc: rejects E0499+E0503@31  next: ok  third: ok  new: ok
-125217-1   rustc: rejects E0502@18  next: rejects E0502@18  third: ok  new: ok
-133539-1   rustc: rejects E0502@20,35  next: ok  third: ok  new: ok
-139930-1   rustc: rejects E0502@11  next: ok  third: ok  new: ok
-148532-1   rustc: rejects E0499@20,22  next: ok  third: ok  new: ok
-148897-1   rustc: rejects E0506@7  next: ok  third: ok  new: ok
-151861-1   rustc: ok  next: ok  third: rejects E0716@19  new: rejects E0716@19
-152526-1   rustc: rejects E0506@14  next: ok  third: ok  new: ok
-160979-1   rustc: rejects E0597@26  next: ok  third: rejects E0597@26  new: rejects E0597@26
-161038-1   rustc: rejects E0506+E0716@35  next: ok  third: rejects E0506@35  new: rejects E0506@35
-161471-1   rustc: rejects E0506@19  next: ok  third: rejects E0506@19  new: rejects E0506@19
-163886-1   rustc: ok  next: ok  third: rejects E0597@29  new: rejects E0597@29
-164337-2   rustc: rejects E0506@16  next: ok  third: rejects E0506@16  new: rejects E0506@16
-164420-1   rustc: rejects E0597@10  next: ok  third: rejects E0597@10  new: rejects E0597@10
-164421-1   rustc: rejects E0502@12,13,14  next: ok  third: rejects E0502@12,13,14  new: rejects E0502@12,13,14
-164546-1   rustc: rejects E0597@20  next: ok  third: rejects E0597@20  new: rejects E0597@20
-167629-1   rustc: ok  next: ok  third: rejects E0502@7  new: rejects E0502@7
-48001-1    rustc: rejects E0499@19  next: rejects E0499@19  third: ok  new: ok
-78940-1    rustc: rejects E0716@12  next: rejects E0716@12  third: ok  new: ok
-116499-1   rustc: rejects E0506@14  next: ok  third: ok  new: ok
-120156-1   rustc: ok  next: ok  third: rejects E0597@14  new: rejects E0597@14
+17462-1    rustc: rejects E0499@11  next: rejects E0499@11  vp-rustc: ok
+21906-1    rustc: rejects E0499@12  next: ok  vp-rustc: ok
+36170-1    rustc: rejects E0499@15  next: ok  vp-rustc: ok
+38614-1    rustc: rejects E0502@8  next: ok  vp-rustc: ok
+45402-1    rustc: rejects E0499@10  next: ok  vp-rustc: ok
+47680-1    rustc: rejects E0499@34,42  next: rejects E0499@34  vp-rustc: ok
+48001-1    rustc: rejects E0499@19  next: rejects E0499@19  vp-rustc: ok
+50029-1    rustc: ok  next: ok  vp-rustc: rejects E0499@11
+51132-1    rustc: rejects E0499@5  next: ok  vp-rustc: ok
+51526-1    rustc: rejects E0502@12  next: ok  vp-rustc: ok
+51545-1    rustc: rejects E0499@5  next: ok  vp-rustc: ok
+51826-1    rustc: rejects E0499@11  next: ok  vp-rustc: ok
+54663-1    rustc: rejects E0499@5  next: ok  vp-rustc: ok
+57165-1    rustc: rejects E0499+E0503@8  next: rejects E0499+E0503@8  vp-rustc: ok
+62013-1    rustc: rejects E0506@18,26  next: ok  vp-rustc: ok
+62170-1    rustc: rejects E0505@12  next: rejects E0505@12  vp-rustc: ok
+63185-1    rustc: rejects E0499@9  next: ok  vp-rustc: ok
+67824-1    rustc: rejects E0499@9  next: rejects E0499@9  vp-rustc: ok
+68934-1    rustc: rejects E0505@20  next: ok  vp-rustc: ok
+70044-1    rustc: rejects E0502@11  next: ok  vp-rustc: ok
+70044-2    rustc: rejects E0502@11  next: ok  vp-rustc: ok
+74068-1    rustc: rejects E0502@7,15  next: ok  vp-rustc: ok
+75112-1    rustc: rejects E0499@16  next: ok  vp-rustc: ok
+78940-1    rustc: rejects E0716@12  next: rejects E0716@12  vp-rustc: ok
+84361-1    rustc: rejects E0499@7  next: ok  vp-rustc: ok
+86842-1    rustc: rejects E0499@15  next: ok  vp-rustc: ok
+87930-1    rustc: rejects E0499@12  next: ok  vp-rustc: ok
+91363-2    rustc: rejects E0499@16  next: rejects E0499@16  vp-rustc: ok
+92038-1    rustc: rejects E0505@4  next: ok  vp-rustc: ok
+92038-3    rustc: rejects E0499@4  next: ok  vp-rustc: ok
+97901-1    rustc: rejects E0506@5  next: ok  vp-rustc: ok
+97901-3    rustc: rejects E0506@8  next: ok  vp-rustc: ok
+112087-1   rustc: rejects E0506@8  next: ok  vp-rustc: ok
+113322-1   rustc: rejects E0506@8  next: ok  vp-rustc: ok
+115390-1   rustc: rejects E0506@9  next: ok  vp-rustc: ok
+116499-1   rustc: rejects E0506@14  next: ok  vp-rustc: ok
+120156-1   rustc: ok  next: ok  vp-rustc: rejects E0597@14
+123839-1   rustc: rejects E0506@22  next: ok  vp-rustc: ok
+124070-1   rustc: rejects E0502@16  next: ok  vp-rustc: ok
+124070-3   rustc: rejects E0499@14  next: ok  vp-rustc: ok
+124070-4   rustc: rejects E0499@13  next: ok  vp-rustc: ok
+124254-1   rustc: rejects E0499+E0503@31  next: ok  vp-rustc: ok
+125217-1   rustc: rejects E0502@18  next: rejects E0502@18  vp-rustc: ok
+133539-1   rustc: rejects E0502@20,35  next: ok  vp-rustc: ok
+139930-1   rustc: rejects E0502@11  next: ok  vp-rustc: ok
+148532-1   rustc: rejects E0499@20,22  next: ok  vp-rustc: ok
+148897-1   rustc: rejects E0506@7  next: ok  vp-rustc: ok
+151861-1   rustc: ok  next: ok  vp-rustc: rejects E0716@19
+152526-1   rustc: rejects E0506@14  next: ok  vp-rustc: ok
+160979-1   rustc: rejects E0597@26  next: ok  vp-rustc: rejects E0597@26
+161038-1   rustc: rejects E0506+E0716@35  next: ok  vp-rustc: rejects E0506@35
+161471-1   rustc: rejects E0506@19  next: ok  vp-rustc: rejects E0506@19
+163886-1   rustc: ok  next: ok  vp-rustc: rejects E0597@29
+164337-2   rustc: rejects E0506@16  next: ok  vp-rustc: rejects E0506@16
+164420-1   rustc: rejects E0597@10  next: ok  vp-rustc: rejects E0597@10
+164421-1   rustc: rejects E0502@12,13,14  next: ok  vp-rustc: rejects E0502@12,13,14
+164546-1   rustc: rejects E0597@20  next: ok  vp-rustc: rejects E0597@20
+167629-1   rustc: ok  next: ok  vp-rustc: rejects E0502@7
 
-== 2024 edition: the same ("ends1" is a build of version 4 without the repair of number 7, which accepts one wrong program more)
-4310 programs, 60 of them here
-17462-1    rustc: rejects E0499@11  next: rejects E0499@11  third: ok  ends1: ok  new: ok
-21906-1    rustc: rejects E0499@12  next: ok  third: ok  ends1: ok  new: ok
-36170-1    rustc: rejects E0499@15  next: ok  third: ok  ends1: ok  new: ok
-38614-1    rustc: rejects E0502@8  next: ok  third: ok  ends1: ok  new: ok
-45402-1    rustc: rejects E0499@10  next: ok  third: ok  ends1: ok  new: ok
-47680-1    rustc: rejects E0499@34,42  next: rejects E0499@34  third: ok  ends1: ok  new: ok
-48001-1    rustc: rejects E0499@19  next: rejects E0499@19  third: ok  ends1: ok  new: ok
-50029-1    rustc: ok  next: ok  third: rejects E0499@11  ends1: rejects E0499@11  new: rejects E0499@11
-51132-1    rustc: rejects E0499@5  next: ok  third: ok  ends1: ok  new: ok
-51526-1    rustc: rejects E0502@12  next: ok  third: ok  ends1: ok  new: ok
-51545-1    rustc: rejects E0499@5  next: ok  third: ok  ends1: ok  new: ok
-51826-1    rustc: rejects E0499@11  next: ok  third: ok  ends1: ok  new: ok
-54663-1    rustc: rejects E0499@5  next: ok  third: ok  ends1: ok  new: ok
-57165-1    rustc: rejects E0499+E0503@8  next: rejects E0499+E0503@8  third: ok  ends1: ok  new: ok
-62170-1    rustc: rejects E0505@12  next: rejects E0505@12  third: ok  ends1: ok  new: ok
-63185-1    rustc: rejects E0499@9  next: ok  third: ok  ends1: ok  new: ok
-67824-1    rustc: rejects E0499@9  next: rejects E0499@9  third: ok  ends1: ok  new: ok
-70044-1    rustc: rejects E0502@11  next: ok  third: ok  ends1: ok  new: ok
-70044-2    rustc: rejects E0502@11  next: ok  third: ok  ends1: ok  new: ok
-74068-1    rustc: rejects E0502@7,15  next: ok  third: ok  ends1: ok  new: ok
-75112-1    rustc: rejects E0499@16  next: ok  third: ok  ends1: ok  new: ok
-78940-1    rustc: rejects E0716@12  next: rejects E0716@12  third: ok  ends1: ok  new: ok
-84361-1    rustc: rejects E0499@7  next: ok  third: ok  ends1: ok  new: ok
-86842-1    rustc: rejects E0499@15  next: ok  third: ok  ends1: ok  new: ok
-87930-1    rustc: rejects E0499@12  next: ok  third: ok  ends1: ok  new: ok
-91363-2    rustc: rejects E0499@16  next: rejects E0499@16  third: ok  ends1: ok  new: ok
-92038-1    rustc: rejects E0505@4  next: ok  third: ok  ends1: ok  new: ok
-92038-3    rustc: rejects E0499@4  next: ok  third: ok  ends1: ok  new: ok
-97901-1    rustc: rejects E0506@5  next: ok  third: ok  ends1: ok  new: ok
-97901-3    rustc: rejects E0506@8  next: ok  third: ok  ends1: ok  new: ok
-112087-1   rustc: rejects E0506@8  next: ok  third: ok  ends1: ok  new: ok
-113322-1   rustc: rejects E0506@8  next: ok  third: ok  ends1: ok  new: ok
-115390-1   rustc: rejects E0506@9  next: ok  third: ok  ends1: ok  new: ok
-116499-1   rustc: rejects E0506@14  next: ok  third: ok  ends1: ok  new: ok
-120156-1   rustc: ok  next: ok  third: rejects E0597@14  ends1: rejects E0597@14  new: rejects E0597@14
-121868-1   rustc: timeout  next: timeout  third: ok  ends1: ok  new: ok
-123839-1   rustc: rejects E0506@22  next: ok  third: ok  ends1: ok  new: ok
-124070-1   rustc: rejects E0502@16  next: ok  third: ok  ends1: ok  new: ok
-124070-3   rustc: rejects E0499@14  next: ok  third: ok  ends1: ok  new: ok
-124070-4   rustc: rejects E0499@13  next: ok  third: ok  ends1: ok  new: ok
-124254-1   rustc: rejects E0499+E0503@31  next: ok  third: ok  ends1: ok  new: ok
-125217-1   rustc: rejects E0502@18  next: rejects E0502@18  third: ok  ends1: ok  new: ok
-126520-1   rustc: rejects E0506@34  next: ok  third: ok  ends1: ok  new: ok
-133539-1   rustc: rejects E0502@20,35  next: ok  third: ok  ends1: ok  new: ok
-139930-1   rustc: rejects E0502@11  next: ok  third: ok  ends1: ok  new: ok
-148532-1   rustc: rejects E0499@20,22  next: ok  third: ok  ends1: ok  new: ok
-148897-1   rustc: rejects E0506@7  next: ok  third: ok  ends1: ok  new: ok
-151861-1   rustc: ok  next: ok  third: rejects E0716@19  ends1: rejects E0716@19  new: rejects E0716@19
-152526-1   rustc: rejects E0506@14  next: ok  third: ok  ends1: ok  new: ok
-160979-1   rustc: rejects E0597@26  next: ok  third: rejects E0597@26  ends1: rejects E0597@26  new: rejects E0597@26
-161038-1   rustc: rejects E0506+E0716@35  next: ok  third: rejects E0506@35  ends1: rejects E0506@35  new: rejects E0506@35
-161471-1   rustc: rejects E0506@19  next: ok  third: rejects E0506@19  ends1: rejects E0506@19  new: rejects E0506@19
-163659-1   rustc: rejects E0499@14  next: ok  third: ok  ends1: ok  new: ok
-163886-1   rustc: ok  next: ok  third: rejects E0597@29  ends1: rejects E0597@29  new: rejects E0597@29
-164337-1   rustc: rejects E0506@11  next: ok  third: rejects E0506@11  ends1: rejects E0506@11  new: rejects E0506@11
-164337-2   rustc: rejects E0506@16  next: ok  third: rejects E0506@16  ends1: rejects E0506@16  new: rejects E0506@16
-164420-1   rustc: rejects E0597@10  next: ok  third: rejects E0597@10  ends1: ok  new: rejects E0597@10
-164421-1   rustc: rejects E0502@12,13,14  next: ok  third: rejects E0502@12,13,14  ends1: rejects E0502@12,13,14  new: rejects E0502@12,13,14
-164546-1   rustc: rejects E0597@20  next: ok  third: rejects E0597@20  ends1: rejects E0597@20  new: rejects E0597@20
-167629-1   rustc: ok  next: ok  third: rejects E0502@7  ends1: rejects E0502@7  new: rejects E0502@7
+== 2024 edition: the same
+4310 programs, 59 of them here
+17462-1    rustc: rejects E0499@11  next: rejects E0499@11  vp-rustc: ok
+21906-1    rustc: rejects E0499@12  next: ok  vp-rustc: ok
+36170-1    rustc: rejects E0499@15  next: ok  vp-rustc: ok
+38614-1    rustc: rejects E0502@8  next: ok  vp-rustc: ok
+45402-1    rustc: rejects E0499@10  next: ok  vp-rustc: ok
+47680-1    rustc: rejects E0499@34,42  next: rejects E0499@34  vp-rustc: ok
+48001-1    rustc: rejects E0499@19  next: rejects E0499@19  vp-rustc: ok
+50029-1    rustc: ok  next: ok  vp-rustc: rejects E0499@11
+51132-1    rustc: rejects E0499@5  next: ok  vp-rustc: ok
+51526-1    rustc: rejects E0502@12  next: ok  vp-rustc: ok
+51545-1    rustc: rejects E0499@5  next: ok  vp-rustc: ok
+51826-1    rustc: rejects E0499@11  next: ok  vp-rustc: ok
+54663-1    rustc: rejects E0499@5  next: ok  vp-rustc: ok
+57165-1    rustc: rejects E0499+E0503@8  next: rejects E0499+E0503@8  vp-rustc: ok
+62170-1    rustc: rejects E0505@12  next: rejects E0505@12  vp-rustc: ok
+63185-1    rustc: rejects E0499@9  next: ok  vp-rustc: ok
+67824-1    rustc: rejects E0499@9  next: rejects E0499@9  vp-rustc: ok
+70044-1    rustc: rejects E0502@11  next: ok  vp-rustc: ok
+70044-2    rustc: rejects E0502@11  next: ok  vp-rustc: ok
+74068-1    rustc: rejects E0502@7,15  next: ok  vp-rustc: ok
+75112-1    rustc: rejects E0499@16  next: ok  vp-rustc: ok
+78940-1    rustc: rejects E0716@12  next: rejects E0716@12  vp-rustc: ok
+84361-1    rustc: rejects E0499@7  next: ok  vp-rustc: ok
+86842-1    rustc: rejects E0499@15  next: ok  vp-rustc: ok
+87930-1    rustc: rejects E0499@12  next: ok  vp-rustc: ok
+91363-2    rustc: rejects E0499@16  next: rejects E0499@16  vp-rustc: ok
+92038-1    rustc: rejects E0505@4  next: ok  vp-rustc: ok
+92038-3    rustc: rejects E0499@4  next: ok  vp-rustc: ok
+97901-1    rustc: rejects E0506@5  next: ok  vp-rustc: ok
+97901-3    rustc: rejects E0506@8  next: ok  vp-rustc: ok
+112087-1   rustc: rejects E0506@8  next: ok  vp-rustc: ok
+113322-1   rustc: rejects E0506@8  next: ok  vp-rustc: ok
+115390-1   rustc: rejects E0506@9  next: ok  vp-rustc: ok
+116499-1   rustc: rejects E0506@14  next: ok  vp-rustc: ok
+120156-1   rustc: ok  next: ok  vp-rustc: rejects E0597@14
+123839-1   rustc: rejects E0506@22  next: ok  vp-rustc: ok
+124070-1   rustc: rejects E0502@16  next: ok  vp-rustc: ok
+124070-3   rustc: rejects E0499@14  next: ok  vp-rustc: ok
+124070-4   rustc: rejects E0499@13  next: ok  vp-rustc: ok
+124254-1   rustc: rejects E0499+E0503@31  next: ok  vp-rustc: ok
+125217-1   rustc: rejects E0502@18  next: rejects E0502@18  vp-rustc: ok
+126520-1   rustc: rejects E0506@34  next: ok  vp-rustc: ok
+133539-1   rustc: rejects E0502@20,35  next: ok  vp-rustc: ok
+139930-1   rustc: rejects E0502@11  next: ok  vp-rustc: ok
+148532-1   rustc: rejects E0499@20,22  next: ok  vp-rustc: ok
+148897-1   rustc: rejects E0506@7  next: ok  vp-rustc: ok
+151861-1   rustc: ok  next: ok  vp-rustc: rejects E0716@19
+152526-1   rustc: rejects E0506@14  next: ok  vp-rustc: ok
+160979-1   rustc: rejects E0597@26  next: ok  vp-rustc: rejects E0597@26
+161038-1   rustc: rejects E0506+E0716@35  next: ok  vp-rustc: rejects E0506@35
+161471-1   rustc: rejects E0506@19  next: ok  vp-rustc: rejects E0506@19
+163659-1   rustc: rejects E0499@14  next: ok  vp-rustc: ok
+163886-1   rustc: ok  next: ok  vp-rustc: rejects E0597@29
+164337-1   rustc: rejects E0506@11  next: ok  vp-rustc: rejects E0506@11
+164337-2   rustc: rejects E0506@16  next: ok  vp-rustc: rejects E0506@16
+164420-1   rustc: rejects E0597@10  next: ok  vp-rustc: rejects E0597@10
+164421-1   rustc: rejects E0502@12,13,14  next: ok  vp-rustc: rejects E0502@12,13,14
+164546-1   rustc: rejects E0597@20  next: ok  vp-rustc: rejects E0597@20
+167629-1   rustc: ok  next: ok  vp-rustc: rejects E0502@7

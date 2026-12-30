@@ -12,6 +12,10 @@ structure Gen where
   region : Nat := 0
   /-- Expressions like `(a, (b, c))` are made in one instruction. rustc needs two for this if both are tuples. -/
   nested : Bool := true
+  /-- Values are moved out from behind a reference, as `mem::replace` does it. rustc only allows this in `unsafe` code. -/
+  takes : Bool := true
+  /-- Then a new value is put there. Only a wrong version does not do it. -/
+  refill : Bool := true
 abbrev G := StateM Gen
 instance : Inhabited Ty := ⟨.int⟩
 instance : Inhabited Operand := ⟨.const 0⟩
@@ -420,13 +424,50 @@ def boxTy : G Ty := do
     if (← rand 4) = 0 then t ← wrap t
   return t
 
-/-- Code for a function with this signature and these variables. -/
-def randBody (P₀ : Ctx) : G Fn := do
+/-- Moves a value out from behind a reference, and puts another one there. This one can also come from behind a reference, so there
+is `mem::replace` and `mem::swap`. The code begins at node `n`. The second result: the variables that probably have a value after
+it. -/
+def randTakes (P : Ctx) (init : List Var) (n : Node) : G (List Instr × List Var) := do
+  let behind := P.places.filter fun p => p.mutable P && !p.owned P
+  -- mostly with variables that nothing refers to: otherwise most of these programs would be wrong
+  let free := fun (x : Var) => !P.code.any fun | .assign _ (.ref _ _ q) _ => q.var == x | _ => false
+  let careful := (← rand 6) ≠ 0
+  let same := fun (p q : Place) => (p.ty P).map Ty.erase == (q.ty P).map Ty.erase && !p.overlaps q
+  let boxes := behind.filter fun p => init.contains p.var && (p.ty P).any fun t => t != .int
+  let some p ← pick? boxes | return ([], init)
+  -- first a place for the value
+  let some d ← pick? (P.places.filter fun d => d.mutable P && same d p && (d.path = [] || init.contains d.var) &&
+    (!careful || !d.owned P || free d.var)) | return ([], init)
+  let mut code : List (Place × Expr) := [(d, .op (.move p))]
+  let mut init := if d.path = [] then d.var :: init else init
+  let mut p := p
+  for _ in List.range (← rand 3) do
+    if let some q ← pick? (behind.filter fun q => init.contains q.var && same p q) then
+      code := code ++ [(p, .op (.move q))]
+      p := q
+  if (← get).refill then
+    let mut found := none
+    for _ in List.range 4 do
+      if !found.any Expr.moves then found ← randExpr P (init.filter fun x => !careful || free x) (if (← get).nested then 3 else 1) ((p.ty P).getD .int)
+    let some e := found.filter Expr.moves | return ([], init)
+    code := code ++ [(p, e)]
+    init := init.filter (!(moved (.make e)).contains ·)
+  return (code.zipIdx.map fun ((p, e), j) => .assign p (.make e) (n + j + 1), init)
+
+/-- Code for a function with this signature and these variables. With `swaps` it is mostly about moving values out from behind
+references. -/
+def randBody (P₀ : Ctx) (swaps : Bool := false) : G Fn := do
+  let mut P₀ := P₀
+  -- variables for what is behind a reference
+  if (← get).takes ∧ (← rand 2) = 0 then
+    if let some p ← pick? (P₀.places.filter fun p => p.mutable P₀ && !p.owned P₀ && (p.ty P₀).any fun t => t != .int) then
+      let t := (p.ty P₀).getD .int
+      P₀ := { P₀ with F := { P₀.F with locals := P₀.F.locals ++ [← rename t, ← rename t] } }
   let params := P₀.F.sig.inputs.length
   let mut stack := []
   for x in List.range P₀.vars.length do
     if x > params ∧ (← rand 3) = 0 then stack := x :: stack
-  let branchy := (← rand 2) = 0
+  let branchy := !swaps ∧ (← rand 2) = 0
   let gives := (← rand 3) = 0
   let extra := (if P₀.K.length < 2 then 5 else 2) + (← rand (if branchy then 16 else 8))
   let len := stack.length + (P₀.vars.length - params) + 3 + extra + 2
@@ -472,6 +513,14 @@ def randBody (P₀ : Ctx) : G Fn := do
         if n + rest.length + 3 < len then
           P := P.push i
           pending := rest
+          continue
+    if (← get).takes ∧ (← rand (if swaps then 2 else 5)) = 0 then
+      let (code, init') ← randTakes P init n
+      if let i :: rest := code then
+        if n + rest.length + 3 < len then
+          P := P.push i
+          pending := rest
+          init := init'
           continue
     let mut (i, init') ← randInstr branchy gives P stack init n len
     -- something behind a reference is only dropped if the next instruction puts a new value there
@@ -616,6 +665,21 @@ def repair (K : Crate) (inputs : List Int) : Nat → Crate
           | none => K
           | some m => repair (K.set f { F with code := F.code.set n (.goto m) }) inputs k
 
+/-- One function that is mostly about moving values out from behind references. It has a few values of the same type, and references
+to some of them. -/
+def randSwaps : G Crate := do
+  modify fun g => { g with region := 1 }
+  let t ← match ← rand 6 with
+    | 0 | 1 => pure (.box .int)
+    | 2 => pure (.sum .int (.pair (.box .int) .int))
+    | 3 => pure (.ref (← fresh) .shr (.box .int))
+    | _ => boxTy
+  let r : Ty := .ref (← fresh) .mut (← rename t)
+  let mut more : List Ty := []
+  if (← rand 3) = 0 then more := [.ref (← fresh) .mut (← rename r)]
+  let vars := [.int, .box .int, .box .int, t, ← rename t, ← rename t, r, ← rename r, ← rename t, ← rename t] ++ more
+  return [← randBody (swaps := true) { K := [], F := { sig := ⟨0, [], [], .int⟩, locals := vars, code := [] }, certain := (← rand 2) = 0 }]
+
 /-- One function as in the earlier stages, or `main` and one or two others. -/
 def randCrate : G Crate := do
   let main : Sig := ⟨0, [], [], .int⟩
@@ -636,6 +700,30 @@ def randCrate : G Crate := do
     let F := { F with locals := ← randLocals K F.sig }
     K := K.set i (← randBody { K, F, index := i, certain })
   if (← rand 5) = 0 then return K else declare K
+
+/-- The instruction moves a value out from behind a reference. -/
+def takes (P : Ctx) : Instr → Bool
+  | .assign _ (.make (.op (.move p))) _ => !p.owned P
+  | _ => false
+
+/-- With 35, the program is still called valid if nothing is put in the place of such a value. -/
+def validWrong (kind : Nat) (K : Crate) : Bool :=
+  if kind ≠ 35 then K.valid else K.all fun F =>
+    let P : Ctx := { K, F }
+    F.sig.closed && F.inRange K && F.code.all fun i => i.regular F && match i with
+      | .assign d (.make (.op (.move p))) _ => if !takes P i then i.wellTyped P else
+        d.mutable P && p.mutable P && (d.ty P).isSome && (d.ty P).map Ty.erase == (p.ty P).map Ty.erase && !d.overlaps p
+      | i => i.wellTyped P
+
+/-- Two instructions that are the same as `d = mem::replace(&mut p, e)`: the first one, at node `n`, moves the value out of `p`,
+and the second one, to which the program only gets from there, stores `e`. The result must not change `e`. So `d` is a variable:
+with `*d` it could be in what `e` moves. -/
+def replaces (P : Ctx) (n : Node) : Option (Place × Place × Expr) := do
+  let some (.assign d (.make (.op (.move p))) m) := P.code[n]? | none
+  let some (.assign _ (.make e) next) := P.code[m]? | none
+  guard (!p.owned P && !takes P (.assign p (.make e) next) && m ≠ 0 && (P.code.filter (·.succs.contains m)).length = 1)
+  guard (d.path = [] && e.places.all (·.var ≠ d.var))
+  return (d, p, e)
 
 open VP.Sanity
 /-- This version is not wrong: to use a part of a variable is to use all of it, as in rustc. -/
@@ -770,9 +858,10 @@ where
     | .ref r _ t => r :: firsts t
     | .named _ co inv => co ++ inv
 
-/-- The facts, or a wrong version of them, with two rules of rustc that ask for more. The theorem does not need them. To use a
-part of a variable is to use all of it (`wholeUses`). And for each call the types of the parameters have to make sense, as in
-`implied`. `Facts.lean` has this for our own functions, but for rustc `Box::new` is a call, too. -/
+/-- The facts, or a wrong version of them, with three rules of rustc that ask for more. The theorem does not need them. To use a
+part of a variable is to use all of it (`wholeUses`). For each call the types of the parameters have to make sense, as in
+`implied`. `Facts.lean` has this for our own functions, but for rustc `Box::new` is a call, too. And what comes out of
+`mem::replace` has the type of the place, in which there is already the new value. -/
 def likeRustc (P : Ctx) (kind : Nat := 0) : VP.Facts :=
   let f := broken P (broken P P.facts wholeUses) kind
   let boxes := P.nodes.flatMap fun (n, i) => match i with
@@ -780,7 +869,12 @@ def likeRustc (P : Ctx) (kind : Nat := 0) : VP.Facts :=
       | some s, some (.box t) => (within [] s t).map fun (a, b) => (a, b, mid n)
       | _, _ => [])
     | _ => []
-  { f with subset_base := tab3 (f.subset_base.toList ++ boxes) }
+  let replaced := P.nodes.flatMap fun (n, _) => match replaces P n with
+    | some (d, p, e) => (match (Rvalue.make e).ty P, p.ty P, d.ty P with
+      | some s, some t, some u => (s.sub false t ++ t.sub false u).map fun (a, b) => (a, b, mid n)
+      | _, _, _ => [])
+    | none => []
+  { f with subset_base := tab3 (f.subset_base.toList ++ boxes ++ replaced) }
 where
   /-- `s` is the type of the argument, `t` the one in the new box. The type of the parameter is between them. -/
   within (all : List Region) : Ty → Ty → List (Region × Region)
@@ -821,9 +915,18 @@ structure Verdict where
   both : Array (Nat × Nat)
   undeclared : Array (Nat × Nat × Nat)
 
-/-- `rustcs`: with the facts of rustc, where they ask for more. -/
-def verdict (P : Ctx) (kind : Nat := 0) (rustcs : Bool := false) : Option Verdict := do
+/-- Testing/Native.lean writes the drop of a place `p` behind a reference as a call with `&mut p`. This needs all of `p`, but
+the drop itself leaves alone what is behind a reference in `p`. -/
+def dropsByCall (P : Ctx) (f : VP.Facts) : VP.Facts :=
+  { f with loan_invalidated_at := tab2 (f.loan_invalidated_at.toList ++ P.nodes.flatMap fun (n, i) => match i with
+      | .drop p _ => if p.owned P then [] else
+          (P.loans.filter fun (_, l) => (⟨p, .deep, true⟩ : Access).conflicts P l).map fun (l, _) => (start n, l)
+      | _ => []) }
+
+/-- `rustcs`: with the facts of rustc, where they ask for more. `calls`: for the program as Testing/Native.lean writes it. -/
+def verdict (P : Ctx) (kind : Nat := 0) (rustcs : Bool := false) (calls : Bool := false) : Option Verdict := do
   let f := if rustcs then likeRustc P kind else broken P P.facts kind
+  let f := if calls then dropsByCall P f else f
   let d := brokenDirections P kind
   let all := (P.nodes.flatMap fun (n, _) => P.loans.map fun (l, _) => (l, start n)).toArray
   let official ← VP.check f

@@ -50,6 +50,15 @@ awk '{ runs++; n[$NF]++; if (/-/) freed++; if (/ [1-9]\.0/) calls++ }
      END { printf "%d programs, %d runs at each level: %d get to the end, %d end with a panic, %d are aborted, %d are stopped;\n", runs / 4, runs,
            n["end"], n["panic"], n["abort"], n["stopped"]
            printf "in %d a function is called, and in %d memory is freed\n", calls, freed }' "$work"/*/model
+# The function fPF is function F of program P, and its block bNx1 does what node N says. A run is "P RUN: F.N=VALUE F.N ... END".
+for d in "$work"/*/; do
+    awk '/pub fn f[0-9]+\(/ { match($0, /fn f[0-9]+/); f = substr($0, RSTART + 4, RLENGTH - 4); p = substr(f, 1, length(f) - 1); f = substr(f, length(f)) }
+         /^  b[0-9]+x1 = .*(take_behind|std::mem::replace)\(/ { split($1, n, /[bx]/); at[p " " f "." n[2]] = /std::mem::replace/ ? 2 : 1 }
+         FNR != NR { moved = replaced = 0
+                     for (i = 3; i <= NF; i++) { sub(/=.*/, "", $i); k = at[$1 " " $i]; if (k) moved = 1; if (k == 2) replaced = 1 }
+                     print moved, replaced }' "$d/p.rs" "$d/model"
+done | awk '{ moved += $1; replaced += $2 }
+            END { printf "in %d a value is moved out from behind a reference, in %d of them by `mem::replace`\n", moved, replaced }'
 if cat "$work"/*/bad* 2> /dev/null; then status=1; else echo "All runs are the same as in the model."; fi
 if seq 1 11 | xargs -P "${PROCESSES:-16}" -I{} bash -c 'wrong {}'; then echo "Each of 11 mistakes in the model was noticed."; else status=1; fi
 exit $status

@@ -10,11 +10,11 @@
 #               of the function.
 #   lifetimes   puts other lifetimes into a SHARE of all signatures. Most of these are wrong then, or the callers.
 #
-# Prints what only one of the two compilers rejects: lines, or for lifetimes the first lines of functions, because
-# several places can be to blame for a wrong lifetime. With the path of another VP_RUSTC, an earlier one for
-# example, that one is taken in place of rustc, and everything they print is compared. `mini` takes half a minute,
-# `crates` about 4 minutes and 3 GB. Needs rustc/build.sh. JOBS=N limits the compilers that run at once. Nothing but
-# build scripts and procedural macros is run.
+# Prints what only one of the two compilers rejects: the first lines of functions, and except for lifetimes also the
+# lines with errors. (Several places can be to blame for a wrong lifetime.) With the path of another VP_RUSTC, one with a
+# change for example, that one is taken in place of rustc, and everything they print is compared. `mini` takes half a
+# minute, `crates` about 4 minutes and 3 GB, with `ends` 10 minutes. Needs rustc/build.sh. JOBS=N limits the compilers
+# that run at once. Nothing but build scripts and procedural macros is run.
 set -euo pipefail
 
 # As RUSTC_WRAPPER: runs the compiler, and writes down how it was called for a library.

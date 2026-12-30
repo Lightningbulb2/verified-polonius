@@ -40,9 +40,10 @@ The words that come up again and again, in the sense in which this project uses 
 | **outline** | A short description of a function, together with a proposed answer: where each lifetime matters, and where each loan can be used |
 | **quick check** | The proved program `accept`. It verifies an outline. "Yes" means that there are no errors; "no" means that it does not know |
 | **exact checker** | The proved programs `check` and `checkBoth`. They find exactly the errors that the rules define |
+| **open loan** | A loan that seems to be in conflict with something. The quick check leaves it to the exact checker |
 | **compact facts** | Facts in which a relation that holds everywhere is one row and not one for each point |
 | **condition** | A relation between lifetimes that a closure needs, and that the function around it has to prove |
-| **both ways** | A test build, `vp-rustc-compare`, does everything twice: in the fast way and as rustc did it before. The results have to be the same |
+| **both ways** | A test build, `vp-rustc-compare`, does everything twice: in the fast way and in the usual one of rustc. The results have to be the same |
 | **core language** | The part of Rust that `safety-proof` is about, defined in `Lang.lean` |
 | **go wrong** | What a program of the core language never does if the theorem applies: use freed memory, follow a dangling reference, use a variable without a value, look into the wrong variant of an enum, or do something that makes no sense |
 | **black box** | A type that a function treats as unknown, such as a type parameter or a `Vec`. The theorem holds whatever is put in its place, if that is in the core language, too |

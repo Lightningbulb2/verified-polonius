@@ -1,57 +1,91 @@
-The same as compare-crates.txt for wrong programs.
+The same as compare-crates.txt for wrong programs. The compiler that does everything twice, in the fast way and in the usual one, and
+stops if the two do not fit together, is compared with vp-rustc: they have to print the same. Then outlinetest compares the outlines
+with the facts. A library was compiled several times if a change made it wrong for another reason, and each time counts here.
 
-== all of rustc's tests in tests/ui (50 crash with every compiler in this mode or because of unfinished features; 1 is out of time)
- 22,401 compilations
-  8,647   ended with 0
- 13,703   ended with 1
-    283 skipped
-     50   ended with 101
-      1   ended with None
-loans at ends: return 33454, unwinding 32812, coroutine dropped 817, tail call 3, yield 151
-   68,605 functions have an outline
-   68,605 of these outlines describe the function
-   68,028 are accepted by the quick check, in 0.03 s
-      577 more are accepted under conditions, which the creators of these closures have to fulfil
-        0 have errors according to the exact checker, which takes 0.80 s for all
-    2,052 more functions have no outline, because rustc saw that the quick check would say no
-The 7 functions of anon-const-type-of-issue-158818.rs are missing here: it is compiled with -Zthreads=0, and several threads wrote into
-one file. With one thread, all 7 outlines describe their functions. That makes 68,612.
+== all of rustc's tests in tests/ui (rustc/compare-ui.py)
+DIFFERENT: reborrow/custom_marker_mut_field_borrow.rs: crash, now rejected
+DIFFERENT: reborrow/custom_marker_place_conflict_field.rs: crash, now rejected
+ 22401 compilations
+  9254   accepted
+ 13099   rejected
+   283 skipped, needs a proc macro of the test suite
+    47   crash
+     1   timeout
+     2 DIFFERENT
+   73,415 functions have an outline
+   73,415 of these outlines describe the function
+   72,616 are accepted by the quick check, in 0.03 s
+      799 more are accepted under conditions, which the creators of these closures have to fulfil
+        0 have errors according to the exact checker, which takes 0.83 s for all
+      732 more functions have no outline, because rustc saw that the quick check would say no
 
-== real libraries with inserted errors (rustc/insert-errors.py --kind borrows --share 0.5 --seed 1)
+== real libraries with inserted errors (rustc/insert-errors.sh crates borrows)
    1234 libraries
  848438 borrows added
-  11909 lines with wrong borrows or lifetimes, says rustc
-     39 lines that only rustc rejects
+  11870 lines with wrong borrows or lifetimes, says the compiler that does everything twice
+      0 lines that only the compiler that does everything twice rejects
       0 lines that only vp-rustc rejects
-loans at ends: return 1160120, unwinding 1155907, coroutine dropped 8823, tail call 0, yield 0
-4.7G
-  944,680 functions have an outline
-  944,680 of these outlines describe the function
-  929,937 are accepted by the quick check, in 1.09 s
-   14,743 more are accepted under conditions, which the creators of these closures have to fulfil
-        0 have errors according to the exact checker, which takes 23.47 s for all
-    8,790 more functions have no outline, because rustc saw that the quick check would say no
-all outlines are right
+1,416,134 functions have an outline
+1,416,134 of these outlines describe the function
+1,391,863 are accepted by the quick check, in 1.16 s
+   24,271 more are accepted under conditions, which the creators of these closures have to fulfil
+        0 have errors according to the exact checker, which takes 22.80 s for all
+    1,270 more functions have no outline, because rustc saw that the quick check would say no
 
-== real libraries with inserted errors (rustc/insert-errors.py --kind ends --share 0.5 --seed 1)
-crash or out of time: comrak-1.4.0: rustc 1, vp-rustc None
-crash or out of time: libbz2-rs-sys-0.2.8: rustc 1, vp-rustc None
-crash or out of time: naga-31.0.1: rustc 1, vp-rustc None
-crash or out of time: nu-protocol-0.118.0: rustc 1, vp-rustc None
-crash or out of time: rustfft-6.4.1: rustc 1, vp-rustc None
-crash or out of time: rustpython-parser-0.4.0: rustc 1, vp-rustc None
+== real libraries with inserted errors (rustc/insert-errors.sh crates ends)
+something else is printed: ash-0.38.0+1.3.281
+crash or out of time: ash-0.38.0+1.3.281: the compiler that does everything twice None, vp-rustc 1
+something else is printed: bindgen-0.73.2
+crash or out of time: bindgen-0.73.2: the compiler that does everything twice None, vp-rustc 1
+something else is printed: boa_engine-0.22.0
+crash or out of time: boa_engine-0.22.0: the compiler that does everything twice None, vp-rustc 1
+crash or out of time: comrak-1.4.0: the compiler that does everything twice None, vp-rustc None
+something else is printed: cranelift-codegen-0.139.1
+crash or out of time: cranelift-codegen-0.139.1: the compiler that does everything twice None, vp-rustc 1
+something else is printed: cranelift-codegen-meta-0.139.1
+crash or out of time: cranelift-codegen-meta-0.139.1: the compiler that does everything twice None, vp-rustc 1
+something else is printed: egui-0.38.1
+crash or out of time: egui-0.38.1: the compiler that does everything twice None, vp-rustc 1
+crash or out of time: icu_collator-2.3.1: the compiler that does everything twice None, vp-rustc None
+crash or out of time: libbz2-rs-sys-0.2.8: the compiler that does everything twice None, vp-rustc None
+crash or out of time: minijinja-3.1.0: the compiler that does everything twice None, vp-rustc None
+crash or out of time: naga-31.0.1: the compiler that does everything twice None, vp-rustc None
+something else is printed: nu-parser-0.118.0
+crash or out of time: nu-parser-0.118.0: the compiler that does everything twice None, vp-rustc 1
+crash or out of time: nu-protocol-0.118.0: the compiler that does everything twice None, vp-rustc None
+something else is printed: ra_ap_hir_ty-0.0.373
+crash or out of time: ra_ap_hir_ty-0.0.373: the compiler that does everything twice None, vp-rustc 1
+something else is printed: rav1e-0.8.1
+crash or out of time: rav1e-0.8.1: the compiler that does everything twice None, vp-rustc 1
+something else is printed: regalloc2-0.15.4
+crash or out of time: regalloc2-0.15.4: the compiler that does everything twice None, vp-rustc 1
+crash or out of time: rustfft-6.4.1: the compiler that does everything twice None, vp-rustc None
+crash or out of time: rustpython-parser-0.4.0: the compiler that does everything twice None, vp-rustc None
+something else is printed: taffy-0.17.0
+crash or out of time: taffy-0.17.0: the compiler that does everything twice None, vp-rustc 1
+crash or out of time: tera-2.4.0: the compiler that does everything twice None, vp-rustc None
+something else is printed: walrus-0.29.1
+crash or out of time: walrus-0.29.1: the compiler that does everything twice None, vp-rustc 1
+something else is printed: wasm-bindgen-macro-support-0.2.131
+crash or out of time: wasm-bindgen-macro-support-0.2.131: the compiler that does everything twice None, vp-rustc 1
+something else is printed: wgpu-core-31.0.1
+crash or out of time: wgpu-core-31.0.1: the compiler that does everything twice None, vp-rustc 1
+something else is printed: zlib-rs-0.6.10
+crash or out of time: zlib-rs-0.6.10: the compiler that does everything twice None, vp-rustc 1
+something else is printed: zlib-rs-0.6.10
+crash or out of time: zlib-rs-0.6.10: the compiler that does everything twice None, vp-rustc 1
+something else is printed: zune-jpeg-0.5.19
+crash or out of time: zune-jpeg-0.5.19: the compiler that does everything twice None, vp-rustc 1
    1234 libraries
- 848438 borrows added
- 450067 lines with wrong borrows or lifetimes, says rustc
-    349 lines that only rustc rejects
-      6 lines that only vp-rustc rejects
-      6 crash or out of time
-loans at ends: return 1212937, unwinding 1208730, coroutine dropped 9784, tail call 0, yield 0
-4.2G
-  823,036 functions have an outline
-  823,036 of these outlines describe the function
-  806,558 are accepted by the quick check, in 0.45 s
-   16,478 more are accepted under conditions, which the creators of these closures have to fulfil
-        0 have errors according to the exact checker, which takes 9.64 s for all
-  136,214 more functions have no outline, because rustc saw that the quick check would say no
-all outlines are right
+ 848469 borrows added
+ 397983 lines with wrong borrows or lifetimes, says the compiler that does everything twice
+      0 lines that only the compiler that does everything twice rejects
+      0 lines that only vp-rustc rejects
+     17 libraries for which something else is printed
+     26 crash or out of time
+1,626,307 functions have an outline
+1,626,307 of these outlines describe the function
+1,456,078 are accepted by the quick check, in 2.02 s
+  170,229 more are accepted under conditions, which the creators of these closures have to fulfil
+        0 have errors according to the exact checker, which takes 299.10 s for all
+    9,583 more functions have no outline, because rustc saw that the quick check would say no

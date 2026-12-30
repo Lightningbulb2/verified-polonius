@@ -256,7 +256,7 @@ def Place.owned (p : Place) : Bool := (P.ty p.var).owned p.path
 def Place.mutable (p : Place) : Bool := (P.ty p.var).mutable p.path
 
 /-- `none` if the operand is not allowed: only what consists of numbers and shared references is copied, and
-nothing is moved out of a reference. -/
+nothing is moved out of a reference (but see `Rvalue.taken`). -/
 def Operand.ty : Operand → Option Ty
   | .const _ => some .int
   | .copy p => (p.ty P).filter Ty.isCopy
@@ -274,8 +274,17 @@ def Expr.ty : Expr → Option Ty
   | .left a u => do some (.sum (← a.ty) u)
   | .right t b => do some (.sum t (← b.ty))
 
-/-- `none` if the expression is not allowed: only what may be changed is borrowed mutably. -/
+def Place.overlaps (p q : Place) : Bool :=
+  p.var == q.var && (p.path.isSuffixOf q.path || q.path.isSuffixOf p.path)
+
+/-- The place behind a reference that `e` moves a value out of, as `mem::replace` does. -/
+def Rvalue.taken : Rvalue → Option Place
+  | .make (.op (.move p)) => if p.owned P then none else some p
+  | _ => none
+
+/-- `none` if the expression is not allowed: only what may be changed is borrowed mutably, or moved to another place. -/
 def Rvalue.ty : Rvalue → Option Ty
+  | .make (.op (.move p)) => if p.mutable P then p.ty P else none
   | .make e => e.ty P
   | .ref r .shr p => (p.ty P).map (.ref r .shr)
   | .ref r .mut p => if p.mutable P then (p.ty P).map (.ref r .mut) else none
@@ -308,12 +317,15 @@ def Program.filled (p : Place) (n : Node) : Bool :=
   | _ => false
 
 /-- What rustc's type checker makes sure of, and two properties of the MIR that it makes. A place behind a
-reference is only dropped to put a new value there at once (`*r = b` becomes `drop(*r); *r = move b`). And a new reference is
-not stored in what it points to, as in `x.0 = &x`: rustc takes another variable for it first. The
+reference is only dropped to put a new value there at once (`*r = b` becomes `drop(*r); *r = move b`), and a value is
+only moved out of it for the same reason. rustc never does the latter, but `mem::replace` consists of it. And a new
+reference is not stored in what it points to, as in `x.0 = &x`: rustc takes another variable for it first. The
 lifetimes in the types of both sides of an assignment are not compared here: that is the task of the borrow
 checker. -/
 def Instr.wellTyped : Instr → Bool
-  | .assign p e _ => p.mutable P && (p.ty P).isSome && !e.around p && (e.ty P).map Ty.erase == (p.ty P).map (Ty.erase ∘ e.goal)
+  | .assign p e n => p.mutable P && (p.ty P).isSome && !e.around p &&
+      (e.ty P).map Ty.erase == (p.ty P).map (Ty.erase ∘ e.goal) &&
+      (e.taken P).all fun q => !p.overlaps q && Program.filled P q n
   | .drop p n => p.mutable P && (p.ty P).isSome && (p.owned P || Program.filled P p n)
   | .switch o _ _ => o.ty P == some .int
   | .test p _ _ => p.owned P && (p.ty P).isSome

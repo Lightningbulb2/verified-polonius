@@ -12,9 +12,13 @@ second time, with these types written out (`opened`).
 What a drop does depends on the type, which is only known here if it stands for a type parameter. The call is then written as
 one of a function `drop of T`. The two crates have functions `drop_...` for this, which get a value and do nothing with it, so
 that their code is that of the drop, with the calls of the destructors. The right one is found by the shape of the type: the
-types with destructors in the test all have different shapes. A type without such a function has no destructors inside.
+types with destructors in the test all have different shapes. A type without such a function has no destructors inside. In the same
+way, the functions `default_...` are the implementations of `Default::default`.
+
+`mem::swap`, `mem::replace`, `mem::take`, `Option::take` and `Option::replace` are those of `Safety/Library.lean`.
 -/
 import Testing.Read
+import Safety.Library
 
 namespace Safety.Testing
 
@@ -31,6 +35,14 @@ structure Known where
   /-- The number of variables that rustc knows. Those of written-out drops come after them, and `opened` can have others. -/
   vars : Nat
   calls : Array String
+
+/-- The functions of the standard library, with their names in rustc. -/
+def standard : List Known :=
+  [("std::mem::swap", Library.swap, #[]), ("std::mem::replace", Library.replace, #[]),
+    ("std::mem::take", Library.take, #["std::default::Default::default"]),
+    ("std::option::Option::<T>::take", Library.optionTake, #[]),
+    ("std::option::Option::<T>::replace", Library.optionReplace, #[])].map fun (name, real, calls) =>
+    { name, crate := "", real, opened := real.fn, params := [some 0], vars := real.fn.vars.length, calls }
 
 /-- Where the first type has a lifetime or a black box, and what the second one has there. -/
 def pairs : Ty → Ty → Option (List (Region × Region) × List (Nat × List Region × Ty))
@@ -108,7 +120,7 @@ structure Instance where
   real : Real
   args : List Ty
   φ : Filling
-  /-- More than one function `drop_...` has this shape. -/
+  /-- More than one function `drop_...` or `default_...` has this shape. -/
   unclear : Bool
 
 def Instance.fn (I : Instance) : Fn := I.φ.fn I.real.generic
@@ -127,12 +139,13 @@ def link (all : List Known) (first : Known) : List Instance := Id.run do
       let actual := ((g.at ρ).output :: (g.at ρ).inputs).map (I.φ.ty G)
       let name := k.calls[f - 1]?.getD ""
       let drop := name.startsWith "drop of "
-      let called := if drop then all.filter fun c => (c.name.drop c.crate.length).startsWith "drop_" else
+      let byType := if drop then some "drop_" else if name = "std::default::Default::default" then some "default_" else none
+      let called : List Known := if let some start := byType then all.filter fun c => (c.name.drop c.crate.length).startsWith start else
         ((all.find? (·.name = k.crate ++ name)) <|> all.find? (·.name = name)).toList
       match called.filterMap fun c => (solve c actual).map (c, ·) with
       | (c, ρ, args, new) :: others =>
         let j := (out.findIdx? fun J => J.name = c.name && J.args == args).getD out.size
-        if j = out.size then out := out.push ⟨c.name, c, c.real, args, filling c args new, drop && others ≠ []⟩
+        if j = out.size then out := out.push ⟨c.name, c, c.real, args, filling c args new, byType.isSome && others ≠ []⟩
         calls := (n, j, ρ) :: calls
       | [] =>
         let (r, ρ) := simple actual (if drop then [.drop ⟨1, []⟩ 1, .assign ⟨0, []⟩ (.make (.op (.const 0))) 2, .ret] else [.resume])
@@ -173,7 +186,7 @@ def readCrate (crate path : String) : IO (List Known) := do
 
 def main : List String → IO UInt32
   | start :: crates => do
-    let all := (← crates.mapM fun c => do
+    let all := standard ++ (← crates.mapM fun c => do
       let [crate, path] := c.splitOn "=" | throw (.userError "PREFIX=PATH expected")
       readCrate crate path).flatten
     let some first := all.find? (·.name = start) | throw (.userError s!"no function {start}")
@@ -183,7 +196,7 @@ def main : List String → IO UInt32
     let mut n := 0
     for I in is do
       let bad := [(I.real.passes, "the function does not pass"), (I.fn.valid K, "the instance is not valid"),
-        (I.φ.fits I.real.generic K I.real.known, "does not fit"), (!I.unclear, "not clear which type is dropped")].filterMap fun (b, s) => if b then none else some s
+        (I.φ.fits I.real.generic K I.real.known, "does not fit"), (!I.unclear, "not clear for which type")].filterMap fun (b, s) => if b then none else some s
       if bad ≠ [] then good := false
       IO.println s!"{n}: {I.name}{if I.args = [] then "" else s!" for {", ".intercalate (I.args.map show')}"}{String.join (bad.map (" -- " ++ ·))}"
       n := n + 1

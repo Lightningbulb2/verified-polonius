@@ -3,114 +3,136 @@ $ scripts/link.sh
 0: start
 1: destructors
 2: lists
-3: first for &'0 i32
-4: slot::Slot::<T>::new for &'0 i32
-5: longer for i32
-6: store for i32
-7: twice for i32
-8: slot::Slot::<T>::get_mut for &'0 i32
-9: both for &'0 i32
-10: or for &'0 i32
-11: slot_of for Box<i32>
-12: swap for &'0 i32, (<i32 | (Box<i32>, i32)>, (i32, i32))
-13: slot_of for &'0 i32
-14: slot_of for (<i32 | (&'0 i32, i32)>, (i32, i32))
-15: slot::View::<'a, T>::new for (<i32 | (&'0 i32, i32)>, (i32, i32))
-16: slot::View::<'a, T>::read for (<i32 | (&'0 i32, i32)>, (i32, i32))
-17: slot::Slot::<T>::get for &'0 i32
-18: or for Box<i32>
-19: swap for &'0 mut Box<i32>, i32
-20: shorter
-21: hold for &'0 &'1 i32
-22: first for &'0 &'1 i32
-23: longer for &'0 i32
-24: slot::Slot::<T>::new for &'0 &'1 i32
-25: deep for &'0 i32
-26: keep for &'0 i32
-27: count for &'0 i32
-28: slot::Slot::<T>::set for &'0 i32
-29: last for i32
-30: slot::drop_slot for Box<i32>
-31: maybe
-32: is
-33: moved
-34: slot_of for (&'0 mut i32, (i32, i32))
-35: take for (<i32 | ((&'0 mut i32, (i32, i32)), i32)>, (i32, i32))
-36: replaced
-37: one_of
-38: slot::Later::<'a>::new
-39: slot_of for (i32, (&'0 mut i32, i32))
-40: count for (<i32 | ((i32, (&'0 mut i32, i32)), i32)>, (i32, i32))
-41: take for (<i32 | ((i32, (&'0 mut i32, i32)), i32)>, (i32, i32))
-42: choose for (&'0 mut i32, i32)
-43: take for (&'0 mut i32, i32)
-44: <First<'_> as std::ops::Drop>::drop
-45: <Second<'_> as std::ops::Drop>::drop
-46: <Outer<'_> as std::ops::Drop>::drop
-47: slot::drop_later
-48: slot::drop_slot for (i32, (&'0 mut i32, i32))
-49: <Third<'_> as std::ops::Drop>::drop
-50: slot::drop_slot for (&'0 mut i32, (i32, i32))
-51: push for (&'0 mut i32, i32)
-52: rest for (&'0 mut i32, i32)
-53: end for (&'0 mut i32, i32)
-54: reversed for (&'0 mut i32, i32)
-55: take for rec 0 of ((<i32 | (Box<#1>, i32)>, i32), (((&'0 mut i32, i32), (#0, i32)), i32))
-56: push for &'0 i32
-57: push for i32
-58: at for &'0 i32, i32
-59: rest for i32
-60: flip for <i32 | ((&'0 mut i32, i32), i32)>
-61: leftmost for <i32 | ((&'0 mut i32, i32), i32)>
-62: down
-63: drop_node for (&'0 mut i32, i32)
-64: drop_list for (&'0 mut i32, i32)
-65: drop_tree for <i32 | ((&'0 mut i32, i32), i32)>
-66: drop without a destructor: &'1 i32
-67: slot::Edit::<'a, T>::new for &'0 i32
-68: slot::Edit::<'a, T>::write for &'0 i32
-69: slot::Edit::<'a, T>::done for &'0 i32
-70: slot::View::<'a, T>::new for &'0 i32
-71: slot::View::<'a, T>::read for &'0 i32
-72: slot::Slot::<T>::into for &'0 i32
-73: slot::drop_slot for &'0 i32
-74: slot::Slot::<T>::new for Box<i32>
-75: slot::Slot::<T>::set for Box<i32>
-76: drop without a destructor: Box<i32>
-77: slot::Slot::<T>::new for (<i32 | (&'0 i32, i32)>, (i32, i32))
-78: slot::Slot::<T>::set for (<i32 | (&'0 i32, i32)>, (i32, i32))
-79: slot::drop_slot for (<i32 | (&'0 i32, i32)>, (i32, i32))
-80: slot::Slot::<T>::get for (<i32 | (&'0 i32, i32)>, (i32, i32))
-81: slot::Slot::<T>::into for Box<i32>
-82: drop without a destructor: &'1 mut Box<i32>
-83: drop without a destructor: i32
-84: drop without a destructor: &'1 &'2 i32
-85: slot::Slot::<T>::set for &'0 &'1 i32
-86: put_and_need for i32
-87: take for Box<i32>
-88: take for (Box<i32>, ((&'0 mut i32, i32), i32))
-89: slot::Slot::<T>::new for (&'0 mut i32, (i32, i32))
-90: slot::Slot::<T>::set for (&'0 mut i32, (i32, i32))
-91: drop_second
-92: slot::Slot::<T>::new for (i32, (&'0 mut i32, i32))
-93: slot::Slot::<T>::set for (i32, (&'0 mut i32, i32))
-94: drop_first
-95: slot::<Later<'a> as std::ops::Drop>::drop
-96: drop_list for &'0 i32
-97: drop_node for &'0 i32
-98: drop_list for i32
-99: drop_node for i32
-100: drop_perhaps
-101: outermost
-102: need for Box<i32>
-103: first for Box<i32>
-104: drop_plain
-105: core::panicking::panic_default_msg (code not known: panics)
-106 functions, instances of 66
+3: exchanges
+4: first for &'0 i32
+5: slot::Slot::<T>::new for &'0 i32
+6: longer for i32
+7: store for i32
+8: twice for i32
+9: slot::Slot::<T>::get_mut for &'0 i32
+10: both for &'0 i32
+11: or for &'0 i32
+12: slot_of for Box<i32>
+13: swap for &'0 i32, (<i32 | (Box<i32>, i32)>, (i32, i32))
+14: slot_of for &'0 i32
+15: slot_of for (<i32 | (&'0 i32, i32)>, (i32, i32))
+16: slot::View::<'a, T>::new for (<i32 | (&'0 i32, i32)>, (i32, i32))
+17: slot::View::<'a, T>::read for (<i32 | (&'0 i32, i32)>, (i32, i32))
+18: slot::Slot::<T>::get for &'0 i32
+19: or for Box<i32>
+20: swap for &'0 mut Box<i32>, i32
+21: shorter
+22: hold for &'0 &'1 i32
+23: first for &'0 &'1 i32
+24: longer for &'0 i32
+25: slot::Slot::<T>::new for &'0 &'1 i32
+26: deep for &'0 i32
+27: keep for &'0 i32
+28: count for &'0 i32
+29: slot::Slot::<T>::set for &'0 i32
+30: last for i32
+31: slot::drop_slot for Box<i32>
+32: maybe
+33: is
+34: moved
+35: slot_of for (&'0 mut i32, (i32, i32))
+36: take for (<i32 | ((&'0 mut i32, (i32, i32)), i32)>, (i32, i32))
+37: replaced
+38: one_of
+39: slot::Later::<'a>::new
+40: slot_of for (i32, (&'0 mut i32, i32))
+41: count for (<i32 | ((i32, (&'0 mut i32, i32)), i32)>, (i32, i32))
+42: take for (<i32 | ((i32, (&'0 mut i32, i32)), i32)>, (i32, i32))
+43: choose for (&'0 mut i32, i32)
+44: take for (&'0 mut i32, i32)
+45: <First<'_> as std::ops::Drop>::drop
+46: <Second<'_> as std::ops::Drop>::drop
+47: <Outer<'_> as std::ops::Drop>::drop
+48: slot::drop_later
+49: slot::drop_slot for (i32, (&'0 mut i32, i32))
+50: <Third<'_> as std::ops::Drop>::drop
+51: slot::drop_slot for (&'0 mut i32, (i32, i32))
+52: push for (&'0 mut i32, i32)
+53: rest for (&'0 mut i32, i32)
+54: end for (&'0 mut i32, i32)
+55: reversed for (&'0 mut i32, i32)
+56: take for rec 0 of ((<i32 | (Box<#1>, i32)>, i32), (((&'0 mut i32, i32), (#0, i32)), i32))
+57: push for &'0 i32
+58: push for i32
+59: at for &'0 i32, i32
+60: rest for i32
+61: flip for <i32 | ((&'0 mut i32, i32), i32)>
+62: leftmost for <i32 | ((&'0 mut i32, i32), i32)>
+63: down
+64: drop_node for (&'0 mut i32, i32)
+65: drop_list for (&'0 mut i32, i32)
+66: drop_tree for <i32 | ((&'0 mut i32, i32), i32)>
+67: std::mem::swap for &'0 i32
+68: std::mem::replace for &'0 i32
+69: std::mem::take for i32
+70: std::option::Option::<T>::replace for &'0 i32
+71: has
+72: std::option::Option::<T>::take for &'0 i32
+73: empty for &'0 i32
+74: std::mem::take for <i32 | (&'0 i32, i32)>
+75: std::mem::replace for (&'0 mut i32, i32)
+76: std::mem::swap for (&'0 mut i32, i32)
+77: std::option::Option::<T>::take for (&'0 mut i32, i32)
+78: take for <i32 | ((&'0 mut i32, i32), i32)>
+79: reverse for &'0 i32
+80: pop for &'0 i32
+81: mirror for &'0 i32
+82: leftmost for &'0 i32
+83: drop without a destructor: &'1 i32
+84: slot::Edit::<'a, T>::new for &'0 i32
+85: slot::Edit::<'a, T>::write for &'0 i32
+86: slot::Edit::<'a, T>::done for &'0 i32
+87: slot::View::<'a, T>::new for &'0 i32
+88: slot::View::<'a, T>::read for &'0 i32
+89: slot::Slot::<T>::into for &'0 i32
+90: slot::drop_slot for &'0 i32
+91: slot::Slot::<T>::new for Box<i32>
+92: slot::Slot::<T>::set for Box<i32>
+93: drop without a destructor: Box<i32>
+94: slot::Slot::<T>::new for (<i32 | (&'0 i32, i32)>, (i32, i32))
+95: slot::Slot::<T>::set for (<i32 | (&'0 i32, i32)>, (i32, i32))
+96: slot::drop_slot for (<i32 | (&'0 i32, i32)>, (i32, i32))
+97: slot::Slot::<T>::get for (<i32 | (&'0 i32, i32)>, (i32, i32))
+98: slot::Slot::<T>::into for Box<i32>
+99: drop without a destructor: &'1 mut Box<i32>
+100: drop without a destructor: i32
+101: drop without a destructor: &'1 &'2 i32
+102: slot::Slot::<T>::set for &'0 &'1 i32
+103: put_and_need for i32
+104: take for Box<i32>
+105: take for (Box<i32>, ((&'0 mut i32, i32), i32))
+106: slot::Slot::<T>::new for (&'0 mut i32, (i32, i32))
+107: slot::Slot::<T>::set for (&'0 mut i32, (i32, i32))
+108: drop_second
+109: slot::Slot::<T>::new for (i32, (&'0 mut i32, i32))
+110: slot::Slot::<T>::set for (i32, (&'0 mut i32, i32))
+111: drop_first
+112: slot::<Later<'a> as std::ops::Drop>::drop
+113: drop_list for &'0 i32
+114: drop_node for &'0 i32
+115: drop_list for i32
+116: drop_node for i32
+117: drop_perhaps
+118: outermost
+119: default_number
+120: default_perhaps for &'0 i32
+121: std::option::Option::<T>::take for Box<rec 1 of ((<i32 | (Box<#1>, i32)>, i32), ((&'0 i32, (#0, i32)), i32))>
+122: std::mem::replace for <i32 | (Box<rec 1 of ((<i32 | (Box<#1>, i32)>, i32), ((&'0 i32, (#0, i32)), i32))>, i32)>
+123: std::mem::swap for Box<rec 0 of (<(&'0 i32, i32) | (Box<#0>, (Box<#0>, i32))>, i32)>
+124: need for Box<i32>
+125: first for Box<i32>
+126: drop_plain
+127: core::panicking::panic_default_msg (code not known: panics)
+128 functions, instances of 79
 the conditions of the theorem: met
-run with inputs []: end after 4150 steps, a panic went on in 4 functions
-run with inputs [1]: end after 4173 steps, a panic went on in 4 functions
-run with inputs [0, 1]: end after 4150 steps, a panic went on in 4 functions
+run with inputs []: end after 5646 steps, a panic went on in 4 functions
+run with inputs [1]: end after 5669 steps, a panic went on in 4 functions
+run with inputs [0, 1]: end after 5646 steps, a panic went on in 4 functions
 run with inputs [1, 0, 1, 1]: end after 1050 steps, a panic went on in 2 functions
 0: other
 1: worse
@@ -130,5 +152,21 @@ run with inputs []: end after 187 steps, a panic went on in 4 functions
 run with inputs [1]: end after 187 steps, a panic went on in 4 functions
 run with inputs [0, 1]: end after 187 steps, a panic went on in 4 functions
 run with inputs [1, 0, 1, 1]: end after 187 steps, a panic went on in 4 functions
+0: third
+1: fussy
+2: <Second<'_> as std::ops::Drop>::drop
+3: std::mem::take for ((&'0 mut i32, i32), (i32, (i32, i32)))
+4: <First<'_> as std::ops::Drop>::drop
+5: default_fussy
+6: core::panicking::panic_default_msg (code not known: panics)
+7 functions, instances of 7
+the conditions of the theorem: met
+run with inputs []: end after 66 steps, a panic went on in 4 functions
+run with inputs [1]: end after 66 steps, a panic went on in 4 functions
+run with inputs [0, 1]: end after 66 steps, a panic went on in 4 functions
+run with inputs [1, 0, 1, 1]: end after 66 steps, a panic went on in 4 functions
+start, on this machine: end, with a panic
+other, on this machine: end, with a panic
+third, on this machine: end, with a panic
 
 exit 0

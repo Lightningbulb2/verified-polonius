@@ -178,41 +178,46 @@ def Real.passes (r : Real) : Bool :=
     | some out => out.loanErrors.isEmpty && out.subsetErrors.isEmpty
     | none => false
 
-/-- **A program that passes the check never goes wrong.** Take a program in which each function `F` is an instance of a function
-`r` that passed the check: black boxes are filled, and for each call there is a function in the program whose signature fits to
-the one that was used in the check. The first function is `main`, and it has no parameters. Run the program with any inputs, for
-any number of steps: then it can go on, or it is at its end. It does not access or free a freed cell, follow a reference to
-something that was moved away or dropped, use a value that is not there, look into the wrong variant of an enum, or anything else
-that `Err` lists. It is enough to check each generic function once.
+/-- What the check finds out about a function with black boxes. `C` has the function itself, and those that it calls, of which
+only the signatures matter. -/
+structure Generic.Good (G : Generic) (C : Crate) : Prop where
+  valid : G.fn.valid C = true
+  clean : G.clean (fun f => C[f]?.map Fn.sig) = true
+  accepted : ∀ loan point, ¬ VP.Alpha.BothError (G.fn.facts C) G.fn.directions loan point
+  declared : ∀ a b point, ¬ VP.Spec.SubsetError (G.fn.facts C) a b point
+  filled : ∃ g, G.fn.fills g = true
+  tested : ∃ g, G.fn.tests g = true
 
-Nobody has to trust `Safety/Facts.lean` or the check for this. What has to be trusted is that `K` is the program. -/
-theorem rustc_safe {K : Crate} (valid : K.valid = true) (main : ∃ F, K[0]? = some F ∧ F.sig.inputs = [])
-    (checked : ∀ F ∈ K, ∃ (r : Real) (φ : Filling), r.passes = true ∧ F = φ.fn r.generic ∧ φ.fits r.generic K r.known = true)
+theorem Real.good {r : Real} (passes : r.passes = true) : r.generic.Good r.context := by
+  simp only [Real.passes, Bool.and_eq_true] at passes
+  obtain ⟨⟨⟨⟨⟨valid, clean⟩, covered⟩, filled⟩, tested⟩, checked⟩ := passes
+  cases h : VP.Alpha.checkBoth r.facts r.directions with
+  | none => rw [h] at checked; cases checked
+  | some out =>
+    rw [h] at checked
+    simp only [Bool.and_eq_true, Array.isEmpty_iff] at checked
+    have h := no_errors h checked.1 checked.2
+    have h := r.accepted valid covered h.1 h.2
+    exact ⟨valid, clean, h.1, h.2, ⟨fun n => r.written.solve[n]?.join, filled⟩, ⟨fun n => r.written.search[n]?.join, tested⟩⟩
+
+/-- A program that consists of instances of such functions never goes wrong. -/
+theorem good_safe {K : Crate} (valid : K.valid = true) (main : ∃ F, K[0]? = some F ∧ F.sig.inputs = [])
+    (good : ∀ F ∈ K, ∃ (G : Generic) (C : Crate) (φ : Filling), G.Good C ∧ F = φ.fn G ∧
+      φ.fits G K (fun f => C[f]?.map Fn.sig) = true)
     (inputs : List Int) {m : Machine} (reached : Reaches K (K.start inputs) m) : ∃ next, m.step K = .ok next := by
   have both : ∀ F ∈ K, (∀ loan point, ¬ VP.Alpha.BothError (F.facts K) F.directions loan point) ∧
       ∀ a b point, ¬ VP.Spec.SubsetError (F.facts K) a b point := by
     intro F hF
-    obtain ⟨r, φ, passes, rfl, fits⟩ := checked F hF
-    simp only [Real.passes, Bool.and_eq_true] at passes
-    obtain ⟨⟨⟨⟨⟨valid', clean⟩, covered⟩, _⟩, _⟩, checked⟩ := passes
-    cases h : VP.Alpha.checkBoth r.facts r.directions with
-    | none => rw [h] at checked; cases checked
-    | some out =>
-      rw [h] at checked
-      simp only [Bool.and_eq_true, Array.isEmpty_iff] at checked
-      have h := no_errors h checked.1 checked.2
-      have h := r.accepted valid' covered h.1 h.2
-      exact Filling.accepted valid' (List.all_eq_true.1 valid _ hF) clean fits h.1 h.2
+    obtain ⟨G, C, φ, H, rfl, fits⟩ := good F hF
+    exact Filling.accepted H.valid (List.all_eq_true.1 valid _ hF) H.clean fits H.accepted H.declared
   have filled : ∀ F ∈ K, ∃ g, F.fills g = true := by
     intro F hF
-    obtain ⟨r, φ, passes, rfl, _⟩ := checked F hF
-    simp only [Real.passes, Bool.and_eq_true] at passes
-    exact ⟨_, Filling.filled (G := r.generic) (g := fun n => r.written.solve[n]?.join) passes.1.1.2⟩
+    obtain ⟨G, C, φ, H, rfl, _⟩ := good F hF
+    exact H.filled.imp fun g => Filling.filled
   have tested : ∀ F ∈ K, ∃ g, F.tests g = true := by
     intro F hF
-    obtain ⟨r, φ, passes, rfl, _⟩ := checked F hF
-    simp only [Real.passes, Bool.and_eq_true] at passes
-    exact ⟨_, Filling.tested (G := r.generic) (g := fun n => r.written.search[n]?.join) passes.1.2⟩
+    obtain ⟨G, C, φ, H, rfl, _⟩ := good F hF
+    exact H.tested.imp fun g => Filling.tested
   have accepted := fun F hF => (both F hF).1
   have declared := fun F hF => (both F hF).2
   obtain ⟨M, first, params⟩ := main
@@ -224,6 +229,21 @@ theorem rustc_safe {K : Crate} (valid : K.valid = true) (main : ∃ F, K[0]? = s
   cases h : m.step K with
   | ok next => exact ⟨next, rfl⟩
   | error e => cases e <;> contradiction
+
+/-- **A program that passes the check never goes wrong.** Take a program in which each function `F` is an instance of a function
+`r` that passed the check: black boxes are filled, and for each call there is a function in the program whose signature fits to
+the one that was used in the check. The first function is `main`, and it has no parameters. Run the program with any inputs, for
+any number of steps: then it can go on, or it is at its end. It does not access or free a freed cell, follow a reference to
+something that was moved away or dropped, use a value that is not there, look into the wrong variant of an enum, or anything else
+that `Err` lists. It is enough to check each generic function once.
+
+Nobody has to trust `Safety/Facts.lean` or the check for this. What has to be trusted is that `K` is the program. -/
+theorem rustc_safe {K : Crate} (valid : K.valid = true) (main : ∃ F, K[0]? = some F ∧ F.sig.inputs = [])
+    (checked : ∀ F ∈ K, ∃ (r : Real) (φ : Filling), r.passes = true ∧ F = φ.fn r.generic ∧ φ.fits r.generic K r.known = true)
+    (inputs : List Int) {m : Machine} (reached : Reaches K (K.start inputs) m) : ∃ next, m.step K = .ok next :=
+  good_safe valid main (fun F hF =>
+    let ⟨r, φ, passes, same, fits⟩ := checked F hF
+    ⟨r.generic, r.context, φ, Real.good passes, same, fits⟩) inputs reached
 
 /-! ## Undeclared relations in today's borrow checker
 

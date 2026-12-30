@@ -1,125 +1,126 @@
 unchanged	-	-	-	it compiles
-word-62-bits	VP/Word.lean	82	theorem testBit_pow2	Type mismatch: After simplification, term
-word-unit-drops-last	VP/Word.lean	293	theorem testBit_unitBits	`grind` failed
-word-64-items	VP/Word.lean	82	theorem testBit_pow2	Type mismatch: After simplification, term
 word-image-cache	VP/Word.lean	253	theorem testBit_orImage	`grind` failed
-flow-one-pass	VP/Fixpoint.lean	236	theorem flowGo_done	Invalid alternative name `case6`: There are no unhandled alternatives
-flowback-one-pass	VP/Fixpoint.lean	196	theorem flowBackGo_steps	Application type mismatch: The argument
-flowback-low	VP/Fixpoint.lean	261	theorem flowBackGo_done	`grind` failed
+word-64-items	VP/Word.lean	82	theorem testBit_pow2	Type mismatch: After simplification, term
+word-unit-drops-last	VP/Word.lean	293	theorem testBit_unitBits	`grind` failed
+word-62-bits	VP/Word.lean	82	theorem testBit_pow2	Type mismatch: After simplification, term
+flow-one-pass	VP/Fixpoint.lean	336	theorem flowGo_done	Invalid alternative name `case6`: There are no unhandled alternatives
 moves-jumps-ignored	VP/Moves.lean	152	theorem heads_spec	omega could not prove the goal:
-moves-self-loop-straight	VP/Moves.lean	132	theorem of_starts_eq_zero	omega could not prove the goal:
 moves-same-point	VP/Moves.lean	405	theorem flags?_some	Application type mismatch: The argument
+moves-self-loop-straight	VP/Moves.lean	132	theorem of_starts_eq_zero	omega could not prove the goal:
+flowback-one-pass	VP/Fixpoint.lean	266	theorem flowBackGo_steps	Application type mismatch: The argument
+flowback-low	VP/Fixpoint.lean	361	theorem flowBackGo_done	`grind` failed
 moves-limit-late	VP/Moves.lean	413	theorem flags?_some	omega could not prove the goal:
 moves-at-assignment	VP/Moves.lean	410	theorem flags?_some	omega could not prove the goal:
 moves-head	VP/Moves.lean	383	theorem flags?_some	omega could not prove the goal:
 moves-never	VP/Moves.lean	383	theorem flags?_some	omega could not prove the goal:
+spread-wrong-way	VP/Fixpoint.lean	445	theorem Edges.spread_eq	Application type mismatch: The argument
 moves-tree-parents	VP/Moves.lean	382	theorem flags?_some	omega could not prove the goal:
 moves-tree-children	VP/Moves.lean	382	theorem flags?_some	omega could not prove the goal:
 moves-64-direct	VP/Moves.lean	484	theorem errors?_some	Application type mismatch: The argument
 moves-skip-between-groups	VP/Moves.lean	284	theorem chunks?_some	omega could not prove the goal:
-flow-self-loop	VP/Fixpoint.lean	234	theorem flowGo_done	`grind` failed
-moves-tree-access	VP/Moves.lean	371	theorem flags?_some	Application type mismatch: The argument
 moves-report-source	VP/Moves.lean	207	theorem mem_reportAll	Too many variable names provided at alternative `case1`: 7 provided, but 6 expected
 live-def-kills-use	VP/Live.lean	293	theorem useChunk?_some	Application type mismatch: The argument
 live-no-kill	VP/Live.lean	293	theorem useChunk?_some	Application type mismatch: The argument
-moves-assign-before	VP/Moves.lean	260	theorem chunk?_some	Application type mismatch: The argument
 live-skip-between-groups	VP/Live.lean	222	theorem loops_use	Tactic `rfl` failed: The left-hand side
+moves-tree-access	VP/Moves.lean	371	theorem flags?_some	Application type mismatch: The argument
+moves-assign-before	VP/Moves.lean	260	theorem chunk?_some	Application type mismatch: The argument
 live-drop-anywhere	VP/Live.lean	387	theorem dropChunk?_some	Application type mismatch: The argument
-live-drop-moves	VP/Live.lean	316	theorem initChunk?_some	Application type mismatch: The argument
 live-drop-exit	VP/Live.lean	373	theorem dropChunk?_some	Application type mismatch: The argument
+live-drop-moves	VP/Live.lean	316	theorem initChunk?_some	Application type mismatch: The argument
 live-drop-assign	VP/Live.lean	305	theorem initChunk?_some	Unknown identifier `h`
 live-drop-children	VP/Live.lean	358	theorem dropChunk?_some	`grind` failed
-live-init-skip-between-groups	VP/Live.lean	226	theorem loops_init	Tactic `rfl` failed: The left-hand side
 live-drop-skip-between-groups	VP/Live.lean	229	theorem loops_drop	Tactic `rfl` failed: The left-hand side
+live-init-skip-between-groups	VP/Live.lean	226	theorem loops_init	Tactic `rfl` failed: The left-hand side
 live-universal-source	VP/Live.lean	446	theorem testBit_orNodes_from	`grind` failed
-live-universal-everywhere	VP/Live.lean	490	theorem image?_some	Type mismatch: After simplification, term
-subset-two-universals	VP/Filter.lean	350	theorem subsets?_some	omega could not prove the goal:
 subset-any-first	VP/Filter.lean	292	theorem anyPair_false	No functional induction theorem for `anyPair`, or function is mutually recursive
+subset-two-universals	VP/Filter.lean	350	theorem subsets?_some	omega could not prove the goal:
+live-universal-everywhere	VP/Live.lean	490	theorem image?_some	Type mismatch: After simplification, term
+flow-self-loop	VP/Fixpoint.lean	334	theorem flowGo_done	`grind` failed
 subset-known-direct	VP/Filter.lean	318	theorem mem_subsetChunk?	Tactic `subst` failed: invalid equality proof, it is not of the form (x = t) or (t = x)
 subset-known-reverse	VP/Filter.lean	321	theorem mem_subsetChunk?	`grind` failed
 subset-skip-between-groups	VP/Filter.lean	333	theorem subsetChunks?_chunked	Tactic `rfl` failed: The left-hand side
 loan-skip-between-groups	VP/Filter.lean	606	theorem mem_loanChunks?	unsolved goals
 loan-tables-bit	VP/Filter.lean	472	theorem tables?_some	omega could not prove the goal:
 loan-tables-start	VP/Filter.lean	471	theorem tables?_some	omega could not prove the goal:
-loan-tables-earlier	VP/Filter.lean	467	theorem tables?_some	Tactic `split` failed: Could not split an `if` or `match` expression in the type
 loan-tables-stale	VP/Filter.lean	613	theorem mem_loanChunks?	omega could not prove the goal:
+loan-tables-earlier	VP/Filter.lean	467	theorem tables?_some	Tactic `split` failed: Could not split an `if` or `match` expression in the type
 loan-tables-offset	VP/Filter.lean	613	theorem mem_loanChunks?	invalid `▸` notation, expected result type of cast is 
 loan-tables-first-point	VP/Filter.lean	489	theorem testBit_common	Tactic `rewrite` failed: Did not find an occurrence of the pattern
 loan-tables-not-read	VP/Filter.lean	502	theorem mem_pointsOf	`grind` failed
+rows-skip4-one-more	VP/Rows.lean	441	theorem skip4_run	Tactic `rewrite` failed: Did not find an occurrence of the pattern
+rows-run-any-points	VP/Rows.lean	548	theorem fullRun_run	Function expected at
+rows-skip4-past-end	VP/Rows.lean	520	def Rel3.static?	Expected type must not contain free variables
+rows-run-misses-last	VP/Rows.lean	558	theorem fullRun_run	Tactic `rewrite` failed: Did not find an occurrence of the pattern
+rows-run-past-end	VP/Rows.lean	529	def fullRun	Expected type must not contain free variables
+rows-skip4-second	VP/Rows.lean	446	theorem skip4_run	Tactic `rewrite` failed: Did not find an occurrence of the pattern
+rows-skip4-first	VP/Rows.lean	451	theorem skip4_run	Tactic `rewrite` failed: Did not find an occurrence of the pattern
+rows-run-start	VP/Rows.lean	605	def baseGo	`simp` made no progress
+rows-run-one-more	VP/Rows.lean	608	def baseGo	Expected type must not contain free variables
+rows-partial-row	VP/Rows.lean	171	def Rel2.fold?	Expected type must not contain free variables
+rows-partial-row3	VP/Rows.lean	196	def Rel3.fold?	Expected type must not contain free variables
 loan-static-direct	VP/Filter.lean	567	theorem mem_loanChunk?	Application type mismatch: The argument
-rows-skip4-one-more	VP/Rows.lean	453	theorem skip4_run	Tactic `rewrite` failed: Did not find an occurrence of the pattern
-rows-skip4-past-end	VP/Rows.lean	532	def Rel3.static?	Expected type must not contain free variables
-loan-kill-at-target	VP/Filter.lean	584	theorem mem_loanChunk?	(deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached
-rows-run-any-points	VP/Rows.lean	560	theorem fullRun_run	Function expected at
-rows-run-misses-last	VP/Rows.lean	570	theorem fullRun_run	Tactic `rewrite` failed: Did not find an occurrence of the pattern
-rows-run-past-end	VP/Rows.lean	541	def fullRun	Expected type must not contain free variables
-rows-skip4-second	VP/Rows.lean	458	theorem skip4_run	Tactic `rewrite` failed: Did not find an occurrence of the pattern
-rows-skip4-first	VP/Rows.lean	463	theorem skip4_run	Tactic `rewrite` failed: Did not find an occurrence of the pattern
-rows-run-start	VP/Rows.lean	617	def baseGo	`simp` made no progress
-rows-run-one-more	VP/Rows.lean	620	def baseGo	Expected type must not contain free variables
-rows-partial-row	VP/Rows.lean	173	def Rel2.fold?	Expected type must not contain free variables
-rows-skip1-half	VP/Rows.lean	410	theorem skip1_run	(deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached
-rows-partial-row3	VP/Rows.lean	198	def Rel3.fold?	Expected type must not contain free variables
-rows-partial-edge	VP/Rows.lean	262	def Rel2.edges?	Expected type must not contain free variables
-rows-range-edges	VP/Rows.lean	745	theorem Rel2.edgesGo_eq	`grind` failed
-rows-refuses-last	VP/Rows.lean	732	theorem Rel1.go_eq	`grind` failed
-rows-empty	VP/Rows.lean	667	theorem Rel3.isEmpty_iff	omega could not prove the goal:
+rows-range-edges	VP/Rows.lean	733	theorem Rel2.edgesGo_eq	`grind` failed
+rows-partial-edge	VP/Rows.lean	260	def Rel2.edges?	Expected type must not contain free variables
+rows-refuses-last	VP/Rows.lean	720	theorem Rel1.go_eq	`grind` failed
+rows-empty	VP/Rows.lean	655	theorem Rel3.isEmpty_iff	omega could not prove the goal:
 pairs-no-suspicion	VP/Subsets.lean	105	theorem Facts.static?_some	`grind` failed
 pairs-not-exact	VP/Subsets.lean	131	theorem Facts.base?_some	`grind` failed
-rows-self-pair	VP/Rows.lean	990	theorem staticGo_answer	Tactic `rewrite` failed: Did not find an occurrence of the pattern
-rows-static-forgets-pairs	VP/Rows.lean	1023	theorem Rel3.static?_answer	Type mismatch
-rows-base-forgets-pairs	VP/Rows.lean	1185	theorem Rel3.base?_answer	Type mismatch
 pairs-wrong-number	VP/Subsets.lean	131	theorem Facts.base?_some	`grind` failed
 pairs-reversed	VP/Subsets.lean	69	theorem Facts.everywhere?_some	Application type mismatch: The argument
+loan-kill-at-target	VP/Filter.lean	584	theorem mem_loanChunk?	(deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached
 pairs-first-origin	VP/Subsets.lean	65	theorem Facts.everywhere?_some	`grind` failed
 pairs-neighbours	VP/Subsets.lean	65	theorem Facts.everywhere?_some	`grind` failed
 pairs-range	VP/Subsets.lean	50	theorem Facts.everywhere?_some	Type mismatch
-pairs-one-point	VP/Subsets.lean	47	theorem Facts.everywhere?_some	unsolved goals
 pairs-hide-rows	VP/Subsets.lean	101	theorem Facts.static?_some	Application type mismatch: The argument
+rows-self-pair	VP/Rows.lean	978	theorem staticGo_answer	Tactic `rewrite` failed: Did not find an occurrence of the pattern
+pairs-one-point	VP/Subsets.lean	47	theorem Facts.everywhere?_some	unsolved goals
+rows-static-forgets-pairs	VP/Rows.lean	1011	theorem Rel3.static?_answer	Type mismatch
+rows-base-forgets-pairs	VP/Rows.lean	1173	theorem Rel3.base?_answer	Type mismatch
+rows-skip1-half	VP/Rows.lean	398	theorem skip1_run	(deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached
 slots-ignore-taken	VP/Slots.lean	286	theorem colorAll_seated	Too many variable names provided at alternative `case1`: 8 provided, but 6 expected
 slots-universal-present	VP/Slots.lean	477	theorem slots?_upto	Application type mismatch: The argument
-slots-about-to-be-live	VP/Slots.lean	477	theorem slots?_upto	Application type mismatch: The argument
 slots-groups-clash	VP/Slots.lean	477	theorem slots?_upto	Application type mismatch: The argument
 slots-count	VP/Slots.lean	294	theorem colorAll_seated	Application type mismatch: The argument
 slots-live-of-first-group	VP/Slots.lean	477	theorem slots?_upto	Application type mismatch: The argument
+slots-about-to-be-live	VP/Slots.lean	477	theorem slots?_upto	Application type mismatch: The argument
 slots-first-group-only	VP/Slots.lean	408	theorem foldPresent_push	unsolved goals
 init-issue-skipped	VP/Init.lean	540	theorem initRows_upto	Invalid projection: Projection operates on structure-like types with fields. The expression
-init-edges-stay	VP/Init.lean	547	theorem initRows_upto	Application type mismatch: The argument
 init-base-skipped	VP/Init.lean	540	theorem initRows_upto	Invalid projection: Projection operates on structure-like types with fields. The expression
-init-issue-overwrites	VP/Init.lean	548	theorem initRows_upto	Application type mismatch: The argument
-init-only-itself	VP/Init.lean	548	theorem initRows_upto	Application type mismatch: The argument
+init-edges-stay	VP/Init.lean	547	theorem initRows_upto	Application type mismatch: The argument
 init-not-cleared	VP/Init.lean	543	theorem initRows_upto	Too many variable names provided at alternative `case2`: 15 provided, but 14 expected
 init-sources-stay	VP/Init.lean	547	theorem initRows_upto	Application type mismatch: The argument
-init-not-transitive	VP/Init.lean	547	theorem initRows_upto	Application type mismatch: The argument
-init-present-stay	VP/Init.lean	547	theorem initRows_upto	Application type mismatch: The argument
+init-only-itself	VP/Init.lean	548	theorem initRows_upto	Application type mismatch: The argument
+init-issue-overwrites	VP/Init.lean	548	theorem initRows_upto	Application type mismatch: The argument
 init-last-decides	VP/Init.lean	543	theorem initRows_upto	Application type mismatch: The argument
+init-present-stay	VP/Init.lean	547	theorem initRows_upto	Application type mismatch: The argument
 init-earlier-parts	VP/Init.lean	329	theorem asks_bitsOf	Tactic `subst` failed: did not find equation for eliminating 'h'
+init-not-transitive	VP/Init.lean	547	theorem initRows_upto	Application type mismatch: The argument
 init-last-part	VP/Init.lean	646	theorem initialParts_eq	'change' tactic failed, pattern
 init-same-part	VP/Init.lean	606	theorem append_tables	Tactic `rewrite` failed: Did not find an occurrence of the pattern
 solve-no-successors	VP/Solve.lean	796	theorem pass_spec	Tactic `rewrite` failed: Did not find an occurrence of the pattern
-solve-no-closure	VP/Solve.lean	376	theorem has_addRow	Application type mismatch: The argument
 solve-one-pass	VP/Solve.lean	822	theorem loop_spec	Type mismatch
+solve-no-closure	VP/Solve.lean	376	theorem has_addRow	Application type mismatch: The argument
 solve-no-absorb	VP/Solve.lean	392	theorem has_addRow	Application type mismatch: The argument
 solve-loan-rows-open	VP/Solve.lean	393	theorem has_addRow	Application type mismatch: The argument
+solve-add-first-word	VP/Solve.lean	376	theorem has_addRow	Application type mismatch: The argument
 solve-always-copy	VP/Solve.lean	667	theorem visit_spec	Application type mismatch: The argument
 solve-empty-first-word	VP/Solve.lean	667	theorem visit_spec	Application type mismatch: The argument
-solve-add-first-word	VP/Solve.lean	376	theorem has_addRow	Application type mismatch: The argument
 solve-absorb-first-word	VP/Solve.lean	393	theorem has_addRow	Application type mismatch: The argument
 solve-sum-misses-last	VP/Solve.lean	721	theorem sumAt_eq	Tactic `rewrite` failed: Did not find an occurrence of the pattern
+exact-kill-at-target	VP/Exact.lean	602	theorem run?_some	Tactic `rewrite` failed: Did not find an occurrence of the pattern
+exact-origin1-dead	VP/Exact.lean	602	theorem run?_some	Tactic `rewrite` failed: Did not find an occurrence of the pattern
 solve-sum-first-word	VP/Solve.lean	721	theorem sumAt_eq	Tactic `rewrite` failed: Did not find an occurrence of the pattern
+exact-error-when-dead	VP/Exact.lean	491	theorem meet_iff	Tactic `rewrite` failed: Did not find an occurrence of the pattern
 solve-dead-columns	VP/Solve.lean	276	theorem has_pullRows	Application type mismatch: The argument
-exact-kill-at-target	VP/Exact.lean	622	theorem run?_some	Tactic `rewrite` failed: Did not find an occurrence of the pattern
 solve-keeps-all	VP/Solve.lean	272	theorem has_pullRows	Tactic `rewrite` failed: Did not find an occurrence of the pattern
-exact-origin1-dead	VP/Exact.lean	622	theorem run?_some	Tactic `rewrite` failed: Did not find an occurrence of the pattern
+exact-live-first-word	VP/Exact.lean	602	theorem run?_some	Tactic `rewrite` failed: Did not find an occurrence of the pattern
 solve-cut-overlaps	VP/Solve.lean	875	theorem rd_split	Tactic `rfl` failed: The left-hand side
-exact-error-when-dead	VP/Exact.lean	511	theorem meet_iff	Tactic `rewrite` failed: Did not find an occurrence of the pattern
-exact-live-first-word	VP/Exact.lean	622	theorem run?_some	Tactic `rewrite` failed: Did not find an occurrence of the pattern
-exact-loan-first-word	VP/Exact.lean	630	theorem run?_some	Application type mismatch: The argument
-exact-pair-first-word	VP/Exact.lean	633	theorem run?_some	Type mismatch
-exact-last-word	VP/Exact.lean	607	theorem run?_some	Tactic `rewrite` failed: Did not find an occurrence of the pattern
-exact-universal-target	VP/Exact.lean	286	theorem members?_some	Application type mismatch: The argument
-exact-drop-target	VP/Exact.lean	286	theorem members?_some	Unknown identifier `hd`
-exact-first-point	VP/Exact.lean	553	theorem mem_readPair	Tactic `rewrite` failed: Did not find an occurrence of the pattern
+exact-loan-first-word	VP/Exact.lean	610	theorem run?_some	Application type mismatch: The argument
+exact-pair-first-word	VP/Exact.lean	613	theorem run?_some	Type mismatch
 check-either-empty	VP/Check.lean	35	theorem check_correct	`simp` made no progress
 check-moves-lost	VP/Check.lean	37	theorem check_correct	Application type mismatch: The argument
+exact-drop-target	VP/Exact.lean	286	theorem members?_some	Unknown identifier `hd`
+exact-universal-target	VP/Exact.lean	286	theorem members?_some	Application type mismatch: The argument
+exact-last-word	VP/Exact.lean	587	theorem run?_some	Tactic `rewrite` failed: Did not find an occurrence of the pattern
+exact-first-point	VP/Exact.lean	533	theorem mem_readPair	Tactic `rewrite` failed: Did not find an occurrence of the pattern
 exact-pairs-only-sources	VP/Exact.lean	282	theorem members?_some	Application type mismatch: The argument

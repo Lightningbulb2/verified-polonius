@@ -19,7 +19,7 @@ With --lines, only `default` and `verified` are compared, by the lines with borr
 test cannot hide another. A third run uses the location-insensitive analysis of the official engine. That one is
 coarser than `default`, so it finds every error that `default` finds, unless something is missing in the input.
 
-With --before, only `verified` and another vp-rustc are compared, an earlier one for example. They must print the same.
+With --before, only `verified` and another vp-rustc are compared, one with a change for example. They must print the same.
 
 Every test below tests/ui is compiled once per revision (metadata only, nothing is run), honouring
 the same headers as corpus/ui.py.

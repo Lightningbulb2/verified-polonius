@@ -1,5 +1,6 @@
 //! Generic functions, which are used with different types. The program starts at `start`.
 use slot::{Edit, Later, Slot, View};
+use std::mem;
 
 pub struct Pair<A, B> { a: A, b: B }
 
@@ -190,9 +191,82 @@ fn lists() {
     is(down(None, 3), 3);
 }
 
+// Functions of the standard library that move a value out from behind a reference. What they do is in Safety/Library.lean.
+fn default_number() -> i32 { 0 }
+fn default_perhaps<T>() -> Option<T> { None }
+
+fn pop<T>(l: &mut List<T>) -> Option<T> {
+    match l.0.take() { None => None, Some(n) => { let Node { item, next } = *n; *l = next; Some(item) } }
+}
+/// Turns the list around. It keeps the nodes.
+fn reverse<T>(l: &mut List<T>) {
+    let mut done = None;
+    let mut rest = l.0.take();
+    while let Some(mut n) = rest {
+        rest = mem::replace(&mut n.next.0, done);
+        done = Some(n);
+    }
+    l.0 = done;
+}
+fn mirror<T>(t: &mut Tree<T>) { if let Tree::Fork(l, r) = t { mem::swap(l, r); mirror(l); mirror(r); } }
+fn has(x: Option<&i32>, n: i32) { match x { Some(x) => is(*x, n), None => loop {} } }
+fn empty<T>(x: Option<T>) { if let Some(_) = x { loop {} } }
+
+fn exchanges() {
+    let (zero, one, two) = (0, 1, 2);
+    let (mut p, mut q) = (&one, &two);
+    mem::swap(&mut p, &mut q);
+    is(*p, 2);
+    is(*q, 1);
+    is(*mem::replace(&mut p, &zero), 2);
+    is(*p, 0);
+    let mut n = 3;
+    is(mem::take(&mut n), 3);
+    is(n, 0);
+    let mut o = Some(p);
+    has(o.replace(q), 0);
+    has(o.take(), 1);
+    empty(o.take());
+    empty(o.replace(p));
+    has(mem::take(&mut o), 0);
+    empty(o);
+    // each value is dropped once, wherever it is
+    let (mut a, mut b, mut c) = (0, 0, 0);
+    {
+        let mut x = First(&mut a);
+        let mut y = Some(First(&mut b));
+        take(mem::replace(&mut x, First(&mut c)));
+        if let Some(y) = &mut y { mem::swap(&mut x, y) }
+        take(y.take());
+    }
+    is(a, 1);
+    is(b, 1);
+    is(c, 1);
+    let mut l = push(push(push(List(None), &zero), &one), &two);
+    reverse(&mut l);
+    has(pop(&mut l), 0);
+    has(pop(&mut l), 1);
+    has(pop(&mut l), 2);
+    empty(pop(&mut l));
+    let mut t = Tree::Fork(Box::new(Tree::Leaf(&zero)), Box::new(Tree::Fork(Box::new(Tree::Leaf(&one)), Box::new(Tree::Leaf(&two)))));
+    mirror(&mut t);
+    is(**leftmost(&mut t), 2);
+}
+
+/// Has no default value.
+pub struct Fussy<'a>(First<'a>, i32, i32);
+impl Default for Fussy<'_> { fn default() -> Self { panic!() } }
+fn default_fussy<'a>() -> Fussy<'a> { panic!() }
+fn drop_fussy(_x: Fussy<'_>) {}
+fn fussy(x: &mut i32) {
+    let mut f = Fussy(First(x), 0, 0);
+    let _ = mem::take(&mut f);
+}
+
 pub fn start() {
     destructors();
     lists();
+    exchanges();
     let x = 1;
     let b = Box::new(2);
     let c = Box::new(3);
@@ -226,4 +300,11 @@ pub fn other() {
     let (mut x, mut y) = (1, 0);
     let g = Second(&mut y, 0);
     worse(&mut x, &mut *g.0);
+}
+
+/// A third start. `mem::take` panics before it has moved anything, so the old value is still there, and is dropped.
+pub fn third() {
+    let mut x = 0;
+    let g = Second(&mut x, 0);
+    fussy(&mut *g.0);
 }

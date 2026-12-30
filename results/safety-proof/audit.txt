@@ -1,10 +1,10 @@
 $ scripts/audit.sh
 
-1. 15778 lines in 29 files, no forbidden word
+1. 16364 lines in 30 files, no forbidden word
 2. compiled from scratch, no warnings
-3. Safety: 3689 theorems checked; 0 declarations use other axioms
-3. VP: 2150 theorems checked; 0 declarations use other axioms
-4. 49 files replayed by leanchecker, which also found the planted false theorem
+3. Safety: 3763 theorems checked; 0 declarations use other axioms
+3. VP: 2187 theorems checked; 0 declarations use other axioms
+4. 50 files replayed by leanchecker, which also found the planted false theorem
 
 What is proved:
     theorem accepted_step {K : Crate} (valid : K.valid = true)
@@ -59,11 +59,28 @@ What is proved:
           out.loanErrors = #[] ∧ out.subsetErrors = #[])
         (inputs : List Int) {m : Machine} (reached : Reaches K (K.start inputs) m) :
         m.step K ≠ .error .freed ∧ m.step K ≠ .error .gone ∧ m.step K ≠ .error .loop
+    theorem Real.good {r : Real} (passes : r.passes = true) : r.generic.Good r.context
+    theorem good_safe {K : Crate} (valid : K.valid = true) (main : ∃ F, K[0]? = some F ∧ F.sig.inputs = [])
+        (good : ∀ F ∈ K, ∃ (G : Generic) (C : Crate) (φ : Filling), G.Good C ∧ F = φ.fn G ∧
+          φ.fits G K (fun f => C[f]?.map Fn.sig) = true)
+        (inputs : List Int) {m : Machine} (reached : Reaches K (K.start inputs) m) : ∃ next, m.step K = .ok next
     theorem rustc_safe {K : Crate} (valid : K.valid = true) (main : ∃ F, K[0]? = some F ∧ F.sig.inputs = [])
         (checked : ∀ F ∈ K, ∃ (r : Real) (φ : Filling), r.passes = true ∧ F = φ.fn r.generic ∧ φ.fits r.generic K r.known = true)
         (inputs : List Int) {m : Machine} (reached : Reaches K (K.start inputs) m) : ∃ next, m.step K = .ok next
     theorem declared_everywhere {f : VP.Facts} (declared : ∀ a b, f.universal_region.Has a → f.universal_region.Has b →
         Everywhere f a b → a = b ∨ VP.Spec.KnownPlaceholderSubset f a b) (a b point : Nat) :
         ¬ VP.Spec.SubsetError f a b point
+    theorem no_errors_without_borrows {F : Fn} {K : Crate} (valid : F.valid K = true) (loans : Rows.loanInvalidatedAt K F = [])
+        (subsets : Rows.subsetBase K F = []) :
+        (∀ loan point, ¬ VP.Alpha.BothError (F.facts K) F.directions loan point) ∧
+          ∀ a b point, ¬ VP.Spec.SubsetError (F.facts K) a b point
+    theorem tests_without_enums {F : Fn} (code : F.code ≠ []) (live : F.alwaysLive.all (fun x => !F.found.free.testBit x) = true)
+        (plain : F.code.all (fun i => F.found.allows i && !(i matches .storageLive .. | .storageDead ..)) = true) :
+        F.tests (fun _ => some F.found) = true
+    theorem library_good : ∀ r ∈ library, r.generic.Good r.context
+    theorem library_safe {K : Crate} (valid : K.valid = true) (main : ∃ F, K[0]? = some F ∧ F.sig.inputs = [])
+        (checked : ∀ F ∈ K, ∃ (r : Real) (φ : Filling), (r.passes = true ∨ r ∈ library) ∧ F = φ.fn r.generic ∧
+          φ.fits r.generic K r.known = true)
+        (inputs : List Int) {m : Machine} (reached : Reaches K (K.start inputs) m) : ∃ next, m.step K = .ok next
 
 exit 0

@@ -105,7 +105,7 @@ def separate (style : Style) (P : Ctx) : Fn := Id.run do
 def withoutTests (F : Fn) : Fn := { F with code := F.code.map fun | .test _ yes _ => .goto yes | i => i }
 
 def programs (seed count : Nat) : List (Crate × Style) := Id.run do
-  let mut gen : Gen := { rng := mkStdGen seed, nested := false }
+  let mut gen : Gen := { rng := mkStdGen seed, nested := false, takes := false }
   let mut l := []
   while l.length < count do
     let ((K, named), gen') := (do return (← anyCrate, ← rand 2) : G (Crate × Nat)).run gen

@@ -30,7 +30,7 @@ def members? (f : Facts) (st : Edges) (us ls lx : Array Nat) (pairs : Array (Nat
   let s := pairs.foldl (fun a r => wr a r.1 1) (Array.replicate nO 0)
   let s ← f.loan_issued_at.fold? nO f.nLoans f.nPoints
     (fun a o l _ => if rd lx l = 0 then a else wr a o 1) s
-  let s := st.flow (fun v _ _ => v) (by shrinks) s
+  let s := st.spread (fun v _ _ => v) (by shrinks) s
   let t := pairs.foldl (fun a r => wr a r.2 1) (Array.replicate nO 0)
   let t ← if ls.isEmpty then some t else do
     -- any origin that can be live
@@ -38,7 +38,7 @@ def members? (f : Facts) (st : Edges) (us ls lx : Array Nat) (pairs : Array (Nat
     let t ← f.use_of_var_derefs_origin.fold? f.nVars nO (fun a _ o => wr a o 1) t
     f.drop_of_var_derefs_origin.fold? f.nVars nO (fun a _ o => wr a o 1) t
   -- backwards from the targets, inside what the sources reach
-  let t := st.flowBack (fun v _ a => v &&& rd s a) (by shrinks) (t.mapIdx fun o v => v &&& rd s o)
+  let t := st.spreadBack (fun v _ a => v &&& rd s a) (by shrinks) (t.mapIdx fun o v => v &&& rd s o)
   return support t 0 #[]
 
 /-- `pairs`: suspicious `(u1, u2)`; `rows`: suspicious `(point, loan)`. The result lists the
@@ -196,20 +196,20 @@ theorem search {en : Nat → Prop} {adj : Nat → Nat → Prop} {r : Nat → Nat
         · exact .step ih trivial ((hr ..).2 ⟨e, hxy, hy⟩) trivial
 
 /-- Forwards along the static graph. -/
-theorem flow (hst : Filter.StaticIs f st) (h : Marks a f.nOrigins P)
-    (htr : Shrinks fun v _ _ => v) : Marks (st.flow (fun v _ _ => v) htr a) f.nOrigins
+theorem spread (hst : Filter.StaticIs f st) (h : Marks a f.nOrigins P)
+    (htr : Shrinks fun v _ _ => v) : Marks (st.spread (fun v _ _ => v) htr a) f.nOrigins
       (Reach P (Theory.StaticEdge f) (fun _ => True) fun _ => True) :=
-  h.search (by rw [Edges.size_flow, h.size])
-    (Edges.flow_spec (ok := fun _ _ _ => True) hst h.size fun _ _ _ _ => by simp)
+  h.search (Edges.size_spread hst h.size)
+    (Edges.spread_spec (ok := fun _ _ _ => True) hst h.size fun _ _ _ _ => by simp)
     fun _ _ => by simp [Theory.StaticEdge]
 
 /-- Backwards along the static graph, never leaving the marks of `a'`. -/
-theorem flowBack (hst : Filter.StaticIs f st) (h : Marks a f.nOrigins P)
+theorem spreadBack (hst : Filter.StaticIs f st) (h : Marks a f.nOrigins P)
     (h' : Marks a' f.nOrigins Q) (htr : Shrinks fun v _ p => v &&& rd a' p) :
-    Marks (st.flowBack (fun v _ p => v &&& rd a' p) htr a) f.nOrigins
+    Marks (st.spreadBack (fun v _ p => v &&& rd a' p) htr a) f.nOrigins
       (Reach P (fun x y => Theory.StaticEdge f y x) (fun _ => True) Q) :=
-  h.search (by rw [Edges.size_flowBack, h.size])
-    (Edges.flowBack_spec (ok := fun _ p b => (rd a' p).testBit b = true) hst h.size
+  h.search (Edges.size_spreadBack hst h.size)
+    (Edges.spreadBack_spec (ok := fun _ p b => (rd a' p).testBit b = true) hst h.size
       fun _ _ _ _ => by simp [Nat.testBit_and])
     fun p q => by simp only [h'.bit, Theory.StaticEdge, ne_eq, true_and, and_assoc, eq_comm]
 
@@ -254,12 +254,12 @@ theorem Target.of_live {l o p : Nat} (hl : l ∈ ls) (h : Spec.OriginLiveOnEntry
 theorem Marks.members {s t : Array Nat} (hst : Filter.StaticIs f st)
     (hs : Marks s f.nOrigins (Source f ls pairs)) (ht : Marks t f.nOrigins (Target f ls pairs))
     {htr : Shrinks fun v _ a => v &&& rd s a}
-    (h : support (st.flowBack (fun v _ a => v &&& rd s a) htr (t.mapIdx fun o v => v &&& rd s o))
+    (h : support (st.spreadBack (fun v _ a => v &&& rd s a) htr (t.mapIdx fun o v => v &&& rd s o))
       0 #[] = ks) :
     ks.toList.Nodup ∧ (∀ o, o ∈ ks → o < f.nOrigins) ∧
       ∀ o, o ∈ ks ↔ Source f ls pairs o ∧ Theory.CanReach f (Target f ls pairs) o := by
   subst h
-  have h := ((ht.inter hs).flowBack hst hs htr).congr fun _ =>
+  have h := ((ht.inter hs).spreadBack hst hs htr).congr fun _ =>
     (Theory.inter_canReach_iff_reach f fun _ _ => Source.step).symm
   exact ⟨nodup_support _, fun _ ho => h.lt (h.mem_support.1 ho), fun _ => h.mem_support⟩
 
@@ -275,7 +275,7 @@ theorem members?_some (hst : Filter.StaticIs f st) (hus : ∀ u, u ∈ us ↔ f.
   have hS := (((Marks.empty _).array Prod.fst fun c hc => (hp c.1 c.2 hc).1).rel3 hs).congr
     (Q := fun a => (∃ b, (a, b) ∈ pairs) ∨ ∃ l p, l ∈ ls ∧ f.loan_issued_at.Has a l p)
     fun a => by simp [hlx]
-  have hS := (hS.flow hst (by shrinks)).congr fun _ => Source.iff_reach.symm
+  have hS := (hS.spread hst (by shrinks)).congr fun _ => Source.iff_reach.symm
   have hT := (Marks.empty f.nOrigins).array Prod.snd fun c hc => (hp c.1 c.2 hc).2
   split at h
   · next hls =>
@@ -380,26 +380,6 @@ theorem keep_iff (hn : Numbered f ks ls kx lx) (hs : s.Ok f ks)
       rwa [hi, Nat.add_sub_cancel_left] at hk
     · exact fun hk => hk.2 _ (by omega)
 
-/-- The solver is given lists of predecessors and lists of successors. -/
-theorem mem_adj {g : Edges} {n : Nat} {R : Nat → Nat → Prop} (hg : g.Is n n R) {p q : Nat} :
-    (p ∈ (Adj.build n g.dst g.src).list q ↔ R p q) ∧
-      (q ∈ (Adj.build n g.src g.dst).list p ↔ R p q) := by
-  have key : (∃ i : Nat, g.src[i]? = some p ∧ g.dst[i]? = some q) ↔ R p q := by
-    rw [← hg.edge]
-    refine exists_congr fun i => ?_
-    have := hg.size
-    simp only [Array.getElem?_eq_some_iff]
-    constructor
-    · rintro ⟨⟨h₁, e₁⟩, h₂, e₂⟩
-      exact ⟨h₁, (rd_eq_getElem h₁).trans e₁, (rd_eq_getElem h₂).trans e₂⟩
-    · rintro ⟨h₁, e₁, e₂⟩
-      have h₂ : i < g.dst.size := by omega
-      exact ⟨⟨h₁, (rd_eq_getElem h₁).symm.trans e₁⟩, h₂, (rd_eq_getElem h₂).symm.trans e₂⟩
-  have hb := hg.bound p q
-  rw [← key] at hb ⊢
-  rw [Adj.mem_list_build, Adj.mem_list_build]
-  grind
-
 /-- `Flow` never changes the row, so `keep` only matters for the rows that `init` has. -/
 theorem flow_mono {init init' keep keep' : Nat → Nat → Nat → Prop} {edge edge' : Nat → Nat → Prop}
     {live live' : Nat → Nat → Prop} {r : Nat} (hi : ∀ a b p, init a b p → a < r ∧ init' a b p)
@@ -475,7 +455,7 @@ theorem solve_ok (hcfg : cfg.Is f.nPoints f.nPoints f.cfg_edge.Has)
   have hinit := initial_starts hn hs hI hstart
   have key := fun {a b p : Nat} => solve_iff (a := a) (b := b) (p := p)
     hstart.size hs.sizeLive (Nat.le_add_right ..) (le_words s.k) (hstart.bit_lt hs) (live_lt hs)
-    (fun _ _ => (mem_adj hcfg).1) (fun _ _ => (mem_adj hcfg).2) hcfg.bound
+    (fun _ _ => (Edges.mem_adj hcfg).1) (fun _ _ => (Edges.mem_adj hcfg).2) hcfg.bound
     (fun _ p _ ha => keep_iff hn hs hkill ha p) fun _ _ => live_iff hn hs
   rw [hT] at key
   constructor

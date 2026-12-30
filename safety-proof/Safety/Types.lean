@@ -530,4 +530,60 @@ theorem TyLe.mono {R R' : Region → Region → Prop} {full : Bool} {s t : Ty} (
     have y := h' i a b ha hb
     ⟨fun hf => y.1 hf (x.1 hf), fun hv => y.2 hv (x.2 hv)⟩⟩
 
+/-! ## The right-hand side of an assignment -/
+
+section
+variable {P : Program}
+
+/-- `e` moves the value out of `p` as a whole, and `p` is behind a reference. -/
+def Rvalue.Takes (P : Program) (e : Rvalue) (p : Place) : Prop := e = .make (.op (.move p)) ∧ p.owned P = false
+
+theorem Rvalue.taken_iff {e : Rvalue} {p : Place} : e.taken P = some p ↔ e.Takes P p := by
+  unfold Rvalue.taken Rvalue.Takes
+  split
+  · next q =>
+    split
+    · next h => simp only [reduceCtorEq, false_iff, not_and]; rintro ⟨⟩; simp [h]
+    · next h =>
+      simp only [Option.some.injEq, Rvalue.make.injEq, Expr.op.injEq, Operand.move.injEq]
+      exact ⟨by rintro rfl; exact ⟨rfl, by simpa using h⟩, And.left⟩
+  · next h => simp only [reduceCtorEq, false_iff, not_and]; exact fun he => absurd he (h p)
+
+/-- All parts of a new value come from variables, or the whole value comes from behind a `&mut`. -/
+theorem Rvalue.make_ty {a : Expr} {T : Ty} (h : (Rvalue.make a).ty P = some T) : a.ty P = some T ∨
+    ∃ p, a = .op (.move p) ∧ p.owned P = false ∧ (P.ty p.var).mutable p.path = true ∧ (P.ty p.var).at p.path = some T := by
+  unfold Rvalue.ty at h
+  split at h
+  · next p he =>
+    cases he
+    split at h
+    · next hm =>
+      cases ho : p.owned P with
+      | true => exact .inl (by simp [Expr.ty, Operand.ty, ho, h])
+      | false => exact .inr ⟨p, rfl, ho, hm, h⟩
+    · cases h
+  · next he => cases he; exact .inl h
+  all_goals next he => cases he
+
+theorem Rvalue.ty_make {a : Expr} {T : Ty} (h : a.ty P = some T) : (Rvalue.make a).ty P = some T := by
+  unfold Rvalue.ty
+  split
+  · next p he =>
+    cases he
+    simp only [Expr.ty, Operand.ty] at h
+    split at h
+    · next own => rw [Place.mutable, Ty.owned_mutable own]; exact h
+    · cases h
+  · next he => cases he; exact h
+  all_goals next he => cases he
+
+theorem Rvalue.not_takes {a : Expr} {T : Ty} (h : a.ty P = some T) (p : Place) : ¬ (Rvalue.make a).Takes P p := by
+  rintro ⟨h', own⟩
+  cases h'
+  simp [Expr.ty, Operand.ty, own] at h
+
+theorem Rvalue.taken_make {a : Expr} {T : Ty} (h : a.ty P = some T) : (Rvalue.make a).taken P = none :=
+  Option.eq_none_iff_forall_ne_some.2 fun p hp => Rvalue.not_takes h p (Rvalue.taken_iff.1 hp)
+
+end
 end Safety

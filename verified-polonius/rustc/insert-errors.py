@@ -169,18 +169,15 @@ def functions(text):
     return sorted(found)
 
 
-def rejected(output, cwd, by_function):
-    """The lines with borrow errors; or, with every kind of error about lifetimes, where the functions begin that have
-    one. Several lines of a function can be to blame for a wrong lifetime, and rustc does not name all."""
-    lines = compare.error_lines(output, WRONG_LIFETIME if by_function else STILL_BORROWED)
-    if not by_function:
-        return lines
+def rejected(output, cwd, kind):
+    """The lines with errors of this kind, and where the functions begin that have one."""
+    lines = compare.error_lines(output, kind)
     found = {}
     for file, _ in lines:
         if file not in found and pathlib.Path(cwd, file).exists():
             found[file] = functions(pathlib.Path(cwd, file).read_text(errors="surrogateescape"))
     around = lambda file, line: [first for first, last in found.get(file, []) if first <= line <= last]
-    return {(file, max(around(file, line), default=line)) for file, line in lines}
+    return {"lines": lines, "functions": {(file, max(around(file, line), default=line)) for file, line in lines}}
 
 
 def compile_with(compiler, call, env, cwd):
@@ -232,7 +229,8 @@ def try_package(recorded, compilers, work, change, share, seed):
             for path, line in others:
                 not_in[path].add(line)
         second = compile_with(compilers[1], call, env, cwd)
-        answers = [(status, rejected(output, cwd, change is exchange_lifetimes),
+        kind = WRONG_LIFETIME if change is exchange_lifetimes else STILL_BORROWED
+        answers = [(status, rejected(output, cwd, kind),
                     compare.said(output.replace(parent.encode(), b""))) for status, output in (first, second)]
         return package.name, changed, *answers
 
@@ -250,9 +248,11 @@ def main():
     os.nice(10)
     compilers = [args.before or args.bin / "rustc", args.bin / "vp-rustc"]
     first = "the other vp-rustc" if args.before else "rustc"
-    change, places, added = exchange_lifetimes, "functions", "lifetimes exchanged"
+    # Several lines of a function can be to blame for a wrong lifetime, and rustc does not name all.
+    change, compared, added = exchange_lifetimes, ["functions"], "lifetimes exchanged"
     if args.kind in BORROWS:
-        change, places, added = functools.partial(insert_borrows, borrow=BORROWS[args.kind]), "lines", "borrows added"
+        change, compared, added = (functools.partial(insert_borrows, borrow=BORROWS[args.kind]), ["functions", "lines"],
+                                   "borrows added")
     calls = sorted((args.work / "calls").glob("*.args"), key=lambda path: path.read_bytes())
     total = collections.Counter()
     run = functools.partial(try_package, compilers=compilers, work=args.work, change=change, share=args.share,
@@ -269,11 +269,13 @@ def main():
                 total["crash or out of time"] += 1
                 print(f"crash or out of time: {package}: {first} {status}, vp-rustc {verified}")
                 continue
-            total[f"{places} with wrong borrows or lifetimes, says {first}"] += len(wrong)
-            for what, which in (f"only {first} rejects", wrong - found), ("only vp-rustc rejects", found - wrong):
-                total[f"{places} that {what}"] += len(which)
-                for file, line in sorted(which):
-                    print(f"{what}: {package}: {file.split(package + '/')[-1]}:{line}")
+            for places in compared:
+                total[f"{places} with wrong borrows or lifetimes, says {first}"] += len(wrong[places])
+                for what, which in ((f"only {first} rejects", wrong[places] - found[places]),
+                                    ("only vp-rustc rejects", found[places] - wrong[places])):
+                    total[f"{places} that {what}"] += len(which)
+                    for file, line in sorted(which):
+                        print(f"{places[:-1]} that {what}: {package}: {file.split(package + '/')[-1]}:{line}")
     for what, count in total.items():
         print(f"{count:7} {what}")
 

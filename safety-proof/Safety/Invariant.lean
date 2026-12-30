@@ -59,8 +59,8 @@ structure Inv (P : System) (n : Node) (s : State) (S : Block → Ty) : Prop wher
   typed : Typed P S s
   /-- What a place that counts leads to is there. -/
   there : ∀ {x π a}, Rel P n x π → At s x π a → s.val a ≠ none
-  /-- Nothing that counts and lies behind a reference is without a value, except for a place that was dropped
-  to be filled again at once. -/
+  /-- Nothing that counts and lies behind a reference is without a value, except for a place whose value was
+  dropped or moved away and that is filled again at once. -/
   init : ∀ {x π a}, Rel P n x π → At s x π a → (P.ty x).owned π = false → s.val a = some .uninit → Hole P n s a
   order : ∀ {x₁ π₁ x₂ π₂ a}, Rel P n x₁ π₁ → Rel P n x₂ π₂ → At s x₁ π₁ a → At s x₂ π₂ a →
     (P.ty x₂).mutable π₂ = true → (x₁ = x₂ ∧ π₁ = π₂) ∨ Der P (start n) s x₁ π₁ x₂ π₂ ∨

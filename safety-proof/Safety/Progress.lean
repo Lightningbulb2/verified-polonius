@@ -287,7 +287,13 @@ theorem rvalue_sure (typed : Typed P S s) {r : Rvalue} {T : Ty} (hT : r.ty P = s
     (way : ∀ p ∈ r.places, (P.sure (start n)).Way p) (rel : ∀ p ∈ r.places, Rel P n p.var p.path) {e : Err}
     (h : s.rvalue P r = .error e) : ¬ Odd e := by
   cases r with
-  | make a => exact expr_sure op typed hT way rel h
+  | make a =>
+    rcases Rvalue.make_ty hT with hT | ⟨p, rfl, _, _, ht⟩
+    · exact expr_sure op typed hT way rel h
+    · simp only [State.rvalue, State.expr, State.operand, bind_err, reduceCtorEq, and_false, exists_false, or_false] at h
+      rcases h with h | ⟨_, _, h⟩
+      · exact load_sure op typed ht (way p (.head _)) (rel p (.head _)) h
+      · exact write_odd h
   | input => cases h
   | ref r w p =>
     obtain ⟨u, hu, _⟩ := Rvalue.ref_type hT
@@ -330,7 +336,7 @@ theorem step_sure {P : System} {n : Node} {s : State} {S : Block → Ty} (H : La
   cases c with
   | assign d r m =>
     simp only [Instr.wellTyped, Bool.and_eq_true, beq_iff_eq, Option.isSome_iff_exists] at wt
-    obtain ⟨⟨⟨_, _, tyD⟩, _⟩, wt⟩ := wt
+    obtain ⟨⟨⟨⟨_, _, tyD⟩, _⟩, wt⟩, _⟩ := wt
     rw [tyD, Option.map_some, Option.map_eq_some_iff] at wt
     obtain ⟨T, hT, _⟩ := wt
     simp only [bind_err, reduceCtorEq, and_false, exists_false, or_false] at he
@@ -376,7 +382,7 @@ theorem step_sure {P : System} {n : Node} {s : State} {S : Block → Ty} (H : La
     rcases he with he | ⟨⟨v, s₁⟩, hr, he⟩
     · exact operand_sure op typed hT enough (fun p hp => rel hp) he
     · -- the value is a number
-      obtain ⟨S', E⟩ := rvalue_eval (e := .make (.op o)) typed hT hr
+      obtain ⟨S', E⟩ := rvalue_eval (e := .make (.op o)) typed (Rvalue.ty_make hT) hr
       have fits := E.fits
       cases v with
       | int z => cases he

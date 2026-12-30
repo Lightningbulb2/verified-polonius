@@ -66,7 +66,8 @@ def ends (g r : Nat) : Nat := if g = 0 then c.cell 1 4 r 1 else c.word (c.endsAt
 def known (g i : Nat) : Nat := if g = 0 then c.cell 2 2 i 1 else c.word (c.knownAt g + i)
 
 /-! Loans: region and location. If accesses conflict with loan `l` at a location where its region
-matters, then also these locations, the locations that kill it, and the intervals of its scope. -/
+matters, then also these locations, the locations that kill it, and the intervals of its scope: where the
+loan may get to. -/
 def loans : Nat := c.rows 3
 def loanRegion (l : Nat) : Nat := c.cell 3 8 l 0
 def loanAt (l : Nat) : Nat := c.cell 3 8 l 1
@@ -79,16 +80,26 @@ def killTo (l : Nat) : Nat := c.cell 3 8 l 7
 
 /-! Holders: a variable (or what its destructor may touch) with the regions `regionFrom x ≤ r < regionTo x`.
 Also the intervals where it is live, and the locations where it is used (or dropped) and where it is
-defined; but if `useFrom x` is 0, rustc did not collect them. -/
+defined; but if `useFrom x` is 0, rustc did not collect them.
+
+The destructor of a variable that was moved out does nothing. So for a destructor there can be more: the
+intervals where the variable may hold a value, the locations where it or a part of it gets one, and
+locations where all of it is moved out. If `fillFrom x` is 0, there is nothing of that. -/
 def holders : Nat := c.rows 4
-def regionFrom (x : Nat) : Nat := c.cell 4 8 x 0
-def regionTo (x : Nat) : Nat := c.cell 4 8 x 1
-def liveFrom (x : Nat) : Nat := c.cell 4 8 x 2
-def liveTo (x : Nat) : Nat := c.cell 4 8 x 3
-def useFrom (x : Nat) : Nat := c.cell 4 8 x 4
-def useTo (x : Nat) : Nat := c.cell 4 8 x 5
-def defFrom (x : Nat) : Nat := c.cell 4 8 x 6
-def defTo (x : Nat) : Nat := c.cell 4 8 x 7
+def regionFrom (x : Nat) : Nat := c.cell 4 14 x 0
+def regionTo (x : Nat) : Nat := c.cell 4 14 x 1
+def liveFrom (x : Nat) : Nat := c.cell 4 14 x 2
+def liveTo (x : Nat) : Nat := c.cell 4 14 x 3
+def useFrom (x : Nat) : Nat := c.cell 4 14 x 4
+def useTo (x : Nat) : Nat := c.cell 4 14 x 5
+def defFrom (x : Nat) : Nat := c.cell 4 14 x 6
+def defTo (x : Nat) : Nat := c.cell 4 14 x 7
+def fullFrom (x : Nat) : Nat := c.cell 4 14 x 8
+def fullTo (x : Nat) : Nat := c.cell 4 14 x 9
+def fillFrom (x : Nat) : Nat := c.cell 4 14 x 10
+def fillTo (x : Nat) : Nat := c.cell 4 14 x 11
+def moveFrom (x : Nat) : Nat := c.cell 4 14 x 12
+def moveTo (x : Nat) : Nat := c.cell 4 14 x 13
 
 /-! Intervals of locations, both ends included; and single locations. -/
 def first (i : Nat) : Nat := c.cell 5 2 i 0
@@ -139,6 +150,14 @@ structure Holds (x r : Nat) (uses defines : Nat → Prop) : Prop where
   uses : c.useFrom x ≠ 0 → ∀ p, uses p → c.Listed (c.useFrom x) (c.useTo x) (p / 2)
   defines : ∀ k, c.Listed (c.defFrom x) (c.defTo x) k → defines (2 * k + 1)
 
+/-- Holder `x` says when variable `v` holds a value. All locations are listed where a part of `v` gets one,
+if any are; and what is listed as a move moves all of `v` out, and no part of it gets a value there. -/
+structure Fills (f : Facts) (x v : Nat) : Prop where
+  fills : c.fillFrom x ≠ 0 → ∀ m p, Spec.PathBeginsWithVar f m v → Spec.PathAssignedAt f m p →
+    c.Listed (c.fillFrom x) (c.fillTo x) (p / 2)
+  moves : ∀ k, c.Listed (c.moveFrom x) (c.moveTo x) k → ∀ m, Spec.PathBeginsWithVar f m v →
+    Spec.PathMovedAt f m (2 * k + 1) ∧ ¬ Spec.PathAssignedAt f m (2 * k + 1)
+
 /-- The outline `c` describes the function whose official facts are `f`. In these facts, location `k` has
 two points: `2 * k` before the statement and `2 * k + 1` in its middle. -/
 structure Describes (f : Facts) : Prop where
@@ -151,18 +170,20 @@ structure Describes (f : Facts) : Prop where
     c.universal i = c.universal j ∨ Spec.KnownPlaceholderSubset f (c.universal i) (c.universal j)
   loan : ∀ o l p, f.loan_issued_at.Has o l p →
     l < c.loans ∧ c.loanRegion l = o ∧ 2 * c.loanAt l + 1 = p
-  /-- Every conflict is listed, unless the region of the loan does not matter there. -/
+  /-- Every conflict is listed, unless the region of the loan does not matter there. If anything is listed, then
+  conflicts outside of the scope may be missing, too: the check verifies that the loan does not leave it. -/
   conflict : ∀ p l, f.loan_invalidated_at.Has p l → ∃ k, p = 2 * k ∧
-    (c.Listed (c.conflictFrom l) (c.conflictTo l) k ∨ ¬ c.Matters (c.loanRegion l) k)
+    (c.Listed (c.conflictFrom l) (c.conflictTo l) k ∨ ¬ c.Matters (c.loanRegion l) k ∨
+      c.conflictFrom l < c.conflictTo l ∧ ¬ c.In (c.scopeFrom l) (c.scopeTo l) k)
   /-- Loans are killed where the outline says so. -/
   kill : ∀ l k, l < c.loans → c.Listed (c.killFrom l) (c.killTo l) k →
     f.loan_killed_at.Has l (2 * k + 1)
   /-- If there are loans, then every region of a variable has a holder with its uses, -/
   use : 0 < c.loans → ∀ v o, f.use_of_var_derefs_origin.Has v o →
-    ∃ x, c.Holds x o (f.var_used_at.Has v) (f.var_defined_at.Has v)
+    ∃ x, c.Holds x o (f.var_used_at.Has v) (f.var_defined_at.Has v) ∧ c.fillFrom x = 0
   /-- and what a destructor may touch has one with its drops. -/
   drop : 0 < c.loans → ∀ v o, f.drop_of_var_derefs_origin.Has v o →
-    ∃ x, c.Holds x o (f.var_dropped_at.Has v) (f.var_defined_at.Has v)
+    ∃ x, c.Holds x o (f.var_dropped_at.Has v) (f.var_defined_at.Has v) ∧ c.Fills f x v
   /-- If there are loans, then control flows through a statement, to the next one of the block, or from the
   end of a block to the start of a successor. -/
   flow : 0 < c.loans → ∀ p q, f.cfg_edge.Has p q → ∃ k, (p = 2 * k ∧ q = 2 * k + 1) ∨ (p = 2 * k + 1 ∧

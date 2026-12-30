@@ -191,7 +191,7 @@ verified-polonius/bench/cargo-check.sh mini
 ```
 
 ```bash
-verified-polonius/bench/bad-cases.sh
+verified-polonius/bench/unusual.sh
 ```
 
 The exact checker against the official engine needs facts of real crates, which the first line makes:

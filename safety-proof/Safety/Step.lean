@@ -243,28 +243,61 @@ variable {n : Node} (H : Laws P n) {s : State}
 include H h
 
 /-- After some values, those in `M`, were moved away, a place that counts and can still be reached is there. If it lies
-behind a reference, it also has a value. -/
+behind a reference, it also has a value, or a value was moved away from there. -/
 theorem still_there {i : Instr} (hi : P.code n = some i) {M : Place → Prop}
+    (hM : ∀ {p}, M p → (⟨p, .deep, true⟩ : Access) ∈ i.accesses ∧ (P.ty p.var).mutable p.path = true ∧
+      ∃ t, (P.ty p.var).at p.path = some t)
+    {s₁ : State} {y : Var} (old : ∀ {π a}, At s₁ y π a → At s y π a) {π : List Proj} {a : Addr} (hr : Rel P n y π)
+    (ha : At s₁ y π a) (val : Alike (s₁.val a) (s.val a) ∨
+      ∃ p ρ b, M p ∧ At s p.var p.path b ∧ a = b.sub ρ ∧ s₁.val b = some .uninit) :
+    s₁.val a ≠ none ∧ ((P.ty y).owned π = false → s₁.val a = some .uninit → Hole P n s a ∨
+      ∃ p, M p ∧ p.owned P = false ∧ At s p.var p.path a) := by
+  have ha₀ := old ha
+  have hv := h.there hr ha₀
+  rcases val with h' | ⟨p, ρ, b, hp, hb, rfl, hu⟩
+  · exact ⟨fun h₀ => hv (h'.none_iff.1 h₀), fun ho hu => .inl (h.init hr ha₀ ho (h'.uninit_iff.1 hu))⟩
+  · obtain ⟨acc, hm, t, ht⟩ := hM hp
+    have hw := Walk.sub hv
+    have ⟨u, hu'⟩ := hb.walk_typed h.typed ht hw
+    rcases through H hi h acc ht hm hb hw (Ty.fields_owned hu' (State.val_prefix hv).2)
+      (fun _ _ => rfl) hr ha₀ with ⟨rfl, rfl⟩ | ⟨own, π₀, rfl, h₀⟩
+    · obtain ⟨b', hb', w⟩ := At.append.1 ha
+      cases (old hb').det hb
+      obtain ⟨rfl, he⟩ := w.stop (.inr hu)
+      exact ⟨by rw [he, hu]; simp, fun ho _ => .inr ⟨p, hp, ho, by rw [he]; exact hb⟩⟩
+    · obtain ⟨b', hb', w⟩ := At.append.1 ha
+      cases (old hb').det h₀
+      obtain ⟨rfl, he⟩ := w.stop (.inr hu)
+      exact ⟨by rw [he, hu]; simp, fun _ _ => .inr ⟨p, hp, own, by rw [he]; exact hb⟩⟩
+
+/-- The same if variables own all that was moved away. -/
+theorem still_owned {i : Instr} (hi : P.code n = some i) {M : Place → Prop}
     (hM : ∀ {p}, M p → (⟨p, .deep, true⟩ : Access) ∈ i.accesses ∧ p.owned P = true ∧ ∃ t, (P.ty p.var).at p.path = some t)
     {s₁ : State} {y : Var} (old : ∀ {π a}, At s₁ y π a → At s y π a) {π : List Proj} {a : Addr} (hr : Rel P n y π)
     (ha : At s₁ y π a) (val : Alike (s₁.val a) (s.val a) ∨
       ∃ p ρ b, M p ∧ At s p.var p.path b ∧ a = b.sub ρ ∧ s₁.val b = some .uninit) :
     s₁.val a ≠ none ∧ ((P.ty y).owned π = false → s₁.val a = some .uninit → Hole P n s a) := by
-  have ha₀ := old ha
-  have hv := h.there hr ha₀
-  rcases val with h' | ⟨p, ρ, b, hp, hb, rfl, hu⟩
-  · exact ⟨fun h₀ => hv (h'.none_iff.1 h₀), fun ho hu => h.init hr ha₀ ho (h'.uninit_iff.1 hu)⟩
-  · obtain ⟨acc, own, t, ht⟩ := hM hp
-    have hw := Walk.sub hv
-    have ⟨u, hu'⟩ := hb.walk_typed h.typed ht hw
-    rcases through H hi h acc ht (Ty.owned_mutable own) hb hw (Ty.fields_owned hu' (State.val_prefix hv).2)
-      (fun _ _ => rfl) hr ha₀ with ⟨rfl, rfl⟩ | ⟨h', _⟩
-    · obtain ⟨b', hb', w⟩ := At.append.1 ha
-      cases (old hb').det hb
-      obtain ⟨rfl, he⟩ := w.stop (.inr hu)
-      refine ⟨by rw [he, hu]; simp, fun ho => ?_⟩
-      rw [List.nil_append, ← Place.owned, own] at ho; cases ho
-    · rw [own] at h'; cases h'
+  have f := still_there H h hi (fun hp => ⟨(hM hp).1, Ty.owned_mutable (hM hp).2.1, (hM hp).2.2⟩) old hr ha val
+  refine ⟨f.1, fun ho hu => (f.2 ho hu).resolve_right fun ⟨q, hq, ho, _⟩ => ?_⟩
+  rw [(hM hq).2.1] at ho; cases ho
+
+/-- A place can be read if nothing on the way there or behind it is still to be filled. -/
+theorem load_safe {i : Instr} (hi : P.code n = some i) {p : Place} (hp : p ∈ i.places)
+    (hole : ∀ {π a}, π <:+ p.path ∨ p.path <:+ π → At s p.var π a → ¬ Hole P n s a) {e : Err} (he : Bad e) :
+    s.load P p ≠ .error e := by
+  have fine : ∀ {π a}, (∃ κ, π = κ ++ p.path) ∨ π <:+ p.path → At s p.var π a → Fine P s p.var π a := fun hπ ha =>
+    h.fine (rel_used H hi hp hπ) ha (hole (hπ.symm.imp_right fun ⟨κ, h⟩ => ⟨κ, h.symm⟩) ha)
+  simp only [State.load, ne_eq, bind_err, not_or, not_exists, not_and]
+  refine ⟨Good.addr (fun π a hπ _ ha => fine (.inr hπ) ha) he, fun a ha => ⟨fun h' =>
+    (fine (.inl ⟨[], rfl⟩) (addr_ok ha)).1 (read_err h'), fun v hv => ⟨?_, by simp⟩⟩⟩
+  refine check_bad (h.typed.tame h.acyclic) (read_ok.1 hv) (fun κ b hw => ?_) (.all _ _) he
+  have f := fine (.inl ⟨κ, rfl⟩) (At.append.2 ⟨a, addr_ok ha, hw.walk⟩)
+  refine ⟨f.1, ?_⟩
+  cases ho : p.owned P with
+  | true => exact .inl (by simp [Place.missing, ho, Bad])
+  | false =>
+    refine .inr (f.2 (Bool.eq_false_iff.2 fun h' => ?_))
+    rw [Place.owned, Ty.owned_prefix h'] at ho; cases ho
 
 /-- An operand can be evaluated, also after some values were moved away. -/
 theorem operand_safe {i : Instr} (hi : P.code n = some i) {M : Place → Prop}
@@ -277,7 +310,7 @@ theorem operand_safe {i : Instr} (hi : P.code n = some i) {M : Place → Prop}
     have ⟨tyP, kind⟩ := Operand.ty_place hT hp
     have fine : ∀ {π a}, (∃ κ, π = κ ++ p.path) ∨ π <:+ p.path → At s₁ p.var π a →
         s₁.val a ≠ none ∧ ((P.ty p.var).owned π = false → s₁.val a = some .uninit → Hole P n s a) := fun hπ ha =>
-      still_there H h hi hM m.at (rel_used H hi (hu _ (Operand.place_uses hp).1) hπ) ha (m.val _)
+      still_owned H h hi hM m.at (rel_used H hi (hu _ (Operand.place_uses hp).1) hπ) ha (m.val _)
     -- if the variable does not own the place, it is copied
     have none : p.owned P = false → ∀ a, ¬ Hole P n s a := fun ho => hole.resolve_right fun hc => by
       rcases kind with ⟨_, h'⟩ | ⟨h', _⟩
@@ -309,16 +342,26 @@ theorem operand_safe {i : Instr} (hi : P.code n = some i) {M : Place → Prop}
     refine ⟨load rfl, fun ⟨a, v⟩ h' => ⟨?_, fun _ _ => by simp⟩⟩
     rw [write_there (by simp [(load_ok h').2.1])]; simp
 
-theorem rvalue_safe {d : Place} {e : Rvalue} {n' : Node} (hi : P.code n = some (.assign d e n')) {T : Ty}
-    (hT : e.ty P = some T) {err : Err} (he : Bad err) : s.rvalue P e ≠ .error err := by
+theorem rvalue_safe {d : Place} {e : Rvalue} {n' : Node} (hi : P.code n = some (.assign d e n')) {T Td : Ty}
+    (hT : e.ty P = some T) (tyD : (P.ty d.var).at d.path = some Td) (mutD : (P.ty d.var).mutable d.path = true)
+    (hov : ∀ {p}, e.Takes P p → d.overlaps p = false) {err : Err} (he : Bad err) : s.rvalue P e ≠ .error err := by
+  have uses : ∀ {p}, p ∈ e.places → p ∈ (Instr.assign d e n').places := fun h => List.mem_append_left _ h
+  by_cases tk : ∃ p, e.Takes P p
+  · obtain ⟨p, tk⟩ := tk
+    have load := load_safe H h hi (uses tk.places) (fun hπ ha ⟨d', e', n'', hi', _, hc⟩ => by
+      cases hi.symm.trans hi'
+      exact take_apart H h hi tk hT tyD mutD (hov tk) hπ (List.suffix_refl _) (.inr rfl) ha hc) he
+    obtain ⟨rfl, _⟩ := tk
+    simp only [State.rvalue, State.expr, State.operand, ne_eq, bind_err, not_or, not_exists, not_and]
+    refine ⟨load, fun ⟨a, v⟩ h' => ⟨?_, fun _ _ => by simp⟩⟩
+    rw [write_there (by simp [(load_ok h').2.1])]; simp
   have hM : ∀ {p}, e.Moves p → (⟨p, .deep, true⟩ : Access) ∈ (Instr.assign d e n').accesses ∧ p.owned P = true ∧
       ∃ t, (P.ty p.var).at p.path = some t := fun hp => by
-    have ⟨h₁, h₂⟩ := hp.spec hT
-    exact ⟨List.mem_append_left _ h₁, h₂⟩
-  have uses : ∀ {p}, p ∈ e.places → p ∈ (Instr.assign d e n').places := fun h => List.mem_append_left _ h
+    have ⟨h₁, _, h₂, own⟩ := hp.spec hT
+    exact ⟨List.mem_append_left _ h₁, own.resolve_right fun h => tk ⟨_, h⟩, h₂⟩
   cases e with
   | make a =>
-    have hT : a.ty P = some T := hT
+    have hT : a.ty P = some T := (Rvalue.make_ty hT).resolve_right fun ⟨p, h, ho, _⟩ => tk ⟨p, by rw [h], ho⟩
     refine expr_bad hT h.typed (M := (Rvalue.make a).Moves) (.refl _ _) (fun h => ⟨_, h⟩) fun {π o s₂} ho m => ?_
     obtain ⟨t, ht, _⟩ := ho.type hT
     refine operand_safe H h hi hM ht (fun x hx => uses (ho.uses.1 x hx)) ?_ m he
@@ -327,21 +370,8 @@ theorem rvalue_safe {d : Place} {e : Rvalue} {n' : Node} (hi : P.code n = some (
     | false => exact .inl (no_hole hi (by rintro _ _ _ ⟨⟩; exact hm))
   | input => simp [State.rvalue]
   | ref r w p =>
-    obtain ⟨u, hu, rfl, _⟩ := Rvalue.ref_type hT
-    have hole := no_hole (s := s) hi (by simp)
-    have fine : ∀ {π a}, (∃ κ, π = κ ++ p.path) ∨ π <:+ p.path → At s p.var π a → Fine P s p.var π a := fun hπ ha =>
-      h.fine (rel_used H hi (uses (by simp [Rvalue.places])) hπ) ha (hole _)
-    simp only [State.rvalue, State.load, ne_eq, bind_err, bind_ok, not_or, not_exists, not_and]
-    refine ⟨⟨Good.addr (fun π a hπ _ ha => fine (.inr hπ) ha) he, fun a ha => ⟨fun h' =>
-      (fine (.inl ⟨[], rfl⟩) (addr_ok ha)).1 (read_err h'), fun v hv => ⟨?_, by simp⟩⟩⟩, fun _ _ => by simp⟩
-    refine check_bad (h.typed.tame h.acyclic) (read_ok.1 hv) (fun κ b hw => ?_) (.all _ _) he
-    have f := fine (.inl ⟨κ, rfl⟩) (At.append.2 ⟨a, addr_ok ha, hw.walk⟩)
-    refine ⟨f.1, ?_⟩
-    cases ho : p.owned P with
-    | true => exact .inl (by simp [Place.missing, ho, Bad])
-    | false =>
-      refine .inr (f.2 (Bool.eq_false_iff.2 fun h' => ?_))
-      rw [Place.owned, Ty.owned_prefix h'] at ho; cases ho
+    simp only [State.rvalue, ne_eq, bind_err, not_or, not_exists, not_and]
+    exact ⟨load_safe H h hi (uses (by simp [Rvalue.places])) (fun _ _ => no_hole hi (by simp) _) he, fun _ _ => by simp⟩
   | tag p values =>
     have fine : ∀ {π a} (κ : List Proj), π <:+ κ ++ p.path → At s p.var π a → Fine P s p.var π a := fun κ hπ ha =>
       h.fine (rel_used H hi (uses (by simp [Rvalue.places]))
@@ -385,7 +415,8 @@ theorem rvalue_safe {d : Place} {e : Rvalue} {n' : Node} (hi : P.code n = some (
 theorem step_assign {d : Place} {e : Rvalue} {n' : Node} (hi : P.code n = some (.assign d e n'))
     (ht : (Instr.assign d e n').wellTyped P = true) : Safe P n s (step P ⟨n, s⟩) := by
   simp only [Instr.wellTyped, Bool.and_eq_true, beq_iff_eq, Option.isSome_iff_exists, Bool.not_eq_true'] at ht
-  obtain ⟨⟨⟨mutD, Td, tyD⟩, around⟩, he⟩ := ht
+  obtain ⟨⟨⟨⟨mutD, Td, tyD⟩, around⟩, he⟩, tk⟩ := ht
+  have tk := fun {p} (h : e.Takes P p) => Rvalue.taken_ok tk h
   rw [tyD, Option.map_some, Option.map_eq_some_iff] at he
   obtain ⟨T, hT, hTd⟩ := he
   have hTd : T.erase = (e.goal Td).erase := hTd
@@ -393,12 +424,12 @@ theorem step_assign {d : Place} {e : Rvalue} {n' : Node} (hi : P.code n = some (
   cases hr : s.rvalue P e with
   | error err =>
     simp only [bind, Except.bind, Safe]
-    exact fun he => rvalue_safe H h hi hT he hr
+    exact fun he => rvalue_safe H h hi hT tyD mutD (fun h => (tk h).1) he hr
   | ok vs =>
     obtain ⟨v, s₁⟩ := vs
     obtain ⟨S', E⟩ := rvalue_eval h.typed hT hr
     have still := fun {y π a} (hr : Rel P n y π) (ha : At s₁ y π a) => still_there H h hi (M := e.Moves)
-      (fun hp => ⟨List.mem_append_left _ (hp.spec hT).1, (hp.spec hT).2⟩) (E.old h.typed) hr ha
+      (fun hp => have ⟨h₁, h₂, h₃, _⟩ := hp.spec hT; ⟨List.mem_append_left _ h₁, h₂, h₃⟩) (E.old h.typed) hr ha
       (E.val a ((E.old h.typed ha).typed h.typed).1)
     -- the way to `d`
     have used : d.path ≠ [] → ∀ {π}, π <:+ d.path → Rel P n d.var π := fun h₀ _ hπ =>
@@ -407,11 +438,14 @@ theorem step_assign {d : Place} {e : Rvalue} {n' : Node} (hi : P.code n = some (
       intro π a ⟨ν, hν⟩ hl ha
       have := still (used (by rintro h₀; simp [h₀] at hl) ⟨ν, hν⟩) ha
       refine ⟨this.1, fun ho hu => ?_⟩
-      obtain ⟨d', e', n'', hi', _, hc⟩ := this.2 ho hu
-      cases hi.symm.trans hi'
-      have := (E.old h.typed ha).once h.acyclic (hν ▸ hc)
-      subst this
-      simp [← hν] at hl
+      rcases this.2 ho hu with ⟨d', e', n'', hi', _, hc⟩ | ⟨p, hp, ho', hb⟩
+      · cases hi.symm.trans hi'
+        have := (E.old h.typed ha).once h.acyclic (hν ▸ hc)
+        subst this
+        simp [← hν] at hl
+      · have hp := (hp.spec hT).2.2.2.resolve_left (by simp [ho'])
+        exact take_apart H h hi hp hT tyD mutD (tk hp).1 (.inl (List.suffix_refl _)) ⟨ν, hν⟩ (.inl (List.suffix_refl _)) hb
+          (E.old h.typed ha)
     simp only [bind, Except.bind]
     cases ha : s₁.addr P d.var d.path with
     | error err => simp only [Safe]; exact fun he => gd.addr he ha
@@ -436,7 +470,7 @@ theorem step_assign {d : Place} {e : Rvalue} {n' : Node} (hi : P.code n = some (
           have tyD : d.ty P = some Td := tyD
           simp only [Instr.subsets, hT, tyD, List.mem_append]; exact .inl hab)) ha hb
         exact ⟨fun _ => this.1, fun hv => this.2 (.inr hv)⟩⟩
-      have A := E.assign H h hi hT tyD mutD le around hc hw
+      have A := E.assign H h hi hT tyD mutD le around tk hc hw
       simp only [write_there hw]
       exact ⟨⟨S', A.result⟩, fun hi' F => by cases hi.symm.trans hi'; exact A.filled F⟩
 
@@ -914,7 +948,7 @@ theorem step_switch {o : Operand} {cs : List (Int × Node)} {b : Node} (hi : P.c
       rintro n' hn ⟨z, rfl, hz⟩
       have rel : ∀ {y π}, Rel P n' y π → Rel P n y π := fun hr => hr.back H hi hn (by simp [Instr.defs])
       have still := fun {y π a} (hr : Rel P n' y π) (ha : At s₁ y π a) =>
-        still_there H h hi hM m.at (rel hr) ha (m.val a)
+        still_owned H h hi hM m.at (rel hr) ha (m.val a)
       have switch : ∀ {o' cs' b' t}, Instr.switch o cs b = .switch o' cs' b' → o'.places = [⟨t, []⟩] →
           ∃ (c : Block) (z : Int), s.env t = some c ∧ s.val ⟨c, []⟩ = some (.int z) ∧ target cs' b' z = n' := by
         intro o' cs' b' t he ht

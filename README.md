@@ -37,9 +37,9 @@ This repository contains
   never uses freed memory, and never goes wrong in any other way.
 
 > [!WARNING]
-> This is an experiment, and not a project of the Rust team. The proofs do not cover everything that `vp-rustc` does, and
-> earlier builds of it accepted some wrong programs ([what is proved, and what is not](docs/guarantees.md)). For code that
-> has to be right, let the released compiler check it, too.
+> This is an experiment, and not a project of the Rust team. The proofs do not cover everything that `vp-rustc` does
+> ([what is proved, and what is not](docs/guarantees.md)). For code that has to be right, let the released compiler check it,
+> too.
 
 ## At a glance
 
@@ -47,13 +47,17 @@ This repository contains
 |---|---|---|
 | accepts, of the 26 correct programs in rustc's own tests for Polonius | 6 | **26** |
 | rejects, of the 9 wrong programs there | 9 | 9 |
-| borrow checking of nine well-known crates | 1.06 s | **0.92 s** |
-| `cargo check` of 1,289 packages from crates.io | 52.1 s | 51.4 s |
-| a bad case: a chain of 1,000 iterators | **0.27 s** | 0.81 s |
+| borrow checking of nine well-known crates | 1.05 s | **0.90 s** |
+| `cargo check` of 1,289 packages from crates.io | 62.4 s | **60.7 s** |
+| work for each of the 1,293 libraries in them | 100 % | **76 to 99.8 %** |
+| work for each of 48 programs with very large functions | 100 % | **7 to 99 %** |
+| the same with a borrow error in them | 100 % | 69 to 192 % |
 | proof that the checker follows its rules | no | yes |
 | proof that these rules keep memory safe | no | for a core of Rust |
 
-rustc's first implementation, `-Zpolonius=legacy`, takes 32 s for the nine crates and accepts 25 of the 26 programs. The
+"Work" is the number of instructions that the whole compiler needs, which is the same on every day. Times are not.
+
+rustc's first implementation, `-Zpolonius=legacy`, takes 30 s for the nine crates and accepts 25 of the 26 programs. The
 second one, `-Zpolonius=next`, takes 1.11 s and accepts 21. [results/](results/README.md) has the output of the tests and
 measurements.
 
@@ -96,15 +100,17 @@ Proved in Lean 4, without gaps and with no axioms but Lean's three standard ones
 1. **The checker follows the rules.** For every possible input, it reports exactly the errors that the rules define. The
    theorem is about the program that runs inside of `vp-rustc`, not about a model of it.
 2. **The rules are enough, for a core of Rust.** If all functions of a program pass, then no run of it ever goes wrong. The
-   core has integers, `Box`, references, structs, enums, lists and trees, generic functions, closures, destructors and
-   panics. In 219 real crates, 53,280 of 63,813 functions pass the check that the theorem asks for (83 %).
+   core has integers, `Box`, references, structs, enums, lists and trees, generic functions, closures, destructors,
+   panics, and functions like `mem::swap` and `Option::take`. In 219 real crates, 53,280 of 63,813 functions pass the
+   check that the theorem asks for (83 %).
 
 Not proved:
 
 * **What rustc tells the checker** about a function. The proof of the checker starts from there. rustc makes mistakes at this
   point; we repaired those that we know, and tested the result on millions of functions, but there may be more.
-* **`unsafe` code**, also inside the standard library, and `async`, threads, `Cell`, `Rc` and `mem::swap`. The second theorem
-  says nothing about programs that run such code.
+* **`unsafe` code**, also inside the standard library, and `async`, threads, `Cell` and `Rc`. The second theorem says nothing
+  about programs that run such code. `mem::swap` and four similar functions have such code inside, too. For the theorem, we
+  wrote out what they do. Tests show that the real ones do the same, but this is not proved.
 * **Everything else in rustc**, and Lean itself, which have to be trusted.
 
 [docs/guarantees.md](docs/guarantees.md) goes through this step by step, and says which files you have to read if you do not
@@ -121,7 +127,7 @@ want to take our word for it.
 | see the numbers behind the claims | [results/README.md](results/README.md) |
 | change something, or move it to another version of Rust | [docs/development.md](docs/development.md) |
 | look up a word | [docs/glossary.md](docs/glossary.md) |
-| know how this came about, and what went wrong on the way | [docs/history.md](docs/history.md) |
+| know how this came about, and the ideas behind it | [docs/history.md](docs/history.md) |
 
 The two parts have their own, deeper documentation:
 

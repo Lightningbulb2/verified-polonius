@@ -152,9 +152,6 @@ def Instr.invalidates (i : Instr) (l : Loan) : Bool :=
 An assignment ends the loans of the place, of its parts and of everything behind it, and also those of the places
 that it is a part of or behind. -/
 
-def Place.overlaps (p q : Place) : Bool :=
-  p.var == q.var && (p.path.isSuffixOf q.path || q.path.isSuffixOf p.path)
-
 def Instr.kills : Instr → Option Place
   | .assign p _ _ => some p
   | .storageDead x _ => some ⟨x, []⟩

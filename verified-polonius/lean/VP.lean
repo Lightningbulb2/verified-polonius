@@ -24,6 +24,9 @@ import VP.Ffi
 import VP.Outline
 import VP.Quick
 import VP.QuickRead
+import VP.QuickRegions
+import VP.QuickFlow
 import VP.QuickLive
 import VP.QuickScope
 import VP.QuickFfi
+import VP.Split

@@ -232,7 +232,17 @@ theorem Expr.ty_maps (e : Expr) : (e.map σ).ty P = (e.ty P').map (Ty.map σ) :=
 
 theorem Rvalue.ty_maps (e : Rvalue) : (e.map σ).ty P = (e.ty P').map (Ty.map σ) := by
   cases e with
-  | make e => exact e.ty_maps h
+  | make e =>
+    cases e with
+    | op o =>
+      cases o with
+      | move p =>
+        simp only [Rvalue.map, Expr.map, Rvalue.ty, Place.ty_maps h, Place.mutable_maps h]; split <;> rfl
+      | const n => exact Expr.ty_maps h (.op (.const n))
+      | copy p => exact Expr.ty_maps h (.op (.copy p))
+    | pair a b => exact Expr.ty_maps h (.pair a b)
+    | left a t => exact Expr.ty_maps h (.left a t)
+    | right t a => exact Expr.ty_maps h (.right t a)
   | ref r m p =>
     cases m <;> simp only [Rvalue.map, Rvalue.ty, Place.ty_maps h, Place.mutable_maps h]
     · cases p.ty P' <;> rfl

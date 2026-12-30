@@ -34,6 +34,7 @@ export -f measure
 table=()
 for set in "${@:-mini ui}"; do for name in $set; do
     bundles=$VP_SCRATCH/corpus/$name out=$VP_SCRATCH/bench/$name jobs=${VP_JOBS:-8}
+    [[ -e $bundles || -e $bundles.vpb ]] || { echo "no facts of $name: run corpus/build.sh first, see corpus/README.md" >&2; exit 1; }
     # `crates` is a folder with a bundle for each package. The large ones are cut into parts.
     if [[ -d $bundles ]]; then
         bytes=$(($(du -sb "$bundles" | cut -f 1) / 500))

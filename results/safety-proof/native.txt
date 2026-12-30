@@ -1,7 +1,8 @@
 $ scripts/native.sh
 
-4000 programs, 16000 runs at each level: 7200 get to the end, 984 end with a panic, 766 are aborted, 7050 are stopped;
-in 2522 a function is called, and in 2339 memory is freed
+4000 programs, 16000 runs at each level: 9465 get to the end, 410 end with a panic, 338 are aborted, 5787 are stopped;
+in 1406 a function is called, and in 4535 memory is freed
+in 4176 a value is moved out from behind a reference, in 2226 of them by `mem::replace`
 All runs are the same as in the model.
 Each of 11 mistakes in the model was noticed.
 

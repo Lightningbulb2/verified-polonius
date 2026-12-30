@@ -5,7 +5,7 @@ Each program is given as Rust code and in the language of `Safety/Lang.lean`. Th
 evaluated when this file is compiled. `scripts/examples.sh` checks the Rust code (`Testing/examples.rs`) with
 the real compiler. Nothing here is part of the proof.
 -/
-import Safety.Main
+import Safety.Library
 import Testing.Random
 import Testing.Gaps
 import Testing.Variants
@@ -469,6 +469,69 @@ def hole : Single := { inOrder with
     .ret] }
 #guard !hole.crate.valid && (verdicts hole.crate).any (·.all (·.accepts)) && goesWrong hole
 
+/-! ## Values that are moved out from behind a reference
+
+This is what `mem::swap`, `mem::replace` and `Option::take` do (`Safety/Library.lean`). -/
+
+/-- The two steps of `mem::replace`: the old value is moved away, and the new one takes its place.
+```
+let mut b = Box::new(1);  let c = Box::new(2);  let r = &mut b;  let old = mem::replace(r, c);  **r = 3;  drop(old);  drop(b);
+``` -/
+def valueReplaced : Single where
+  vars := [.box .int, .box .int, .ref 0 .mut (.box .int), .box .int]
+  code := [
+    .assign ⟨0, []⟩ (.box (.const 1)) 1,
+    .assign ⟨1, []⟩ (.box (.const 2)) 2,
+    .assign ⟨2, []⟩ (.ref 1 .mut ⟨0, []⟩) 3,
+    .assign ⟨3, []⟩ (use (.move ⟨2, [.deref]⟩)) 4,
+    .assign ⟨2, [.deref]⟩ (use (.move ⟨1, []⟩)) 5,
+    .assign ⟨2, [.deref, .deref]⟩ (use (.const 3)) 6,
+    .drop ⟨3, []⟩ 7,
+    .drop ⟨0, []⟩ 8,
+    .ret]
+#guard accepted valueReplaced && ends valueReplaced
+
+/-- Why the new value has to come at once. Here there is none. The rules find no error, but `b` has no value any more.
+```
+let mut b = Box::new(1);  let r = &mut b;  let old = /* move */ *r;  drop(old);  *b = 2;
+``` -/
+def nothingThere : Single := { valueReplaced with
+  code := [
+    .assign ⟨0, []⟩ (.box (.const 1)) 1,
+    .assign ⟨2, []⟩ (.ref 1 .mut ⟨0, []⟩) 2,
+    .assign ⟨3, []⟩ (use (.move ⟨2, [.deref]⟩)) 3,
+    .drop ⟨3, []⟩ 4,
+    .assign ⟨0, [.deref]⟩ (use (.const 2)) 5,
+    .ret] }
+#guard !nothingThere.crate.valid && (verdicts nothingThere.crate).any (·.all (·.accepts)) &&
+  run nothingThere.crate [] matches some (.error .uninit)
+
+/-- A new value in another place does not help. -/
+def anotherPlace : Single := { valueReplaced with code := valueReplaced.code.set 4 (.assign ⟨0, []⟩ (use (.move ⟨1, []⟩)) 5) }
+#guard !anotherPlace.crate.valid
+
+/-- To move a value away is an access to everything in it. `x` refers to something in the old box.
+```
+let mut b = Box::new(1);  let c = Box::new(2);  let r = &mut b;  let x = &**r;  let old = mem::replace(r, c);  drop(old);  let _y = *x;
+``` -/
+def referenceInside : Single where
+  vars := [.box .int, .box .int, .ref 0 .mut (.box .int), .box .int, .ref 1 .shr .int, .int]
+  code := [
+    .assign ⟨0, []⟩ (.box (.const 1)) 1,
+    .assign ⟨1, []⟩ (.box (.const 2)) 2,
+    .assign ⟨2, []⟩ (.ref 2 .mut ⟨0, []⟩) 3,
+    .assign ⟨4, []⟩ (.ref 3 .shr ⟨2, [.deref, .deref]⟩) 4,
+    .assign ⟨3, []⟩ (use (.move ⟨2, [.deref]⟩)) 5,
+    .assign ⟨2, [.deref]⟩ (use (.move ⟨1, []⟩)) 6,
+    .drop ⟨3, []⟩ 7,
+    .assign ⟨5, []⟩ (use (.copy ⟨4, [.deref]⟩)) 8,
+    .ret]
+#guard rejected referenceInside && goesWrong referenceInside
+-- If `x` is used before, it is fine.
+#guard let P := { referenceInside with code := (referenceInside.code.eraseIdx 7).insertIdx 4 (.assign ⟨5, []⟩ (use (.copy ⟨4, [.deref]⟩)) 5) }
+  let P : Single := { P with code := P.code.zipIdx.map fun (i, n) => i.retarget fun _ => n + 1 }
+  accepted P && ends P
+
 /-! ## Drop flags
 
 rustc writes the code at the end of a scope for every variable, and finds out later where a variable has been moved away. If this
@@ -663,6 +726,32 @@ def putThenDrop (box : Var) : Crate :=
 #guard rejected (putThenDrop 2) && goesWrong (putThenDrop 2)
 -- `drop(x)` is an error, too: `main` does not know that `put` always replaces the reference.
 #guard rejected (putThenDrop 1) && ends (putThenDrop 1)
+
+/-- `mem::swap::<&'x Box<i32>>`. -/
+def swapReferences : Fn :=
+  { type := fun _ => shrBox 0, new := 1, parts := fun _ => [0], bounds := [], call := fun _ => (0, []) : Filling }.fn Library.swap.generic
+/-- Two references are swapped, and then one of the boxes is dropped before `q` is used.
+```
+let a = Box::new(1);  let b = Box::new(2);  let (mut p, mut q) = (&a, &b);  mem::swap(&mut p, &mut q);  drop(a);  let _y = **q;
+``` -/
+def swapThenDrop (box : Var) : Crate :=
+  withMain [swapReferences] [.box .int, .box .int, shrBox 0, shrBox 1, .ref 2 .mut (shrBox 3), .ref 4 .mut (shrBox 5), .int] [
+    .assign ⟨1, []⟩ (.box (.const 1)) 1,
+    .assign ⟨2, []⟩ (.box (.const 2)) 2,
+    .assign ⟨3, []⟩ (.ref 6 .shr ⟨1, []⟩) 3,
+    .assign ⟨4, []⟩ (.ref 7 .shr ⟨2, []⟩) 4,
+    .assign ⟨5, []⟩ (.ref 8 .mut ⟨3, []⟩) 5,
+    .assign ⟨6, []⟩ (.ref 9 .mut ⟨4, []⟩) 6,
+    .call 7 1 [10, 11, 12, 13] [.move ⟨5, []⟩, .move ⟨6, []⟩] 7 none,
+    .drop ⟨box, []⟩ 8,
+    .assign ⟨7, []⟩ (use (.copy ⟨4, [.deref, .deref]⟩)) 9,
+    .ret]
+#guard rejected (swapThenDrop 1) && goesWrong (swapThenDrop 1)
+-- `drop(b)` is an error, too: `main` does not know that `swap` always changes the two.
+#guard rejected (swapThenDrop 2) && ends (swapThenDrop 2)
+-- With no box dropped it is fine, and `q` refers to the first one.
+#guard let K := (swapThenDrop 1).modifyHead fun F => { F with code := F.code.set 7 (.goto 8) }
+  accepted K && ends K
 
 /-- Recursion: every call borrows from the reference of the one before.
 ```

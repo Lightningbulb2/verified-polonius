@@ -1,10 +1,10 @@
 | functions of | count | official | verified, same facts | | median function | slowest 1% below | verified, compact facts | |
 |---|---|---|---|---|---|---|---|---|
-| 7 well-known crates | 8,585 | 27.2 s | 121 ms | **225×** | 17.1× | 4.4× | 71 ms | **384×** |
-7 well-known crates: the official engine was faster on 3 functions, and still on 0 of them when measured again
-| rustc's test programs | 16,097 | 7.0 s | 126 ms | **56×** | 6.7× | 3.5× | 118 ms | **59×** |
-rustc's test programs: 1 more function, which the official engine does not finish, took this checker 33 ms, the slowest 33 ms; in the compact form 32 ms, the slowest 32 ms
-rustc's test programs: the official engine was faster on 14 functions, and still on 0 of them when measured again
-| 1,279 crates | 914,884 | 8,847 s | 42.7 s | **207×** | 12.6× | 2.8× | 14.3 s | **617×** |
-1,279 crates: 57 more functions, which the official engine does not finish, took this checker 16.2 s, the slowest 4.3 s; in the compact form 2.3 s, the slowest 815 ms
-1,279 crates: the official engine was faster on 705 functions, and still on 0 of them when measured again
+| 7 well-known crates | 8,585 | 28.5 s | 126 ms | **227×** | 16.5× | 4.0× | 76 ms | **375×** |
+7 well-known crates: the official engine was faster on 5 functions, and still on 0 of them when measured again
+| rustc's test programs | 16,097 | 7.2 s | 139 ms | **52×** | 6.3× | 3.2× | 133 ms | **55×** |
+rustc's test programs: 1 more function, which the official engine does not finish, took this checker 35 ms, the slowest 35 ms; in the compact form 34 ms, the slowest 34 ms
+rustc's test programs: the official engine was faster on 37 functions, and still on 0 of them when measured again
+| 1,279 crates | 914,884 | 8,301 s | 38.7 s | **215×** | 12.6× | 2.9× | 14.1 s | **590×** |
+1,279 crates: 57 more functions, which the official engine does not finish, took this checker 24.1 s, the slowest 10.8 s; in the compact form 2.1 s, the slowest 579 ms
+1,279 crates: the official engine was faster on 760 functions, and still on 1 of them when measured again

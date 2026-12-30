@@ -15,9 +15,9 @@
 
 * No `sorry`, no axioms beyond Lean's three standard ones, and nothing that puts other code in the place of the proved code.
   The audits enforce this.
-* The definitions (`Spec.lean`, `Alpha.lean`, `Outline.lean`, `Lang.lean`, `Facts.lean`, `Generic.lean`) are what others have to
-  read and believe. Keep them short, without algorithms, and with the source of each rule. A change there needs a reason that
-  you can write down, and a test against the original.
+* The definitions (`Spec.lean`, `Alpha.lean`, `Outline.lean`, `Lang.lean`, `Facts.lean`, `Generic.lean`) are what others have
+  to read and believe. Keep them short, without algorithms, and with the source of each rule. A change there needs a reason
+  that you can write down, and a test against the original.
 * A stronger check needs no trust, only a proof. So if something can be checked while the program runs, that is better than an
   assumption.
 * Proofs cost no time when the checker runs, but nearly everything else does. Measure with `vpcheck FILE.vpb --repeat 9` before
@@ -36,15 +36,15 @@ All paths are relative to the repository. The times are for a computer with 16 c
 | | `verified-polonius/rustc/compare-ui.py`: all of rustc's own tests | 20 min |
 | the facts, or `fast_visit.rs` | also `verified-polonius/rustc/insert-errors.sh crates` with each of `borrows`, `ends` and `lifetimes` | 4 min each |
 | | `safety-proof/scripts/against-rustc.sh`: the messages against the rules as they are written in Lean | 3 min |
-| speed | `verified-polonius/bench/in-rustc.sh`, `bench/cargo-check.sh`, `bench/bad-cases.sh` | 2 min each |
+| speed | `verified-polonius/bench/in-rustc.sh`, `bench/cargo-check.sh`, `bench/unusual.sh` | 2 min each |
 | anything in `Safety/` | `safety-proof/scripts/audit.sh` | 1 min |
 | the language, or the facts in `Facts.lean` | `safety-proof/scripts/` `fuzz.sh`, `against-rustc.sh`, `native.sh`, `examples.sh`, `link.sh` | 6 min |
 
 If the optimizer's counts (`borrowck.profdata`) do not fit the code any more, rustc warns while it builds.
 `verified-polonius/rustc/profile.sh` makes them again.
 
-**A new test program** for `vp-rustc` goes into [rustc/tests/](../verified-polonius/rustc/tests). Every line where an error has to
-be found ends in `//~ ERROR` and a part of the message; everything else in the file has to be accepted.
+**A new test program** for `vp-rustc` goes into [rustc/tests/](../verified-polonius/rustc/tests). Every line where an error has
+to be found ends in `//~ ERROR` and a part of the message; everything else in the file has to be accepted.
 
 **Before you rely on a test, break something** and see whether it notices. `factgen/broken/hunt.py` does this for the
 checker, `safety-proof/scripts/fuzz.sh` for the facts and the checks of the safety proof.
@@ -56,8 +56,8 @@ checker, `safety-proof/scripts/fuzz.sh` for the facts and the checks of the safe
 1. a folder like [rustc/1.101.0/](../verified-polonius/rustc/1.101.0) with an adapted `borrowck.patch` and the checksums of the
    three downloads (`SHA256SUMS`), and `VP_RUSTC` set to its name;
 2. changes in [rustc/src/](../verified-polonius/rustc/src) where rustc's own interfaces are different;
-3. a look at each of the eleven repairs in [rustc/README.md](../verified-polonius/rustc/README.md): some of them may be in the new
-   release already;
+3. a look at each of the eleven repairs in [rustc/README.md](../verified-polonius/rustc/README.md): some of them may be in the
+   new release already;
 4. a comparison of [Alpha.lean](../verified-polonius/lean/VP/Alpha.lean) with the new rules of `-Zpolonius=next`;
 5. `profile.sh`, and then all tests above.
 
@@ -66,10 +66,9 @@ adapt [extract/](../safety-proof/extract).
 
 ## Open ends
 
-* The largest test, with thousands of packages from crates.io, was done with earlier builds. This one was tried on 1,289
-  packages ([results/](../results/README.md)).
+* It was tried on 1,289 packages from crates.io ([results/](../results/README.md)). There are many more.
 * No person who knows rustc's borrow checker has read the definitions and the changes to rustc.
 * A borrow of a `#[thread_local]` variable can be returned from a function. Every compiler accepts this, the released one too.
   (The feature is unstable.)
-* What the core language lacks is listed at the end of [NOTES.md](../safety-proof/NOTES.md), with first ideas for
-  `mem::swap`, `Cell` and `Rc`.
+* What the core language lacks is listed at the end of [NOTES.md](../safety-proof/NOTES.md), with first ideas for `Cell` and
+  `Rc`.

@@ -7,7 +7,3 @@ __pycache__/
 
 # rustc's own tests, if they were fetched as docs/usage.md says.
 /rust-tests/
-
-# Earlier versions, kept on the author's computer only.
-/verified-polonius-old/
-/safety-proof/archive/

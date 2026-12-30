@@ -219,20 +219,35 @@ theorem Inv.separate {n : Node} {s : State} {S : Block → Ty} (h : Inv P n s S)
 theorem Separate.mono {s s' : State} (h : Separate P s) (old : ∀ {x π a}, At s' x π a → At s x π a) : Separate P s' :=
   fun hx hy ax ay => h hx hy (old ax) (old ay)
 
-/-- If the places in `M` lose their values, then these are missing, too, but no other ones. -/
+/-- If the places in `M` lose their values, then these are missing, too, but no other ones. For those behind references,
+only the addresses are known. -/
+theorem Filled.taken {m : Lack} {M : Place → Prop} {s s' : State} (F : Filled P E m s) (sep : Separate P s)
+    (env : s'.env = s.env) (old : ∀ {x π a}, At s' x π a → At s x π a)
+    (val : ∀ {x π a}, At s x π a → Alike (s'.val a) (s.val a) ∨
+      ∃ p ρ b, M p ∧ At s p.var p.path b ∧ a = b.sub ρ ∧ s'.val b = some .uninit) :
+    Filled P (fun a => E a ∨ ∃ p, M p ∧ p.owned P = false ∧ At s p.var p.path a)
+      ⟨m.live, fun p => m.hole p ∨ M p⟩ s' where
+  live h := by rw [env]; exact F.live h
+  hole {x π a} ho ha hu := by
+    rcases val (old ha) with h | ⟨p, ρ, b, hp, hb, rfl, hu'⟩
+    · exact (F.hole ho (old ha) (h.uninit_iff.1 hu)).imp .inl .inl
+    · -- where nothing is, there are no parts
+      obtain ⟨rfl, _⟩ := (Walk.sub (by rw [hu]; simp)).stop (.inr hu')
+      cases own : p.owned P with
+      | true =>
+        obtain ⟨rfl, rfl⟩ := sep ho own (old ha) hb
+        exact .inl (.inr hp)
+      | false => exact .inr (.inr ⟨p, hp, own, hb⟩)
+
+/-- The same if variables own all of them. -/
 theorem Filled.moved {m : Lack} {M : Place → Prop} {s s' : State} (F : Filled P E m s) (sep : Separate P s)
     (env : s'.env = s.env) (old : ∀ {x π a}, At s' x π a → At s x π a) (own : ∀ {p}, M p → p.owned P = true)
     (val : ∀ {x π a}, At s x π a → Alike (s'.val a) (s.val a) ∨
       ∃ p ρ b, M p ∧ At s p.var p.path b ∧ a = b.sub ρ ∧ s'.val b = some .uninit) :
-    Filled P E ⟨m.live, fun p => m.hole p ∨ M p⟩ s' where
-  live h := by rw [env]; exact F.live h
-  hole {x π a} ho ha hu := by
-    rcases val (old ha) with h | ⟨p, ρ, b, hp, hb, rfl, hu'⟩
-    · exact (F.hole ho (old ha) (h.uninit_iff.1 hu)).imp_left .inl
-    · -- where nothing is, there are no parts
-      obtain ⟨rfl, _⟩ := (Walk.sub (by rw [hu]; simp)).stop (.inr hu')
-      obtain ⟨rfl, rfl⟩ := sep ho (own hp) (old ha) hb
-      exact .inl (.inr hp)
+    Filled P E ⟨m.live, fun p => m.hole p ∨ M p⟩ s' :=
+  have F' := F.taken sep env old val
+  ⟨F'.live, fun ho ha hu => (F'.hole ho ha hu).imp_right (·.resolve_right fun ⟨_, hp, h, _⟩ => by
+    rw [own hp] at h; cases h)⟩
 
 /-! ## Evaluation -/
 
@@ -461,7 +476,17 @@ theorem Filled.rvalue {e : Rvalue} {T : Ty} (hT : (e.ren k).ty P = some T) {S : 
     (sep : Separate P s) (F : Filled P E (lacks G) s) (hG : G k = g.lack) (h : g.rvalue e = some g')
     (apart : ∀ p ∈ e.places, Apart P E s (p.ren k)) : s.rvalue P (e.ren k) ≠ .error .uninit := by
   cases e with
-  | make a => exact F.expr hT typed sep hG h apart
+  | make a =>
+    rcases Rvalue.make_ty hT with hT | ⟨q, hq, _, _, ht⟩
+    · exact F.expr hT typed sep hG h apart
+    · obtain ⟨p, rfl, rfl⟩ : ∃ p, a = .op (.move p) ∧ q = p.ren k := by
+        cases a with
+        | op o => cases o <;> simp_all [Expr.ren, Operand.ren]
+        | _ => simp [Expr.ren] at hq
+      simp only [Gaps.rvalue, Gaps.expr, Gaps.operand, Option.ite_none_right_eq_some] at h
+      simp only [Rvalue.ren, Expr.ren, Operand.ren, State.rvalue, State.expr, State.operand, ne_eq, bind_err, not_or,
+        not_exists, not_and]
+      exact ⟨F.load hG typed ht h.1 (apart p (.head _)), fun _ _ => ⟨write_uninit, fun _ _ => by simp⟩⟩
   | input => simp [Rvalue.ren, State.rvalue]
   | ref r w p =>
     simp only [Gaps.rvalue, Option.ite_none_right_eq_some] at h
@@ -485,7 +510,8 @@ theorem Filled.rvalue {e : Rvalue} {T : Ty} (hT : (e.ren k).ty P = some T) {S : 
 
 /-! ## A place behind a reference that is filled again -/
 
-/-- What was at the address `a` was dropped just now, through a reference. The instruction at `n` puts a new value there. -/
+/-- What was at the address `a` was dropped or moved just now, through a reference. The instruction at `n` puts a new value
+there. -/
 def Refill (P : System) (n : Node) (s : State) (a : Addr) : Prop :=
   ∃ d e n', P.code n = some (.assign d (.make e) n') ∧ e.moves = true ∧ d.owned P = false ∧ At s d.var d.path a
 
@@ -513,19 +539,18 @@ theorem Expr.place_op {e : Expr} {p : Place} (h : p ∈ e.places) : ∃ π o, e.
   | left a t ih => obtain ⟨π, o, h, hp⟩ := ih h; exact ⟨_, o, .left h, hp⟩
   | right t a ih => obtain ⟨π, o, h, hp⟩ := ih h; exact ⟨_, o, .right h, hp⟩
 
-/-- The new value is not taken from there: the reference is still in use, so what it leads to cannot be moved. -/
+/-- The new value does not come from there: the reference is still in use, so what it leads to cannot be moved. -/
 theorem Refill.apart {n n' : Node} {S : Block → Ty} (H : Laws P n) (h : Inv P n s S) {d : Place} {e : Rvalue}
     (hi : P.code n = some (.assign d e n')) {p : Place} (hp : p ∈ e.places) : Apart P (Refill P n s) s p := by
   rintro π a hπ own ha ⟨d', e', n'', hi', mv, ho, hd⟩
   cases hi.symm.trans hi'
   have wt := H.typed hi
   simp only [Instr.wellTyped, Bool.and_eq_true, beq_iff_eq, Option.isSome_iff_exists] at wt
-  obtain ⟨⟨⟨_, _, tyD⟩, _⟩, wt⟩ := wt
+  obtain ⟨⟨⟨⟨_, _, tyD⟩, _⟩, wt⟩, _⟩ := wt
   rw [tyD, Option.map_some, Option.map_eq_some_iff] at wt
   obtain ⟨T, hT, _⟩ := wt
   obtain ⟨κ, o, op, place⟩ := Expr.place_op hp
-  obtain ⟨t, ht, _⟩ := op.type hT
-  have ⟨tyP, kind⟩ := Operand.ty_place ht place
+  obtain ⟨t, tyP, _, _, kind⟩ := Rvalue.Op.type (e := .make e') hT op place
   obtain ⟨rfl, _⟩ := kind.resolve_right fun h => Expr.moves_op mv op p h.1
   have acc : (⟨p, .deep, true⟩ : Access) ∈ (Instr.assign d (.make e') n').accesses :=
     List.mem_append_left _ (op.uses.2 _ (by simp [Operand.accesses]))
@@ -596,7 +621,7 @@ theorem step_ready {n : Node} {S : Block → Ty} (H : Laws P n) (h : Inv P n s S
     simp only [Gaps.after, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.ite_none_right_eq_some] at hc
     obtain ⟨g₁, hg, hw, _⟩ := hc
     simp only [Instr.ren, Instr.wellTyped, Bool.and_eq_true, beq_iff_eq, Option.isSome_iff_exists] at wt
-    obtain ⟨⟨⟨_, _, tyD⟩, _⟩, wt⟩ := wt
+    obtain ⟨⟨⟨⟨mutD, _, tyD⟩, _⟩, wt⟩, tk⟩ := wt
     rw [tyD, Option.map_some, Option.map_eq_some_iff] at wt
     obtain ⟨T, hT, _⟩ := wt
     simp only [Instr.ren, ne_eq, bind_err, not_or, not_exists, not_and]
@@ -605,9 +630,12 @@ theorem step_ready {n : Node} {S : Block → Ty} (H : Laws P n) (h : Inv P n s S
         ⟨write_uninit, fun _ _ => by simp⟩⟩⟩
     obtain ⟨S', E⟩ := rvalue_eval typed hT hr
     have holes := Gaps.rvalue_holes hg
-    have F₁ := F.moved sep E.env (E.old typed) (fun h => (h.spec hT).2.1) fun ha => E.val _ (ha.typed typed).1
+    have F₁ := F.taken sep E.env (E.old typed) fun ha => E.val _ (ha.typed typed).1
     refine (F₁.level (g' := g₁) hG holes.1 (fun h => holes.2 (.inl h)) fun h => ?_).way (put_same ..) hw
-      fun hπ hne _ ha => Refill.way h hi hπ hne (E.old typed ha)
+      fun hπ hne _ ha hE => hE.elim (Refill.way h hi hπ hne (E.old typed ha)) fun ⟨p, hp, ho, hb⟩ => by
+        have hp' := (hp.spec hT).2.2.2.resolve_left (by simp [ho])
+        exact take_apart H h hi hp' hT tyD mutD (Rvalue.taken_ok tk hp').1 (.inl (List.suffix_refl _)) hπ
+          (.inl (List.suffix_refl _)) hb (E.old typed ha)
     obtain ⟨q, hq, h⟩ := Rvalue.moves_ren h
     exact ⟨q, hq, holes.2 (.inr h)⟩
   | drop p n' =>
@@ -648,8 +676,8 @@ theorem step_ready {n : Node} {S : Block → Ty} (H : Laws P n) (h : Inv P n s S
 
 /-- After an assignment only that is missing which was missing before or was moved, and it is not a part of `d`. -/
 theorem Assign.filled {n n' : Node} {s s' : State} {S S' : Block → Ty} {d : Place} {e : Rvalue} {T Td : Ty} {c : Addr}
-    (A : Assign P n n' s s' S S' d e T Td c) {m : Lack} (F : Filled P (Refill P n s) m s) {E' : Addr → Prop} :
-    Filled P E' ((Instr.assign d e n').lack m) s' where
+    (A : Assign P n n' s s' S S' d e T Td c) {m : Lack} (F : Filled P (Refill P n s) m s) :
+    Filled P (Refill P n' s') ((Instr.assign d e n').lack m) s' where
   live h := by rw [A.env]; exact F.live h
   hole {y π a} ho ha hu := by
     -- a place that was to be filled is `d`, and now it has a value
@@ -665,19 +693,20 @@ theorem Assign.filled {n n' : Node} {s s' : State} {S S' : Block → Ty} {d : Pl
     · have hw : (⟨y, π⟩ : Place).within d = false := Bool.eq_false_iff.2 fun h => by
         obtain ⟨h₁, hs⟩ := Place.within_iff.1 h
         exact hn _ hs (by rw [show y = d.var from h₁]; exact A.atC)
-      rcases A.kept (.inr ho) b hc with h' | ⟨p, ρ, b', hp, rfl, rfl, _, _, _, rfl, hu'⟩
+      rcases A.kept (.inr ho) b hc with h' | ⟨p, ρ, π₀, b', hp, rfl, _, h₀, hb', rfl, hu', ⟨rfl, rfl, _⟩ | tk⟩
       · exact .inl ⟨.inl ((F.hole ho b (h'.uninit_iff.1 hu)).resolve_right (filled hc)), hw⟩
       · obtain ⟨rfl, _⟩ := (Walk.sub (by rw [hu]; simp)).stop (.inr hu')
         exact .inl ⟨.inr hp, hw⟩
+      · obtain ⟨b₁, h₁, h₂, _⟩ := A.left tk
+        cases hb'.det h₁
+        cases A.gone tk (.inr ho) ha hn h₀ hb'
+        obtain ⟨e', n'', hi', hm⟩ := Program.filled_iff.1 (A.taken tk).2
+        exact .inr ⟨p, e', n'', hi', hm, tk.2, by simpa using h₂⟩
     · exact absurd hu (A.new h)
-    · have hr := A.relS hs
-      have hc := A.apart hs ht b
-      rcases A.kept hr b hc with h' | ⟨p, ρ, b', hp, hx, hτ, hd, _⟩
-      · have hu := h'.uninit_iff.1 hu
-        by_cases ho' : (P.ty x).owned τ = true
-        · exact absurd hu (A.full hs ht b ho')
-        · exact absurd (A.inv.init hr b (by simpa using ho') hu) (hole hc)
-      · exact (hs.not_moved A.ty A.alone hp hd hx hτ).elim
+    · have hu := (A.keptS hs ht b).uninit_iff.1 hu
+      by_cases ho' : (P.ty x).owned τ = true
+      · exact absurd hu (A.full hs ht b ho')
+      · exact absurd (A.inv.init (A.relS hs) b (by simpa using ho') hu) (hole (A.apart hs ht b))
 
 end
 

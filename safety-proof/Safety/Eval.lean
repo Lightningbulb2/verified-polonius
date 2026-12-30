@@ -52,7 +52,8 @@ theorem Eval.assign {n n' : Node} {s s₁ : State} {S S' : Block → Ty} {T Td :
     {c : Addr} (E : Eval P e T s s₁ S S' v) (H : Laws P n)
     (inv : Inv P n s S) (hi : P.code n = some (.assign d e n')) (ty : e.ty P = some T)
     (tyD : (P.ty d.var).at d.path = some Td) (mutD : (P.ty d.var).mutable d.path = true)
-    (le : TyLe (Le P (mid n)) true T Td) (around : e.around d = false) (hc : At s₁ d.var d.path c)
+    (le : TyLe (Le P (mid n)) true T Td) (around : e.around d = false)
+    (taken : ∀ {p}, e.Takes P p → d.overlaps p = false ∧ P.filled p n' = true) (hc : At s₁ d.var d.path c)
     (hw : s₁.val c ≠ none) :
     Assign P n n' s (s₁.put c v) S S' d e T Td c := by
   have atC := E.old inv.typed hc
@@ -65,7 +66,7 @@ theorem Eval.assign {n n' : Node} {s s₁ : State} {S S' : Block → Ty} {T Td :
     exact Nat.lt_irrefl s.next (by rw [show s.next = c.block from this] at hlt ⊢; exact hlt)
   have valC : ∀ κ, (s₁.put c v).val (c.sub κ) = v.at κ := fun κ => State.put_sub hw v κ
   refine {
-    H, inv, hi, ty, tyD, mutD, le, atC, around
+    H, inv, hi, ty, tyD, mutD, le, atC, around, taken
     env := E.env
     typed' := E.typed.put hS (E.fits.like le.1)
     typeC := hS
@@ -146,7 +147,7 @@ theorem Made.full' {a : Expr} {T : Ty} {s s₁ : State} {v : Val} (M : Made P a 
   exact fun h => f w own.2 (.inr h)
 
 /-- A value made of operands. -/
-theorem Eval.make {a : Expr} {T : Ty} {s s₁ : State} {S : Block → Ty} {v : Val} (hT : a.ty P = some T)
+theorem Eval.make {a : Expr} {T : Ty} {s s₁ : State} {S : Block → Ty} {v : Val} (hT : (Rvalue.make a).ty P = some T)
     (M : Made P a T s s₁ v) (typed : Typed P S s) : Eval P (.make a) T s s₁ S S v where
   env := M.moved.env
   typed := M.moved.typed typed
@@ -160,10 +161,14 @@ theorem Eval.make {a : Expr} {T : Ty} {s s₁ : State} {S : Block → Ty} {v : V
     obtain ⟨π, κ', o, p, ho, hp, rfl, h⟩ := M.pointer hw hb
     exact ⟨_, _, .op (κ := .deref :: κ') ho hp (.head _), h⟩
   full h _ hb own := by
-    cases h with
-    | op ho hp _ =>
-      obtain ⟨t, ht, _⟩ := Expr.Op.type hT ho
-      exact M.full' ho hp ht hb own
+    rcases Rvalue.make_ty hT with hT | ⟨p, rfl, ho, _⟩
+    · cases h with
+      | op ho hp _ =>
+        obtain ⟨t, ht, _⟩ := Expr.Op.type hT ho
+        exact M.full' ho hp ht hb own
+    · -- no variable owns what lies behind a reference
+      obtain ⟨rfl, rfl⟩ := Rvalue.Takes.src ⟨rfl, ho⟩ h
+      rw [Place.owned, Ty.owned_prefix own] at ho; cases ho
   alone := M.alone
   emptied := fun ⟨_, h⟩ => M.emptied h
   fits := by rw [M.moved.next]; exact M.fits typed
@@ -339,7 +344,7 @@ termination_by vs.length
 theorem rvalue_eval {e : Rvalue} {s s₁ : State} {S : Block → Ty} (typed : Typed P S s) {v : Val} {T : Ty}
     (hT : e.ty P = some T) (h : s.rvalue P e = .ok (v, s₁)) : ∃ S', Eval P e T s s₁ S S' v := by
   cases e with
-  | make a => exact ⟨S, .make hT (expr_ok hT typed h) typed⟩
+  | make a => exact ⟨S, .make hT (make_ok hT typed h) typed⟩
   | input =>
     simp only [State.rvalue, Except.ok.injEq, Prod.mk.injEq] at h
     simp only [Rvalue.ty, Option.some.injEq] at hT

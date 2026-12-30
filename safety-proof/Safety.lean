@@ -1,1 +1,1 @@
-import Safety.Main
+import Safety.Library
