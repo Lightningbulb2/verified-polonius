@@ -9,16 +9,17 @@ If words like *loan* or *fact* are new to you, read [background.md](background.m
 ## The way of a function through `vp-rustc`
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 500, "rankSpacing": 35}}}%%
 flowchart TD
-    source["Rust source"] --> rustc["rustc, as released:<br>parsing, types, MIR"]
-    rustc --> types["rustc's type check of the MIR:<br>relations between lifetimes,<br>and where each one matters"]
-    types --> outline["outline of the function<br>(quick.rs)"]
-    outline --> quick{"quick check<br>(proved)"}
+    source["Rust source"] --> rustc["rustc, as released: parsing, types, MIR"]
+    rustc --> types["rustc's type check of the MIR: relations between lifetimes,<br>and where each one matters"]
+    types --> outline["outline of the function (quick.rs)"]
+    outline --> quick(["quick check (proved)"])
     quick -->|"yes: 99.98 % of all functions"| done["no errors"]
     quick -->|"not sure"| facts["all facts about the function"]
-    facts --> exact{"exact checker<br>for both rule sets<br>(proved)"}
+    facts --> exact(["exact checker for both rule sets (proved)"])
     exact -->|"nothing found"| done
-    exact -->|"errors"| messages["rustc's own code<br>makes the messages"]
+    exact -->|"errors"| messages["rustc's own code makes the messages"]
 ```
 
 `vp-rustc` loads the compiler as the Rust project released it, and replaces a single step, the query `mir_borrowck`. All
@@ -64,13 +65,13 @@ it takes a minute, and not the hours that it takes to build a compiler from noth
 ## What the proofs connect
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 500, "rankSpacing": 35}}}%%
 flowchart TD
-    code["a function in Rust"] -->|"made by rustc: tested, not proved"| given["facts, or an outline"]
-    given -->|"proved: check_correct, accept_sound, checkBoth_correct"| answer["the answer of the checker"]
+    code["the functions of a program in Rust"] -->|"rustc describes them: tested, not proved"| given["facts, or an outline"]
+    given -->|"proved: check_correct, accept_sound, checkBoth_correct"| answer["the answer of the checker: no errors"]
     rules["the rules: Spec.lean, Alpha.lean"] --- answer
-    answer -->|"no error in any function"| safe["the program never goes wrong"]
-    lang["a core of Rust, and what running it does:<br>Lang.lean"] --- safe
-    answer -.->|"proved: rustc_safe"| safe
+    answer -->|"proved: rustc_safe"| safe["the program never goes wrong"]
+    lang["a core of Rust, and what running it does: Lang.lean"] --- safe
 ```
 
 The two halves meet in the rules. The first proof says that the checker's answer is what the rules define. The second one says

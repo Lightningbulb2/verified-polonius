@@ -7,15 +7,15 @@ The tables say which script made a file. How to run the scripts: [docs/usage.md]
 
 ## Which build?
 
-`vp-rustc` had four builds. Only the last one is in this repository, because the others accept some wrong programs
+`vp-rustc` had four builds in December 2026. Only the last one is in this repository, because the others accept some wrong programs
 ([what went wrong](../docs/guarantees.md#what-went-wrong-so-far)). Some of the files mention them:
 
 | | made on | |
 |---|---|---|
-| version 1 | 2026-12-25 | for Rust 1.98.1 |
-| version 2 | 2026-12-26 | for Rust 1.101.0, like all that follow |
-| version 3, also `third` | 2026-12-28 | accepts and rejects the same as version 2, but much faster in some packages |
-| **version 4**, also `new` | 2026-12-29 | **the one in this repository**: decides about the end of a function in a proved way, too, and repairs the last mistakes that we know |
+| version 1 | Dec 25 | for Rust 1.98.1 |
+| version 2 | Dec 26 | for Rust 1.101.0, like all that follow |
+| version 3, also `third` | Dec 28 | accepts and rejects the same as version 2, but much faster in some packages |
+| **version 4**, also `new` | Dec 29 | **the one in this repository**: decides about the end of a function in a proved way, too, and repairs the last mistakes that we know |
 
 ## The proofs
 
