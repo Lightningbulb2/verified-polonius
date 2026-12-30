@@ -15,7 +15,7 @@
          let sort_span = diag.span.primary_span().unwrap_or(DUMMY_SP);
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -78,6 +78,7 @@
+@@ -79,6 +79,7 @@
  
  mod borrow_set;
  mod borrowck_errors;
@@ -23,65 +23,54 @@
  mod constraints;
  mod dataflow;
  mod def_use;
-@@ -628,7 +629,9 @@
+@@ -631,9 +632,13 @@
          mbcx.report_region_errors(nll_errors);
      }
  
--    if !mbcx.visit_without_errors() {
-+    let is_satisfied = mbcx.visit_without_errors();
-+    let quick_visit = compare::QuickVisit::new(&mut mbcx, is_satisfied);
-+    {
-         let flow_results = get_flow_results(tcx, body, &move_data, &borrow_set, &regioncx);
-         visit_results(
-             body,
-@@ -638,6 +641,7 @@
+-    if mbcx.visit_except_loans() {
++    let is_satisfied = mbcx.visit_except_loans();
++    let has_loan_errors = mbcx.polonius_output.is_some_and(|it| !it.errors.is_empty());
++    let mut quick_visit = None;
++    if is_satisfied && has_loan_errors {
+         mbcx.visit_loan_errors();
+     } else {
++        quick_visit = Some(compare::QuickVisit::new(&mut mbcx, is_satisfied));
+         // Polonius knows which loans are live, but not at a `BackwardIncompatibleDropHint`.
+         let is_drop_hint =
+             |stmt: &Statement<'_>| matches!(stmt.kind, StatementKind::BackwardIncompatibleDropHint { .. });
+@@ -649,6 +654,9 @@
+             &mut mbcx,
          );
      }
++    if let Some(quick_visit) = quick_visit {
++        quick_visit.compare(&mbcx);
++    }
  
-+    quick_visit.compare(&mbcx);
      mbcx.report_move_errors();
  
-     // All of this is only about the variables that do not need their `mut`.
 --- a/src/nll.rs
 +++ b/src/nll.rs
-@@ -195,6 +195,25 @@
+@@ -194,7 +194,7 @@
                  drops,
                  may_have_conditions: is_nested && !root_cx.is_exact(),
              };
-+            {
-+                let mut facts = PoloniusFacts::default();
-+                facts.drop_of_var_derefs_origin = function.drops.to_vec();
-+                let mut everywhere = Some(Vec::new());
-+                polonius::legacy::emit_facts(
-+                    &mut facts,
-+                    &mut everywhere,
-+                    infcx.tcx,
-+                    location_table,
-+                    body,
-+                    borrow_set,
-+                    &loans,
-+                    move_data,
-+                    regioncx,
-+                    &subsets,
-+                );
-+                let everywhere = everywhere.unwrap();
-+                crate::compare::quick_check(&function, facts, everywhere, location_table);
-+            }
-             match function.check() {
-                 Answer::Accepted(conditions) => {
-                     if !conditions.is_empty() {
+-            let (output, conditions) = function.decide(location_table);
++            let (output, conditions) = crate::compare::decide(&function, location_table);
+             if !conditions.is_empty() {
+                 root_cx.set_estimated();
+             }
 --- a/src/polonius/legacy/loan_invalidations.rs
 +++ b/src/polonius/legacy/loan_invalidations.rs
-@@ -43,7 +43,7 @@
-         statements.map(move |statement_index| Location { block, statement_index })
-     });
+@@ -40,7 +40,7 @@
+     let loans = &part.loans;
+     let locations = part.locations(body);
      let borrows = || loans.iter().map(|loan| &borrow_set[loan]);
 -    for_each_access(tcx, body, borrow_set, borrows(), all_facts, locations, |access| {
 +    for_each_access(tcx, body, borrow_set, borrows(), all_facts, true, locations, |access| {
-         let check = |loan| {
-             if access.conflicts_with(tcx, body, borrow_set, loan, all_facts) {
-                 let point = location_table.start_index(access.location);
-@@ -171,6 +171,7 @@
+         // Activations come from everywhere.
+         if !part.contains(access.location) {
+             return;
+@@ -174,6 +174,7 @@
      borrow_set: &BorrowSet<'tcx>,
      borrows: impl Iterator<Item = &'a BorrowData<'tcx>>,
      all_facts: bool,
@@ -89,7 +78,7 @@
      locations: impl Iterator<Item = Location>,
      found: impl FnMut(Access<'tcx>),
  ) {
-@@ -179,7 +180,7 @@
+@@ -182,7 +183,7 @@
      for borrow in borrows {
          let bit = local_bit(borrow.borrowed_place.local);
          borrowed |= bit;
@@ -100,7 +89,7 @@
      }
 --- a/src/region_infer/quick.rs
 +++ b/src/region_infer/quick.rs
-@@ -93,6 +93,18 @@
+@@ -110,6 +110,19 @@
          }
          answer
      }
@@ -108,18 +97,19 @@
 +    /// The outline itself, unless it is clear already that the answer would be no.
 +    pub(crate) fn outline(&self) -> Option<crate::compare::Described> {
 +        let mut it = Outline::default();
-+        it.describe(self)?;
++        it.describe(self, false)?;
 +        Some(crate::compare::Described {
 +            outline: it.spans,
 +            conditions: it.conditions,
 +            has_region_error: it.has_region_error,
-+            open: it.open,
++            suspects: it.open,
++            relations: it.suspects,
 +        })
 +    }
  }
  
- thread_local!(static OUTLINE: RefCell<Outline> = RefCell::default());
-@@ -740,7 +752,8 @@
+ /// Does this for each of the pairs again and again, back and forth, until nothing is new.
+@@ -826,7 +839,8 @@
              points.map(|it| location_map.to_location(PointIndex::from_u32(it)))
          });
          let mut accesses = Vec::new();

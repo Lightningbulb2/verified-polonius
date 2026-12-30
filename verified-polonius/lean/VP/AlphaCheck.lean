@@ -13,8 +13,9 @@ namespace VP.Alpha
 
 /-! ## A search with 63 nodes per word -/
 
-/-- All 63 bits. -/
-def full : Nat := 2 ^ 63 - 1
+/-- All 63 bits. Not to be inlined: Lean compiles a constant of this size to a text that is read again
+each time. -/
+@[noinline] def full : Nat := 2 ^ 63 - 1
 
 /-- What a search has found. A node is one bit of one word: bit `j` of `seen[e]` says that node `j`
 of word `e` is found, bit `j` of `pend[e]` that its successors are still to be added. `todo` lists

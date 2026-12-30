@@ -19,11 +19,13 @@ The tables say which script made a file. How to run the scripts: [docs/usage.md]
 |---|---|
 | [accepted.txt](accepted.txt) | `bench/accepted.sh`: how many of rustc's own programs for Polonius does each compiler accept? |
 | [speed.txt](speed.txt) | times of borrow checking and of `cargo check`: medians of several runs. The work for each library |
-| [unusual-programs.txt](unusual-programs.txt) | `bench/unusual.sh`: the work for 48 programs with very large functions, each as it is and with an error in it |
+| [unusual-programs.txt](unusual-programs.txt) | `bench/unusual.sh`: the work for 48 programs with very large functions, each as it is and with six kinds of mistakes |
+| [speed-errors.txt](speed-errors.txt) | `bench/errors.sh crates`: the work for real libraries with a mistake in every second place where that is possible |
 | [speed-per-crate.txt](speed-per-crate.txt) | `bench/in-rustc.sh`: borrow checking of each well-known crate, in all modes, also with the official engine |
 | [repairs.txt](repairs.txt) | `rustc/test.py`: the tests for our repairs, with `vp-rustc` and with all modes of the released compiler |
 | [compare-ui.txt](compare-ui.txt), [compare-lines.txt](compare-lines.txt) | `rustc/compare-ui.py`: all of rustc's own tests with several compilers. Which programs do they accept, and in which lines do they find errors? |
 | [compare-crates.txt](compare-crates.txt) | `rustc/compare.sh crates`: every function of 1,289 packages, checked in the fast way and in the usual one |
+| [many-packages.txt](many-packages.txt) | the 20,000 most used packages: do both compilers say the same about them, and how much work does each one take? |
 | [compare-wrong-programs.txt](compare-wrong-programs.txt) | the same for rustc's own tests, and for real libraries with inserted errors |
 | [inserted-errors.txt](inserted-errors.txt) | `rustc/insert-errors.sh crates`: errors inserted into real libraries. Do both compilers find them? |
 | [bug-reports.txt](bug-reports.txt) | programs from 2,635 bug reports of the Rust project: where do the compilers disagree, and who is right? |

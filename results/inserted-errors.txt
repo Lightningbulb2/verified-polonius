@@ -134,7 +134,8 @@ line that only rustc rejects: compression-codecs-0.4.50: src/gzip/header.rs:163
 line that only rustc rejects: compression-codecs-0.4.50: src/gzip/header.rs:168
 line that only rustc rejects: compression-codecs-0.4.50: src/gzip/header.rs:176
 line that only rustc rejects: compression-codecs-0.4.50: src/gzip/header.rs:189
-crash or out of time: comrak-1.4.0: rustc 1, vp-rustc None
+line that only rustc rejects: comrak-1.4.0: src/nodes.rs:1192
+line that only rustc rejects: comrak-1.4.0: src/parser/table.rs:66
 line that only rustc rejects: cranelift-codegen-0.139.1: src/machinst/abi.rs:1725
 line that only rustc rejects: cranelift-frontend-0.139.1: src/ssa.rs:368
 line that only rustc rejects: cranelift-frontend-0.139.1: src/ssa.rs:378
@@ -177,7 +178,6 @@ line that only rustc rejects: itertools-0.13.0: src/adaptors/multi_product.rs:12
 line that only rustc rejects: jxl-render-0.12.4: src/features/upsampling.rs:21
 line that only rustc rejects: jxl-render-0.12.4: src/features/upsampling.rs:28
 line that only rustc rejects: jxl-render-0.12.4: src/features/upsampling.rs:39
-crash or out of time: libbz2-rs-sys-0.2.8: rustc 1, vp-rustc None
 line that only rustc rejects: lru-0.19.2: src/lib.rs:396
 line that only rustc rejects: lscolors-0.21.0: src/suffix.rs:104
 line that only rustc rejects: lyon_geom-1.0.20: src/cubic_bezier.rs:1058
@@ -192,9 +192,37 @@ line that only rustc rejects: malachite-nz-0.4.22: src/natural/arithmetic/mul/ff
 line that only rustc rejects: markdown-1.0.0: src/to_html.rs:1178
 line that only rustc rejects: markdown-1.0.0: src/to_html.rs:1184
 line that only rustc rejects: markdown-1.0.0: src/to_mdast.rs:454
-crash or out of time: minijinja-3.1.0: rustc 1, vp-rustc None
 line that only rustc rejects: miniz_oxide-0.8.9: src/inflate/core.rs:855
-crash or out of time: naga-31.0.1: rustc 1, vp-rustc None
+line that only rustc rejects: naga-31.0.1: src/back/glsl/writer.rs:819
+line that only rustc rejects: naga-31.0.1: src/back/glsl/writer.rs:821
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2309
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2387
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2417
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2430
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2432
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2434
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2523
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2539
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2555
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2578
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2618
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2643
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2676
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2707
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3211
+line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3243
+line that only rustc rejects: naga-31.0.1: src/front/glsl/context.rs:787
+line that only rustc rejects: naga-31.0.1: src/front/glsl/context.rs:798
+line that only rustc rejects: naga-31.0.1: src/front/glsl/context.rs:801
+line that only rustc rejects: naga-31.0.1: src/front/glsl/context.rs:810
+line that only rustc rejects: naga-31.0.1: src/front/glsl/context.rs:820
+line that only rustc rejects: naga-31.0.1: src/front/glsl/context.rs:822
+line that only rustc rejects: naga-31.0.1: src/front/glsl/context.rs:831
+line that only rustc rejects: naga-31.0.1: src/front/glsl/context.rs:909
+line that only rustc rejects: naga-31.0.1: src/front/glsl/context.rs:990
+line that only rustc rejects: naga-31.0.1: src/front/glsl/context.rs:994
+line that only rustc rejects: naga-31.0.1: src/proc/constant_evaluator.rs:3718
+line that only rustc rejects: naga-31.0.1: src/valid/interface.rs:1257
 line that only rustc rejects: nu-parser-0.118.0: src/parse_bindings.rs:298
 line that only rustc rejects: nu-parser-0.118.0: src/parse_bindings.rs:459
 line that only rustc rejects: nu-parser-0.118.0: src/parse_def.rs:764
@@ -295,7 +323,9 @@ line that only rustc rejects: nu-parser-0.118.0: src/parse_source.rs:417
 line that only rustc rejects: nu-parser-0.118.0: src/parse_source.rs:427
 line that only rustc rejects: nu-parser-0.118.0: src/parse_source.rs:439
 line that only rustc rejects: nu-parser-0.118.0: src/parse_source.rs:449
-crash or out of time: nu-protocol-0.118.0: rustc 1, vp-rustc None
+line that only rustc rejects: nu-protocol-0.118.0: src/ast/traverse.rs:105
+line that only rustc rejects: nu-protocol-0.118.0: src/value/mod.rs:1352
+line that only rustc rejects: nu-protocol-0.118.0: src/value/mod.rs:1362
 line that only rustc rejects: parquet-60.2.0: src/arrow/arrow_writer/levels.rs:972
 line that only rustc rejects: plist-1.11.0: src/stream/binary_reader.rs:298
 line that only rustc rejects: plist-1.11.0: src/stream/binary_reader.rs:303
@@ -360,8 +390,6 @@ line that only rustc rejects: rhai-1.27.0: src/optimizer.rs:834
 line that only rustc rejects: rhai-1.27.0: src/optimizer.rs:863
 line that only rustc rejects: rhai-1.27.0: src/optimizer.rs:871
 line that only rustc rejects: rpds-1.2.1: src/map/red_black_tree_map/mod.rs:534
-crash or out of time: rustfft-6.4.1: rustc 1, vp-rustc None
-crash or out of time: rustpython-parser-0.4.0: rustc 1, vp-rustc None
 line that only rustc rejects: rustybuzz-0.20.1: src/hb/aat_layout_morx_table.rs:275
 line that only rustc rejects: rustybuzz-0.20.1: src/hb/aat_layout_morx_table.rs:276
 line that only rustc rejects: rustybuzz-0.20.1: src/hb/buffer.rs:1379
@@ -384,7 +412,6 @@ line that only rustc rejects: symphonia-format-isomp4-0.6.1: src/atoms/stsd.rs:1
 line that only rustc rejects: symphonia-format-mkv-0.6.1: src/ebml.rs:803
 line that only rustc rejects: symphonia-format-ogg-0.6.1: src/logical.rs:414
 line that only rustc rejects: sysinfo-0.40.5: src/unix/linux/cpu.rs:517
-crash or out of time: tera-2.4.0: rustc 1, vp-rustc None
 line that only rustc rejects: tokio-1.55.0: src/io/util/write_all_buf.rs:64
 line that only rustc rejects: tokio-1.55.0: src/task/join_set.rs:506
 line that only rustc rejects: tokio-util-0.7.20: src/sync/poll_semaphore.rs:82
@@ -423,147 +450,12 @@ line that only rustc rejects: zruntime-0.2.5: src/process/mod.rs:736
 line that only rustc rejects: zune-jpeg-0.5.19: src/decoder.rs:2981
    1234 libraries
  848438 borrows added
- 115934 functions with wrong borrows or lifetimes, says rustc
+ 120823 functions with wrong borrows or lifetimes, says rustc
       0 functions that only rustc rejects
       0 functions that only vp-rustc rejects
- 447066 lines with wrong borrows or lifetimes, says rustc
-    349 lines that only rustc rejects
+ 485697 lines with wrong borrows or lifetimes, says rustc
+    384 lines that only rustc rejects
       6 lines that only vp-rustc rejects
-      8 crash or out of time
-
-== insert-errors.sh ... ends 0.03 2, only for the 8 libraries that are out of time above, and the 176 that they need
-line that only rustc rejects: itertools-0.15.0: src/adaptors/multi_product.rs:129
-line that only rustc rejects: malachite-nz-0.4.22: src/natural/arithmetic/gcd/mod.rs:263
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2309
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2329
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2337
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2379
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2387
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2417
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2430
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2432
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2434
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2462
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2464
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2466
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2469
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2473
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2476
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2480
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2517
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2523
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2531
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2535
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2539
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2555
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2569
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2571
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2578
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2580
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2588
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2590
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2618
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2643
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2676
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2678
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2680
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2697
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2707
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2784
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2786
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2805
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2826
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2855
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2918
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2923
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2925
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2933
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2948
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2950
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2952
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2955
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2975
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2979
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2986
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:2991
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3014
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3016
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3018
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3020
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3031
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3033
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3035
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3037
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3039
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3044
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3049
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3054
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3056
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3057
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3059
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3062
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3077
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3082
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3084
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3086
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3088
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3105
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3110
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3134
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3145
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3152
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3177
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3211
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3243
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3255
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3257
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3271
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3273
-line that only rustc rejects: naga-31.0.1: src/back/msl/writer.rs:3275
-line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:185
-line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:348
-line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:371
-line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:373
-line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:382
-line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:402
-line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:403
-line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:407
-line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:418
-line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:439
-line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:440
-line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:444
-line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:455
-line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:484
-line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:490
-line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:511
-line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:577
-line that only rustc rejects: naga-31.0.1: src/front/wgsl/lower/construction.rs:596
-line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:338
-line that only rustc rejects: nu-parser-0.118.0: src/parse_expressions.rs:344
-line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:82
-line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:83
-line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:112
-line that only rustc rejects: nu-parser-0.118.0: src/parse_literals.rs:113
-line that only rustc rejects: nu-parser-0.118.0: src/parse_module.rs:1731
-line that only rustc rejects: nu-parser-0.118.0: src/parse_module.rs:1735
-line that only rustc rejects: nu-parser-0.118.0: src/parse_module.rs:1783
-line that only rustc rejects: nu-parser-0.118.0: src/parse_module.rs:1806
-line that only rustc rejects: nu-parser-0.118.0: src/parse_module.rs:1816
-line that only rustc rejects: nu-parser-0.118.0: src/parse_module.rs:1852
-line that only rustc rejects: nu-parser-0.118.0: src/parse_module.rs:1856
-line that only rustc rejects: petgraph-0.8.3: src/algo/scc/tarjan_scc.rs:108
-line that only rustc rejects: regex-syntax-0.8.12: src/hir/interval.rs:394
-line that only rustc rejects: regex-syntax-0.8.12: src/hir/literal.rs:1883
-line that only rustc rejects: regex-syntax-0.8.12: src/hir/literal.rs:1884
-line that only vp-rustc rejects: zmij-1.0.23: src/lib.rs:506
-    184 libraries
-  10247 borrows added
-   2827 functions with wrong borrows or lifetimes, says rustc
-      0 functions that only rustc rejects
-      0 functions that only vp-rustc rejects
-  11016 lines with wrong borrows or lifetimes, says rustc
-    123 lines that only rustc rejects
-      1 lines that only vp-rustc rejects
 
 == insert-errors.sh crates lifetimes 0.5 6
 function that only rustc rejects: object-0.39.1: src/read/coff/comdat.rs:76
@@ -574,7 +466,7 @@ function that only rustc rejects: ratatui-core-0.1.2: src/text/text.rs:555
       2 functions that only rustc rejects
       0 functions that only vp-rustc rejects
 
-== who rejects the lines that differ, in the 70 packages that have some ("next" is -Zpolonius=next)
+== who rejects the lines that differ, in the 82 libraries that have some ("next" is -Zpolonius=next)
 rustc: addr2line-0.27.1: src/frame.rs:90
 rustc: arrow-buffer-60.2.0: src/buffer/immutable.rs:442
 rustc: async-lock-3.5.0: src/mutex.rs:546
@@ -651,6 +543,8 @@ rustc,next: compression-codecs-0.4.50: src/gzip/header.rs:163
 rustc,next: compression-codecs-0.4.50: src/gzip/header.rs:168
 rustc,next: compression-codecs-0.4.50: src/gzip/header.rs:176
 rustc,next: compression-codecs-0.4.50: src/gzip/header.rs:189
+rustc,?: comrak-1.4.0: src/nodes.rs:1192
+rustc,?: comrak-1.4.0: src/parser/table.rs:66
 rustc: cranelift-codegen-0.139.1: src/machinst/abi.rs:1725
 rustc: cranelift-frontend-0.139.1: src/ssa.rs:368
 rustc: cranelift-frontend-0.139.1: src/ssa.rs:378
@@ -707,6 +601,36 @@ rustc: markdown-1.0.0: src/to_html.rs:1178
 rustc: markdown-1.0.0: src/to_html.rs:1184
 rustc: markdown-1.0.0: src/to_mdast.rs:454
 rustc: miniz_oxide-0.8.9: src/inflate/core.rs:855
+rustc,?: naga-31.0.1: src/back/glsl/writer.rs:819
+rustc,?: naga-31.0.1: src/back/glsl/writer.rs:821
+rustc,?: naga-31.0.1: src/back/msl/writer.rs:2309
+rustc,?: naga-31.0.1: src/back/msl/writer.rs:2387
+rustc,?: naga-31.0.1: src/back/msl/writer.rs:2417
+rustc,?: naga-31.0.1: src/back/msl/writer.rs:2430
+rustc,?: naga-31.0.1: src/back/msl/writer.rs:2432
+rustc,?: naga-31.0.1: src/back/msl/writer.rs:2434
+rustc,?: naga-31.0.1: src/back/msl/writer.rs:2523
+rustc,?: naga-31.0.1: src/back/msl/writer.rs:2539
+rustc,?: naga-31.0.1: src/back/msl/writer.rs:2555
+rustc,?: naga-31.0.1: src/back/msl/writer.rs:2578
+rustc,?: naga-31.0.1: src/back/msl/writer.rs:2618
+rustc,?: naga-31.0.1: src/back/msl/writer.rs:2643
+rustc,?: naga-31.0.1: src/back/msl/writer.rs:2676
+rustc,?: naga-31.0.1: src/back/msl/writer.rs:2707
+rustc,?: naga-31.0.1: src/back/msl/writer.rs:3211
+rustc,?: naga-31.0.1: src/back/msl/writer.rs:3243
+rustc,?: naga-31.0.1: src/front/glsl/context.rs:787
+rustc,?: naga-31.0.1: src/front/glsl/context.rs:798
+rustc,?: naga-31.0.1: src/front/glsl/context.rs:801
+rustc,?: naga-31.0.1: src/front/glsl/context.rs:810
+rustc,?: naga-31.0.1: src/front/glsl/context.rs:820
+rustc,?: naga-31.0.1: src/front/glsl/context.rs:822
+rustc,?: naga-31.0.1: src/front/glsl/context.rs:831
+rustc,?: naga-31.0.1: src/front/glsl/context.rs:909
+rustc,?: naga-31.0.1: src/front/glsl/context.rs:990
+rustc,?: naga-31.0.1: src/front/glsl/context.rs:994
+rustc,?: naga-31.0.1: src/proc/constant_evaluator.rs:3718
+rustc,?: naga-31.0.1: src/valid/interface.rs:1257
 rustc: nu-parser-0.118.0: src/parse_bindings.rs:298
 rustc: nu-parser-0.118.0: src/parse_bindings.rs:459
 rustc: nu-parser-0.118.0: src/parse_def.rs:764
@@ -807,6 +731,9 @@ rustc: nu-parser-0.118.0: src/parse_source.rs:417
 rustc: nu-parser-0.118.0: src/parse_source.rs:427
 rustc: nu-parser-0.118.0: src/parse_source.rs:439
 rustc: nu-parser-0.118.0: src/parse_source.rs:449
+rustc: nu-protocol-0.118.0: src/ast/traverse.rs:105
+rustc: nu-protocol-0.118.0: src/value/mod.rs:1352
+rustc: nu-protocol-0.118.0: src/value/mod.rs:1362
 rustc: parquet-60.2.0: src/arrow/arrow_writer/levels.rs:972
 rustc: plist-1.11.0: src/stream/binary_reader.rs:298
 rustc: plist-1.11.0: src/stream/binary_reader.rs:303
@@ -929,8 +856,9 @@ rustc: zip-9.10.1: src/read/stream.rs:440
 vp-rustc: zmij_ecma-1.0.23: src/lib.rs:522
 rustc,next: zruntime-0.2.5: src/process/mod.rs:736
 rustc: zune-jpeg-0.5.19: src/decoder.rs:2981
-102423 both reject
-   331 rejected by rustc
+122578 both reject
+   334 rejected by rustc
     17 rejected by rustc, next
+    32 rejected by rustc; next needs more than 55 minutes
      4 rejected by vp-rustc
      2 rejected by vp-rustc, next

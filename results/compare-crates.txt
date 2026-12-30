@@ -5,7 +5,7 @@ checks the packages in both ways
 tests the outlines
   968,673 functions have an outline
   968,673 of these outlines describe the function
-  953,200 are accepted by the quick check, in 1.54 s
+  953,200 are accepted by the quick check, in 1.31 s
    15,473 more are accepted under conditions, which the creators of these closures have to fulfil
-        0 have errors according to the exact checker, which takes 25.23 s for all
+        0 have errors according to the exact checker, which takes 25.60 s for all
         0 more functions have no outline, because rustc saw that the quick check would say no

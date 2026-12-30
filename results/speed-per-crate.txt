@@ -2,14 +2,14 @@ bench/in-rustc.sh: seconds of borrow checking in rustc's modes and in vp-rustc, 
 
 | crate | default | `next` | `legacy` | of that the engine | `vp-rustc` | of that the checker |
 |---|---|---|---|---|---|---|
-| ttf_parser | 0.26 s | 0.26 s | 13.92 s | 13.55 s | 0.21 s | 0.00 s |
-| regex_automata | 0.32 s | 0.35 s | 6.07 s | 5.64 s | 0.29 s | 0.01 s |
-| miniz_oxide | 0.04 s | 0.05 s | 3.51 s | 3.46 s | 0.03 s | 0.00 s |
-| regex_syntax | 0.13 s | 0.14 s | 2.04 s | 1.90 s | 0.11 s | 0.00 s |
-| aho_corasick | 0.10 s | 0.11 s | 1.83 s | 1.70 s | 0.09 s | 0.00 s |
-| winnow | 0.12 s | 0.12 s | 1.19 s | 1.09 s | 0.10 s | 0.00 s |
-| memchr | 0.05 s | 0.05 s | 0.85 s | 0.79 s | 0.04 s | 0.00 s |
-| weezl | 0.02 s | 0.03 s | 0.76 s | 0.73 s | 0.02 s | 0.00 s |
+| ttf_parser | 0.24 s | 0.24 s | 13.58 s | 13.24 s | 0.20 s | 0.00 s |
+| regex_automata | 0.34 s | 0.36 s | 6.10 s | 5.65 s | 0.28 s | 0.01 s |
+| miniz_oxide | 0.04 s | 0.04 s | 3.41 s | 3.36 s | 0.03 s | 0.00 s |
+| regex_syntax | 0.13 s | 0.15 s | 2.04 s | 1.90 s | 0.11 s | 0.00 s |
+| aho_corasick | 0.10 s | 0.11 s | 1.88 s | 1.75 s | 0.09 s | 0.00 s |
+| winnow | 0.12 s | 0.12 s | 1.17 s | 1.07 s | 0.10 s | 0.00 s |
+| memchr | 0.05 s | 0.05 s | 0.88 s | 0.82 s | 0.04 s | 0.00 s |
+| weezl | 0.02 s | 0.03 s | 0.75 s | 0.72 s | 0.02 s | 0.00 s |
 | adler2 | 0.00 s | 0.00 s | 0.06 s | 0.05 s | 0.00 s | 0.00 s |
-| all together | 1.04 s | 1.10 s | 30.24 s | 28.91 s | 0.90 s | 0.02 s |
-| without building the MIR | 0.66 s | 0.73 s | 29.88 s | | 0.50 s | |
+| all together | 1.04 s | 1.10 s | 29.87 s | 28.56 s | 0.86 s | 0.02 s |
+| without building the MIR | 0.64 s | 0.70 s | 29.31 s | | 0.51 s | |

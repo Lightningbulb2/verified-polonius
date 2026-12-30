@@ -265,16 +265,19 @@ structure Facts.SameLoan (f f' : Facts) (l : Nat) : Prop where
 theorem Facts.SameLoan.symm (h : f.SameLoan f' l) : f'.SameLoan f l :=
   ⟨fun o p => (h.issued o p).symm, fun p => (h.killed p).symm, fun p => (h.invalidated p).symm⟩
 
+theorem Facts.Alike.contains (e : f.Alike f') (hi : ∀ o p, f.loan_issued_at.Has o l p → f'.loan_issued_at.Has o l p)
+    (hk : ∀ p, f'.loan_killed_at.Has l p → f.loan_killed_at.Has l p)
+    (h : OriginContainsLoanOnEntry f a l p) : OriginContainsLoanOnEntry f' a l p := by
+  induction h with
+  | base h => exact .base (hi _ _ h)
+  | subset _ h ih => exact .subset (ih hi hk) (e.subset_trans h)
+  | step _ hn he h ih => exact .step (ih hi hk) (fun h => hn (hk _ h)) (e.cfg_edge ▸ he) (e.live h)
+
 /-- Nothing else matters for the errors about this loan. -/
 theorem Facts.Alike.loanError (e : f.Alike f') (s : f.SameLoan f' l) (h : LoanError f l p) :
-    LoanError f' l p := by
+    LoanError f' l p :=
   have ⟨hi, o, hc, hl⟩ := h
-  refine ⟨(s.invalidated p).1 hi, o, ?_, e.live hl⟩
-  clear h hi hl
-  induction hc with
-  | base h => exact .base ((s.issued ..).1 h)
-  | subset _ h ih => exact .subset (ih s) (e.subset_trans h)
-  | step _ hk he h ih => exact .step (ih s) (fun h => hk ((s.killed _).2 h)) (e.cfg_edge ▸ he) (e.live h)
+  ⟨(s.invalidated p).1 hi, o, e.contains (fun o p => (s.issued o p).1) (fun p => (s.killed p).2) hc, e.live hl⟩
 
 /-- An empty table has no row. -/
 theorem Rel2.not_has_empty : ¬ (⟨.empty⟩ : Rel2).Has a b := by

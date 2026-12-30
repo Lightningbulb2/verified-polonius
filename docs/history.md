@@ -19,8 +19,9 @@ functions, and for the others most of their loans.
 **Replace one step, keep the rest.** `vp-rustc` is the released compiler with one of its queries replaced. So it needs a minute
 to build, its messages are those of rustc, and what it prints can be compared with the released compiler, line by line.
 
-**Let the two checks share the work.** Even in a function with a mistake, nearly all borrows are fine. The quick check decides
-about these, and the exact checker only about the rest. So one mistake among thousands of borrows costs little.
+**Let the two checks share the work.** Even in a function with a mistake, nearly everything is fine. The quick check proves that,
+and says where the mistake may be. The exact checker then only looks at a few statements around this place. So one mistake among
+thousands of borrows costs nearly nothing.
 
 **Look for the worst case.** A sum over many packages hides the few that take longer. So each package was measured by itself,
 and so were programs made to be as bad as possible: functions with thousands of borrows, loops in loops, and long chains of

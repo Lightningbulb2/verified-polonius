@@ -194,6 +194,10 @@ verified-polonius/bench/cargo-check.sh mini
 verified-polonius/bench/unusual.sh
 ```
 
+```bash
+verified-polonius/bench/errors.sh mini
+```
+
 The exact checker against the official engine needs facts of real crates, which the first line makes:
 
 ```bash

@@ -29,4 +29,6 @@ import VP.QuickFlow
 import VP.QuickLive
 import VP.QuickScope
 import VP.QuickFfi
+import VP.Excerpt
+import VP.Part
 import VP.Split

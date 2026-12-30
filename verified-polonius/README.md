@@ -29,9 +29,9 @@ project replaces the engine and combines both: an access is an error only if bot
   function around it.) That settles all functions of our 1,289 packages. In a function with a mistake, the *exact
   checker* finds exactly the errors that the rules define. What rustc says about each function is not covered: it is
   tested, and we found and repaired mistakes there (see "Limits").
-* **Fast.** Borrow checking takes 0.90 s for nine well-known crates. Rust 1.101.0 itself takes 1.05 s, and Rust with the
-  official engine 30 s. The proved checks and their input need 0.02 s of it; the rest is rustc's own analysis, which we made
-  faster, too.
+* **Fast.** Borrow checking takes 0.84 s for nine well-known crates. Rust 1.101.0 itself takes 0.97 s, and Rust with the
+  official engine 30 s. The proved checks and their input need 0.02 s of it; the rest is rustc's own analysis, which we
+  made faster, too.
 * **Precise.** It accepts all 26 correct programs in rustc's own tests for Polonius. Rust itself accepts 6 of them,
   and Polonius alpha 21.
 * **Usable.** `vp-rustc` is Rust 1.101.0 with this checker inside. `cargo check` works as always. It was tried on 1,289
@@ -81,36 +81,36 @@ programs, and has less to do. `vp-rustc` is the same compiler except for borrow 
 |---|---|---|
 | of the 26 correct programs in rustc's tests for Polonius, accepts | 6 | **26** |
 | of the 9 wrong ones, rejects | 9 | 9 |
-| borrow checking alone, 9 crates, one compiler at a time | 1.05 s | **0.90 s** |
-| of that its own work, without building the MIR | 0.66 s | **0.52 s** |
-| `cargo check`, 7 crates and what they need | 1.6 s | 1.5 s |
-| `cargo check`, 1,289 packages: our largest collection | 62.4 s | **60.7 s** |
-| processor time for that | 1,439 s | **1,375 s** |
+| borrow checking alone, 9 crates, one compiler at a time | 0.97 s | **0.84 s** |
+| of that its own work, without building the MIR | 0.61 s | **0.48 s** |
+| `cargo check`, 7 crates and what they need | 1.5 s | 1.4 s |
+| `cargo check`, 1,289 packages: our largest collection | 55.9 s | **54.1 s** |
+| processor time for that | 1,343 s | **1,291 s** |
 | work for each of the 1,293 libraries in it | 100% | **76% to 99.8%** |
-| memory of its largest process | 1.04 GB | **1.01 GB** |
+| memory of its largest process | 1.03 GB | **0.99 GB** |
 | 48 programs with very large functions, work for each | 100% | **7% to 99%** |
-| the same with a borrow error in them | 100% | 69% to 192% |
+| the same with a mistake in them, for each of 262 | 100% | **7% to 100%**, for two of them 110% and 114% |
 | proof that the checker follows its rules | no | yes |
 
-The scripts are `bench/accepted.sh`, `bench/cargo-check.sh`, `bench/in-rustc.sh` and `bench/unusual.sh`. The
-times are medians of three to nine runs on a Ryzen 9 5900XT, with all compilers in turn and only a desktop
-beside them ([speed.txt](../results/speed.txt)). Times differ from day to day, for both compilers. "Work" does
-not: it is the number of instructions that the whole compiler needs. For all 1,293 libraries together `vp-rustc`
-needs 5.8% less. The scripts also show:
+The scripts are `bench/accepted.sh`, `bench/cargo-check.sh`, `bench/in-rustc.sh`, `bench/unusual.sh` and
+`bench/errors.sh`. The times are medians of three to nine runs on a Ryzen 9 5900XT, with all compilers in turn and only
+a desktop beside them ([speed.txt](../results/speed.txt)). Times differ from day to day, for both compilers. "Work" does
+not: it is the number of instructions that the whole compiler needs. For all 1,293 libraries together `vp-rustc` needs
+5.8% less. The scripts also show:
 
 * Polonius alpha, `-Zpolonius=next`, accepts 21 of the 26 and takes 1.11 s for the nine crates.
 * With the official engine they take 30 s, 29 s of it in the engine.
 * Both compile all 1,289 packages except `redb`, which refuses to be built with the features chosen here.
-* None of the correct programs that we measured takes more work than with Rust itself. An error in a very large
-  function can, see
-  [Speed of unusual programs](rustc/README.md#speed-of-unusual-programs).
+* Each of the 1,293 libraries takes less work than with Rust itself. Of the 122,357 libraries among the 20,000 most used
+  packages and what they need, all but 19 do; these take up to 20% more. Hundreds of errors in one function can take
+  more, too: see [Speed of unusual programs](rustc/README.md#speed-of-unusual-programs).
 
 ### The two checkers
 
 | functions of 1,289 packages | count | time |
 |---|---|---|
-| quick check, from outlines | 968,673 | 1.5 s |
-| exact checker, from compact facts, the same functions | 968,673 | 25 s |
+| quick check, from outlines | 968,673 | 1.3 s |
+| exact checker, from compact facts, the same functions | 968,673 | 26 s |
 
 This is the time of the proved programs alone, added up over all functions, while 32 of them ran at the same time on 16
 cores (`rustc/compare.sh crates`). The quick check also saves rustc the work of writing down all the facts.

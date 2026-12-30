@@ -5,6 +5,7 @@ unusual.py RUSTC VP_RUSTC [PROGRAM...]
 import concurrent.futures
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -183,20 +184,42 @@ program("struct", "#[derive(Debug, Clone, PartialEq, Default)] pub struct S {",
 program("table", "pub static T: &[(&str, &[u32], Option<&str>)] = &[\n",
         repeat(12000, lambda i: f' ("a{i}", &[{i}, {i + 1}, {i + 2}], Some("b{i}")),\n'), "];\n")
 
-# The mistake: two mutable borrows at the same time, at the beginning of one function.
-MISTAKE = " let mut zz = 1u32; let e1 = &mut zz; let e2 = &mut zz; *e1 += 1; "
+HOLDER = ("struct Holder<'a>(&'a mut u32); impl<'a> Drop for Holder<'a> { fn drop(&mut self) {} } "
+          "let mut zz = 1u32; let e1 = Holder(&mut zz); zz += 1; ")
+# The mistakes. Each stands at the beginning of one function.
+MISTAKES = {
+    # two mutable borrows at the same time
+    "conflict": " let mut zz = 1u32; let e1 = &mut zz; let e2 = &mut zz; *e1 += 1; ",
+    # a variable goes away, but a reference to it is used later
+    "ends": " let e1; { let zz = 1u32; e1 = &zz; } let _ = *e1; ",
+    # an assignment to a variable that a destructor may still use, at the end of the block
+    "drop": " { " + HOLDER + "} ",
+    # the same, at the end of the function
+    "late": " " + HOLDER,
+    # a reference to a variable has to be valid forever
+    "static": " let zz = 1u32; let e1: &'static u32 = &zz; ",
+    # a parameter of the function does
+    "lifetime": " let e1: &'static _ = &*PARAMETER; ",
+}
 WHERE = {"functions": "fn f1000<", "generic": "fn f0<", "generic_refs": "fn f1000<", "impl_trait": "fn g100(",
          "fields": "fn get(", "enum": "fn name_mut(", "refs": "fn f<", "lifetimes": "fn f<",
          "struct": None, "table": None}
 
 
-def with_mistake(name):
+def with_mistake(name, kind):
     start = WHERE.get(name, "fn f(")
     if start is None:
         return None
     text = PROGRAMS[name]
-    body = text.index(" {", text.index(start)) + 2
-    return text[:body] + MISTAKE + text[body:]
+    start = text.index(start)
+    body = text.index(" {", start) + 2
+    mistake = MISTAKES[kind]
+    if "PARAMETER" in mistake:
+        parameter = re.search(r"[(,]\s*(\w+): &(?!'static)(mut )?([^,)]+)", text[start:body])
+        if not parameter:
+            return None
+        mistake = mistake.replace("PARAMETER", parameter[1])
+    return text[:body] + mistake + text[body:]
 
 
 def work(compiler, file, folder, perf):
@@ -227,36 +250,40 @@ def main():
     compilers, names = sys.argv[1:3], sys.argv[3:] or list(PROGRAMS)
     perf = os.environ.get("PERF") or shutil.which("perf")
     unit = "million instructions" if perf else "milliseconds"
-    print(f"{unit:22}{'as it is':>26}{'with one mistake':>38}")
-    print(f"{'':16}{'rustc':>12}{'vp-rustc':>12}{'':>12}{'rustc':>14}{'vp-rustc':>12}")
-    ratios = {True: [], False: []}
+    print(f"{unit:22}{'as it is':>26}{'':6}{'vp-rustc / rustc with one mistake':>40}")
+    print(f"{'':16}{'rustc':>12}{'vp-rustc':>12}{'':>14}" + "".join(f"{kind:>10}" for kind in MISTAKES))
+    ratios = {kind: [] for kind in (None, *MISTAKES)}
     with tempfile.TemporaryDirectory() as folder, \
             concurrent.futures.ThreadPoolExecutor(max(1, (os.cpu_count() or 4) // 4)) as pool:
         jobs = {}
         for name in names:
-            for right, text in ((True, PROGRAMS[name]), (False, with_mistake(name))):
+            for kind in ratios:
+                text = with_mistake(name, kind) if kind else PROGRAMS[name]
                 for which, compiler in enumerate(compilers):
                     if text is not None:
-                        place = pathlib.Path(folder, f"{name}-{right}-{which}")
+                        place = pathlib.Path(folder, f"{name}-{kind}-{which}")
                         place.mkdir()
                         (place / f"{name}.rs").write_text(text)
-                        jobs[name, right, which] = pool.submit(work, compiler, place / f"{name}.rs", place, perf)
+                        jobs[name, kind, which] = pool.submit(work, compiler, place / f"{name}.rs", place, perf)
         for name in names:
             line = f"{name:16}"
-            for right in (True, False):
-                if (name, right, 0) not in jobs:
+            for kind in ratios:
+                if (name, kind, 0) not in jobs:
+                    line += f"{'':10}"
                     continue
-                (first, ok_first), (second, ok_second) = (jobs[name, right, which].result() for which in (0, 1))
-                if ok_first != right or ok_second != right:
-                    sys.exit(f"{name}: {'rejected' if right else 'accepted'}, which is wrong")
-                ratios[right].append(second / first)
-                line += f"{first:12.0f}{second:12.0f}{second / first:8.3f}" + ("      " if right else "")
-            print(line, flush=True)
-    for right, title in ((True, "as they are"), (False, "with one mistake")):
-        found = sorted(ratios[right])
+                (first, ok_first), (second, ok_second) = (jobs[name, kind, which].result() for which in (0, 1))
+                if ok_first != (kind is None) or ok_second != (kind is None):
+                    sys.exit(f"{name}: {'accepted' if kind else 'rejected'}, which is wrong")
+                ratios[kind].append(second / first)
+                line += f"{second / first:10.3f}" if kind else f"{first:12.0f}{second:12.0f}{second / first:8.3f}{'':6}"
+            print(line.rstrip(), flush=True)
+    print("\nThe work of vp-rustc, if that of rustc is 1:")
+    print(f"{'':16}{'programs':>10}{'least':>8}{'median':>8}{'mean':>8}{'most':>8}{'more than 1':>13}")
+    for kind, found in ratios.items():
         if found:
-            print(f"{title}: {len(found)} programs, vp-rustc needs {found[0]:.3f} to {found[-1]:.3f} of the work of "
-                  f"rustc, median {found[len(found) // 2]:.3f}, more than rustc for {sum(r > 1 for r in found)}")
+            found.sort()
+            print(f"{kind or 'as it is':16}{len(found):10}{found[0]:8.3f}{found[len(found) // 2]:8.3f}"
+                  f"{sum(found) / len(found):8.3f}{found[-1]:8.3f}{sum(it > 1 for it in found):13}")
 
 
 if __name__ == "__main__":

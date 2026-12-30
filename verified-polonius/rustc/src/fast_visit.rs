@@ -1,8 +1,8 @@
-//! Visits a body that has no errors, in a single walk.
+//! Visits a body that has no errors, except for those that Polonius finds, in a single walk.
 //!
 //! Visiting all accesses needs the results of dataflow analyses. Computing these and then going
 //! through the body again is a lot of work, and nearly always its only outcome is which `mut`s are
-//! needed. `visit_without_errors` does all of this at once, in reverse postorder: the state of the
+//! needed. `visit_except_loans` does all of this at once, in reverse postorder: the state of the
 //! walk is what `MaybeUninitializedPlaces` and `EverInitializedPlaces` compute, and each access is
 //! checked where it occurs. The states only grow while the walk goes around loops, so what is wrong
 //! for some state of a block is wrong for the final one, and the final one is checked too.
@@ -46,14 +46,13 @@ const MAX_WORDS: usize = 1 << 20;
 const MAX_PARTS_OF_LOCAL: usize = 1 << 10;
 
 impl<'tcx> MirBorrowckCtxt<'_, '_, 'tcx> {
-    /// Does what visiting all accesses does if there is nothing to report. Otherwise returns `false`,
-    /// and nothing has happened.
-    pub(crate) fn visit_without_errors(&mut self) -> bool {
+    /// Does what visiting all accesses does if there is nothing to report, except perhaps conflicts with loans: these
+    /// are left to `visit_loan_errors`. Otherwise returns `false`, and nothing has happened.
+    pub(crate) fn visit_except_loans(&mut self) -> bool {
         // An access can only conflict with a loan if Polonius says so. The same is true for a `yield` and for the
         // end of the function. So the walk does not look for conflicts.
-        let has_loan_errors = self.borrow_set.len() != 0
-            && self.polonius_output.is_none_or(|output| !output.errors.is_empty());
-        if has_loan_errors || self.infcx.tcx.sess.opts.unstable_opts.dump_mir_dataflow {
+        let knows_conflicts = self.borrow_set.len() == 0 || self.polonius_output.is_some();
+        if !knows_conflicts || self.infcx.tcx.sess.opts.unstable_opts.dump_mir_dataflow {
             return false;
         }
 

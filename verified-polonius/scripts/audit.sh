@@ -50,6 +50,6 @@ echo "4. every proof replayed by leanchecker, which also found the planted false
 
 echo
 echo "What is proved:"
-awk '/^theorem (check_|checkBoth_|accept_sound|split_correct|no_errors|describes_iff)/ { on = 1 }
+awk '/^theorem (check_|checkBoth_|accept_sound|suspected|errors_|relations_|no_errors|describes_iff)/ { on = 1 }
      on { s = $0; sub(/ :=( by)?$/, "", s); print "    " s }
      / :=( by)?$/ { on = 0 }' VP/{Check,AlphaCheck,QuickScope,Split,OutlineTest}.lean

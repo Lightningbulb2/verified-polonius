@@ -33,9 +33,11 @@ the official engine, and turns the errors it finds into messages. `vp-rustc` doe
    check verifies it (see [DESIGN.md](../docs/DESIGN.md)). For nearly every correct function that is the end: it has no
    errors. For a closure the answer can depend on relations between lifetimes that only the function around it can
    prove. rustc then checks these conditions there, as it always does.
-3. Otherwise some borrows are left *open*, and the quick check has proved that all the others are fine. Facts are
-   written down about the open ones, and the proved exact checker takes the place of the engine
-   ([verified.rs](src/verified.rs)). Constraints that hold everywhere in a function are passed as one pair. The
+3. Otherwise there are *suspects*, and the quick check has proved that everything else is fine. An excerpt of the
+   function is probably enough to show the error ([excerpt.rs](src/polonius/legacy/excerpt.rs)): facts are written down
+   about a few statements, and the proved exact checker takes the place of the engine ([verified.rs](src/verified.rs)).
+   If it does not find everything there that is suspected, it gets facts about all that the loans of the rest can get to
+   ([part.rs](src/polonius/legacy/part.rs)). Constraints that hold everywhere in a function are passed as one pair. The
    official engine needs a row for each point.
 4. An illegal access is only reported if the rules of the official engine and those of `-Zpolonius=next` forbid it.
 5. The conditions from step 2 can be stricter than those of Polonius. So if there is an error anywhere in a function
@@ -53,7 +55,7 @@ faster without changing its results. These parts are tested (see "Tests"), not p
 
 | | what changed |
 |---|---|
-| [fast_visit.rs](src/fast_visit.rs) | One walk through the function replaces three data flow analyses and the visit that looks for errors. If it sees anything that might be an error, it gives up, and rustc's code does its work as before. |
+| [fast_visit.rs](src/fast_visit.rs) | One walk through the function replaces three data flow analyses and the visit that looks for errors. If Polonius found illegal accesses, rustc's code then visits these statements only, and makes the messages. If the walk sees anything else that might be an error, it gives up, and rustc's code does its work as before. |
 | [well_formed.rs](src/type_check/well_formed.rs) | Finds out directly what makes a type well-formed. rustc asks its query system for each type. |
 | [scc.rs](src/constraints/scc.rs) | Finds cycles of constraints and computes where each lifetime matters, with less copying. |
 | [lazy_move_data.rs](src/lazy_move_data.rs) | Lists all moves only if somebody asks for them. |
@@ -159,7 +161,7 @@ the mistake behind it ([reasons.rs](tests/reasons.rs)).
 python3 -I rustc/test.py /path/to/toolchain/bin/vp-rustc
 ```
 
-tests all this with small programs in [tests/](tests): 122 errors have to be found, and 50 functions are correct.
+tests all this with small programs in [tests/](tests): 124 errors have to be found, and 51 functions are correct.
 It takes any compiler with any flags. No mode of the released one gets all of them right.
 
 ## Tuning
@@ -182,13 +184,29 @@ collection, 1,289 packages. Then `outlinetest`, whose answer is proved to be exa
 facts of its function:
 
 * 968,673 functions have an outline. Every single outline describes its function.
-* The quick check accepts all of them, in 1.5 s, 15,473 of them under conditions. The exact checker, which needs
-  25 s, finds no error in any of these, except that the conditions are missing. The function around each closure gets
+* The quick check accepts all of them, in 1.3 s, 15,473 of them under conditions. The exact checker, which needs
+  26 s, finds no error in any of these, except that the conditions are missing. The function around each closure gets
   every condition that is needed.
+* In every function, the exact checker finds the same errors of some loans in the part that these can get to as in the
+  whole function, also if the question is only about some accesses, and in excerpts no other ones. Loans were taken for
+  this test also where nothing is suspected.
 * When `fast_visit.rs` is satisfied, the usual visit has nothing to report, for every function. That is also so if it
   treats all functions in the way that is meant for those with many moved fields.
-* The same is true for wrong programs: for 73,415 functions of rustc's tests, and for 1,416,134 and 1,626,307 of the
+* The same is true for wrong programs: for 74,147 functions of rustc's tests, and for 1,417,404 and 1,763,404 of the
   libraries with the two kinds of inserted borrows (see below).
+
+**The 20,000 most used packages.** We took the packages of crates.io with the most downloads, in their newest version,
+and compiled the libraries in them, with all that they need and all warnings on, in a sandbox without network. Each was
+compiled by the released rustc, by `vp-rustc`, and by the compiler that does everything twice
+([many-packages.txt](../../results/many-packages.txt)):
+
+* 18,267 of the packages could be checked. The others have no library, do not fit this system or each other, need a
+  program or a library that is not there, or do not even compile with the released rustc. With what they need, that
+  makes 146,051 crates.
+* `vp-rustc` gives the same answer as the released rustc for every one of them, and prints the same messages.
+* All 91,166,680 functions have an outline that describes them. The quick check accepts every one, 1,467,544 of them
+  under conditions. The exact checker, asked in addition, finds no error in any of them.
+* `vp-rustc` needs 5.7% less work for all libraries together.
 
 **Inserted errors.** `insert-errors.sh crates` adds `let _ = &mut x;` in 848,438 places of 1,234 real libraries. That
 is wrong where a borrow of `x` is still needed. `vp-rustc` rejects no line that the released rustc accepts. The other way
@@ -211,14 +229,13 @@ needed in one branch.
 
 **The end of a function.** Number 11 makes rustc accept more, so it was tested on its own:
 
-* `insert-errors.sh crates ends` adds `let _: &'static _ = &x;` in the same 848,438 places. That is wrong if `x` goes away
-  at the end of a block or of the function. The released rustc rejects 115,934 functions then, and `vp-rustc` exactly the
-  same ones. (For 8 of the libraries, `vp-rustc` needs more than five minutes with so many errors, the released rustc does
-  not. We added fewer there, 10,247 in these 8 and the 176 that they need. Again both reject the same functions, 2,827.)
-* Of the 447,066 lines that the released rustc rejects in these functions, `vp-rustc` does not mention 349. They are further
-  errors that one of the two rule sets does not have, or that rustc leaves out because it has already reported the same
-  variable at the same place. For example, a collection has to be `'static` at one place, and the borrow gets into it only
-  later.
+* `insert-errors.sh crates ends` adds `let _: &'static _ = &x;` in the same 848,438 places. That is wrong if `x` goes
+  away at the end of a block or of the function. The released rustc rejects 120,823 functions then, and `vp-rustc`
+  exactly the same ones.
+* Of the 485,697 lines that the released rustc rejects in these functions, `vp-rustc` does not mention 384. They are
+  further errors that one of the two rule sets does not have, or that rustc leaves out because it has already reported
+  the same variable at the same place. For example, a collection has to be `'static` at one place, and the borrow gets
+  into it only later.
 * 6 lines are only rejected by `vp-rustc`. In 4, both find the same mistake and name other lines. In 2, the released rustc
   is wrong: it misses the mistake in `asm!` ([#167629](https://github.com/rust-lang/rust/issues/167629)).
 * The facts have to say exactly what rustc's own code looks for at each end of a function and at each `yield`. We
@@ -233,10 +250,10 @@ needed in one branch.
 **Compared with the released rustc.** `compare-ui.py` compiles rustc's tests with the released rustc in all its
 modes and with `vp-rustc`, and compares everything that they print:
 
-* In 22,370 of the 22,401 compilations `vp-rustc` prints the same as with the official engine. Three more are the
-  program that it accepts only since it knows the rules of `-Zpolonius=next`, and two are tests for the unfinished feature
-  `reborrow`, on which only the engine crashes. There is no other difference. (In 26, the engine does not finish in 60
-  seconds.)
+* In 22,374 of the 22,401 compilations `vp-rustc` prints the same as with the official engine. Three more are the
+  program that it accepts only since it knows the rules of `-Zpolonius=next`, and two are tests for the unfinished
+  feature `reborrow`, on which only the engine crashes. There is no other difference. (In 22, the engine does not finish
+  in 60 seconds.)
 * 60 compilations (20 programs) are accepted by `vp-rustc` and rejected by the released rustc. All 20 are correct,
   and most were written to show what Polonius should accept.
 * 11 compilations are the other way round, all of them about `impl Trait` and associated types. Five of the nine
@@ -284,11 +301,26 @@ lifetimes at once. It counts the instructions that the whole compiler needs to c
 
 * **Correct programs take less work than with Rust itself,** all 48 of them: 7% to 99% of it, and half of them at most
   87%. The 7% are for a loop around a `match` with 700 cases that borrow from the same vector.
-* **With an error in such a function, most take more:** 37 of 46. Half of them take more than 1.28 times the work of Rust,
-  and the worst one 1.92 times. rustc explains an error from its usual, more detailed results, so the outline and the
-  checks come on top of these.
+* **Nearly all wrong ones do, too.** The script puts six kinds of mistakes into the large function of each program, one
+  at a time: two mutable borrows at once, a reference to a variable that is gone, two conflicts with a destructor, a
+  reference that would have to be valid forever, and a wrong lifetime. These are 262 programs. 260 of them take 7% to
+  100% of the work of Rust, and half of them at most 90%.
+* **Two take more,** 110% and 114%: a function where 2,000 references in a row would have to be valid forever, and an
+  `async fn` with 400 calls and a wrong lifetime. There rustc needs many of its constraints to explain the error, and
+  the outline and the checks come on top.
+* **Hundreds of errors in one function can take more.** `bench/errors.sh` puts a mistake into every second place of real
+  libraries where that is possible ([speed-errors.txt](../../results/speed-errors.txt)). If these are borrows that
+  conflict with others, `vp-rustc` needs 3% less work than Rust for all 1,234 libraries together. If they are references
+  that would have to be valid forever, it needs 29% more. Half of the libraries take at most 8% more then, and the worst
+  one, `icu_collator`, 4.2 times as much. The exact checker confirms nearly all of these errors in small excerpts. But
+  for a few suspects it needs a large part of a function, mostly because they turn out to be allowed.
 * In ordinary code an error costs nothing extra. We inserted one into each of 30 libraries, and `vp-rustc` needs less work
   for every one of them, 93% in total.
+* **A few libraries without any mistake take more,** 19 of the 122,357 libraries among the 20,000 most used
+  packages and what they need. Two versions of `sqlformat` take 20% more, and the others at most 3%. In `sqlformat`, one
+  function has 67,291 lifetimes, and we have to find out which of those in its `impl Fn` types outlive each other. In
+  others, a closure needs something from the function around it which this function cannot promise in the same words, so
+  both are checked twice (see "How it works").
 
 ## Limits
 

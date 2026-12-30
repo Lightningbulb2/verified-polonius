@@ -16,7 +16,7 @@ flowchart TD
     types --> outline["outline of the function (quick.rs)"]
     outline --> quick(["quick check (proved)"])
     quick -->|"yes: nearly all functions"| done["no errors"]
-    quick -->|"yes, but some loans are open"| facts["facts about these loans"]
+    quick -->|"yes, except for some suspects"| facts["facts about a few statements around each suspect"]
     facts --> exact(["exact checker for both rule sets (proved)"])
     exact -->|"nothing found"| done
     exact -->|"errors"| messages["rustc's own code makes the messages"]
@@ -31,11 +31,14 @@ it can be used. That is the *outline*, a list of numbers. The quick check goes t
 missing. That is much less work than computing it, and the proof says: if the check is satisfied, then the function has no
 errors by the official rules. If it is not satisfied, that means nothing yet.
 
-**The exact checker.** Sometimes a loan seems to be in conflict with something. That is so in every function with a borrow
-error, and in some correct ones. Such loans are left *open*. The quick check then only proves that all other loans are fine,
-and rustc writes down facts about the open ones. From these, the exact checker finds exactly the errors that the rules define:
-first by the official rules, then, only for the accesses that these forbid, by the rules of `-Zpolonius=next`. What both forbid
-is an error.
+**The exact checker.** Sometimes an access seems to be in conflict with a loan. That is so in every function with a
+borrow error, and in some correct ones. Then the quick check proves that everything else is fine: if there is any error,
+it is one of these *suspects*. For each of them, rustc writes down facts about an *excerpt* of the function: the loan, a
+way from there to the access, and the way on to where the reference is used next. If the exact checker finds the error
+there, then that settles the matter, because an error in an excerpt is one in the function. For the accesses that are
+left, it gets everything that their loans can reach. From that, it finds exactly the errors that the rules define: first
+by the official rules, then, only for the accesses that these forbid, by the rules of `-Zpolonius=next`. What both
+forbid is an error.
 
 **Closures.** A closure can need a relation between two lifetimes that only the function around it can prove. Then the quick
 check accepts it *under conditions*, and rustc checks these conditions in the function around it. If there is an error
@@ -91,7 +94,7 @@ only about programs in the small language; [guarantees.md](guarantees.md) says w
 
 | | |
 |---|---|
-| [lean/](../verified-polonius/lean) | the checker and its proof, 14,300 lines of Lean. [PROOF.md](../verified-polonius/docs/PROOF.md) is the guide |
+| [lean/](../verified-polonius/lean) | the checker and its proof, 15,000 lines of Lean. [PROOF.md](../verified-polonius/docs/PROOF.md) is the guide |
 | [rustc/](../verified-polonius/rustc) | the patch for rustc 1.101.0, the new files, the script that builds `vp-rustc`, and its tests |
 | [rust/](../verified-polonius/rust/verified-polonius), [capi/](../verified-polonius/capi) | the interface for Rust and C. You can use the checker as a library, too |
 | [bench/](../verified-polonius/bench) | measurements: against the official engine, inside of rustc, and with `cargo check` |

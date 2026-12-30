@@ -9,9 +9,10 @@
 //! say that one universal region outlives another. The creator has to fulfil what Polonius asks for, and this may
 //! be more: see `BorrowCheckRootCtxt::do_mir_borrowck` for what happens if it does not.
 //!
-//! If only some of the loans may be in conflict with something, these are left *open*: the outline says that nothing
-//! is in conflict with them, and the exact checker gets facts only about them. That this is enough is proved, too, in
-//! `lean/VP/Split.lean`.
+//! If the answer is no, the quick check names its *suspects*: the loans that may be in conflict with something, and
+//! the relations between universal regions that the function may need without having them. The exact checker only gets
+//! facts about these, from an excerpt or a part of the function. That this is enough is proved, too, in
+//! `lean/VP/Excerpt.lean` and `lean/VP/Part.lean`.
 //!
 //! What the outline says about constraints, loans, conflicts, uses of variables and control flow has to be
 //! true and complete. Where regions matter and where variables are live are only claims: the check looks for
@@ -60,6 +61,15 @@ pub(crate) struct Function<'a, 'tcx> {
 /// These universal regions have to outlive those. What else has to follows from that.
 pub(crate) type Conditions = Vec<(RegionVid, RegionVid)>;
 
+/// Accesses to a borrowed place that are illegal if the loan is live there.
+pub(crate) struct Suspect {
+    pub(crate) loan: BorrowIndex,
+    /// The locations of the accesses.
+    pub(crate) accesses: Vec<u32>,
+    /// Where the loan may get to: intervals of locations, in order.
+    pub(crate) scope: Vec<[u32; 2]>,
+}
+
 /// Some of the loans of a function.
 pub(crate) type Loans = DenseBitSet<BorrowIndex>;
 
@@ -67,8 +77,11 @@ pub(crate) type Loans = DenseBitSet<BorrowIndex>;
 pub(crate) enum Answer {
     /// Polonius finds no error, or only such that these conditions are not known to hold.
     Accepted(Conditions),
-    /// The exact checker has to decide, but it needs no other loans than these. The others are in no error.
-    Open(Loans),
+    /// If Polonius finds errors, then only among these: accesses to borrowed places, and relations between universal
+    /// regions that are not known to hold.
+    Suspicious(Vec<Suspect>, Conditions),
+    /// Nobody knows.
+    Unknown,
 }
 
 impl<'tcx> Function<'_, 'tcx> {
@@ -76,15 +89,19 @@ impl<'tcx> Function<'_, 'tcx> {
     pub(crate) fn check(&self) -> Answer {
         // Not borrowed for the whole time: queries may lead to another function.
         let mut outline = OUTLINE.take();
-        let is_described = outline.describe(self).is_some();
-        let may_have_conditions = outline.has_region_error || !outline.conditions.is_empty();
+        let mut is_described = outline.describe(self, false).is_some();
+        let is_suspicious = outline.has_region_error || !outline.open.is_empty();
+        if is_described && is_suspicious && !outline.is_precise && !outline.suspects.is_empty() {
+            // Now somebody wants to know exactly what is missing.
+            is_described = outline.describe(self, true).is_some();
+        }
+        let may_have_conditions =
+            if is_suspicious { !outline.suspects.is_empty() } else { !outline.conditions.is_empty() };
         let answer =
             if !is_described || !verified_polonius::accept(&mut outline.spans, may_have_conditions) {
-                Answer::Open(Loans::new_filled(self.borrow_set.len()))
-            } else if outline.has_region_error || !outline.open.is_empty() {
-                let mut open = Loans::new_empty(self.borrow_set.len());
-                outline.open.iter().for_each(|&loan| _ = open.insert(loan));
-                Answer::Open(open)
+                Answer::Unknown
+            } else if is_suspicious {
+                Answer::Suspicious(std::mem::take(&mut outline.open), std::mem::take(&mut outline.suspects))
             } else {
                 Answer::Accepted(std::mem::take(&mut outline.conditions))
             };
@@ -93,6 +110,13 @@ impl<'tcx> Function<'_, 'tcx> {
         }
         answer
     }
+}
+
+/// Does this for each of the pairs again and again, back and forth, until nothing is new.
+pub(crate) fn repeat<T>(pairs: impl DoubleEndedIterator<Item = T> + Clone, mut add: impl FnMut(T) -> bool) {
+    while pairs.clone().rev().fold(false, |new, it| add(it) | new)
+        && pairs.clone().fold(false, |new, it| add(it) | new)
+    {}
 }
 
 thread_local!(static OUTLINE: RefCell<Outline> = RefCell::default());
@@ -229,8 +253,15 @@ struct Outline {
     conditions: Conditions,
     /// Whether a universal region has to outlive another one, but this is not known and cannot be a condition.
     has_region_error: bool,
-    /// The loans that are left open.
-    open: Vec<BorrowIndex>,
+    /// Whether to leave out what only follows from `'static` outliving everything.
+    is_precise: bool,
+    /// Then these are the `ends` of each region, and those in the first group.
+    precise_ends: IndexVec<RegionVid, u32>,
+    first_precise_ends: IndexVec<RegionVid, u32>,
+    /// All relations between universal regions that are not known, with those that follow from others.
+    suspects: Conditions,
+    /// The suspected loans.
+    open: Vec<Suspect>,
     /// How many regions each SCC has.
     members: IndexVec<ConstraintSccIndex, u32>,
     /// Where the regions of loans matter.
@@ -285,7 +316,8 @@ impl Walk {
 
 impl Outline {
     /// Returns `None` if it is clear that the answer would be no.
-    fn describe(&mut self, f: &Function<'_, '_>) -> Option<()> {
+    fn describe(&mut self, f: &Function<'_, '_>, is_precise: bool) -> Option<()> {
+        self.is_precise = is_precise;
         self.more_spans.clear();
         self.write(f)?;
         if !self.more_spans.is_empty() {
@@ -312,11 +344,16 @@ impl Outline {
         self.open.clear();
 
         self.add_constraints(f);
+        let start = self.words.len();
         self.add_universals(f);
+        if self.has_region_error && !self.is_precise {
+            // The same as in `check`.
+            self.words.truncate(start);
+            self.groups.clear();
+            self.is_precise = true;
+            self.add_universals(f);
+        }
         if f.borrow_set.len() == 0 {
-            if self.has_region_error {
-                return None;
-            }
             self.add_regions(f);
         } else {
             self.find_loans(f);
@@ -403,16 +440,37 @@ impl Outline {
                 break;
             }
         }
+
+        // Now region by region: those that have to outlive `'static` are all in its SCC, but nothing says that they
+        // have to outlive each other.
+        if self.is_precise {
+            self.precise_ends.raw.clear();
+            self.precise_ends.resize(f.regioncx.definitions.len(), 0);
+            for region in group.clone() {
+                self.precise_ends[RegionVid::from_u32(region)] = 1 << (region - group.start);
+            }
+            let constraints = f.regioncx.constraints.outlives().iter().map(|it| (it.sup, it.sub));
+            let subsets = f.subsets.iter().map(|it| (it.0, it.1));
+            repeat(constraints.chain(subsets), |(sup, sub)| {
+                let ends = self.precise_ends[sub];
+                let sup = &mut self.precise_ends[sup];
+                let is_new = ends & !*sup != 0;
+                *sup |= ends;
+                is_new
+            });
+        }
     }
 
     /// Adds the universal regions, and what is known about them. This starts the `claims`.
     fn add_universals(&mut self, f: &Function<'_, '_>) {
         let sccs = &f.regioncx.constraint_sccs;
         self.conditions.clear();
+        self.suspects.clear();
         self.claims.raw.clear();
         self.claims.resize(sccs.num_sccs(), Claim::default());
         let all = 0..f.regioncx.universal_regions().len() as u32;
         self.find_ends(f, 0..all.end.min(32));
+        self.first_precise_ends.clone_from(&self.precise_ends);
         for (claim, &ends) in self.claims.iter_mut().zip(&self.ends) {
             claim.ends = ends;
             claim.has_ends = ends != 0;
@@ -434,7 +492,9 @@ impl Outline {
                 claim.has_ends |= ends != 0;
             }
             let ends_at = self.words.len() as u32;
-            self.words.extend(f.regioncx.regions().map(|region| self.ends[sccs.scc(region)]));
+            let mut words = std::mem::take(&mut self.words);
+            words.extend(f.regioncx.regions().map(|region| self.ends_of(f, region)));
+            self.words = words;
             let known_at = self.words.len() as u32;
             for region in all.clone() {
                 let known = self.known(f, RegionVid::from_u32(region), start);
@@ -445,13 +505,22 @@ impl Outline {
         self.conditions.sort_unstable();
     }
 
+    /// Which of the universal regions in the last group `region` has to outlive.
+    fn ends_of(&self, f: &Function<'_, '_>, region: RegionVid) -> u32 {
+        if self.is_precise {
+            self.precise_ends[region]
+        } else {
+            self.ends[f.regioncx.constraint_sccs.scc(region)]
+        }
+    }
+
     /// Which of the universal regions in `self.ends` is `region` known to outlive? Bit 0 is for the one with number
     /// `start`. The others become conditions. If that is impossible, it is an error.
     fn known(&mut self, f: &Function<'_, '_>, region: RegionVid, start: u32) -> u32 {
         let relations = &f.regioncx.universal_region_relations;
         let sccs = &f.regioncx.constraint_sccs;
         let scc = sccs.scc(region);
-        let mut known = self.ends[scc];
+        let mut known = self.ends_of(f, region);
         let mut ends = known;
         while ends != 0 {
             let end = ends.trailing_zeros();
@@ -461,6 +530,7 @@ impl Outline {
                 continue;
             }
             known &= !(1 << end);
+            self.suspects.push((region, other));
             if !f.may_have_conditions {
                 self.has_region_error = true;
                 continue;
@@ -646,7 +716,10 @@ impl Outline {
         let start = self.words.len();
         let sccs = &f.regioncx.constraint_sccs;
         self.words.extend(f.regioncx.regions().flat_map(|region| {
-            let Claim { flags, ends, spans, .. } = self.claims[sccs.scc(region)];
+            let Claim { flags, mut ends, spans, .. } = self.claims[sccs.scc(region)];
+            if self.is_precise {
+                ends = self.first_precise_ends[region];
+            }
             [flags, ends, spans.0, spans.1]
         }));
         self.finish(Table::Regions, start, 4);
@@ -701,11 +774,24 @@ impl Outline {
                 continue;
             }
             let (scope, kills) = scope.unwrap_or_else(|| self.add_scope(f, loan, to_local));
-            if self.listed(conflicts).iter().any(|&it| self.covers(scope, [it, it])) {
-                self.open.push(loan);
-                continue;
+            // The outline does not have those in the scope. So if the quick check accepts it, there are no others.
+            let mut suspects = Vec::new();
+            let mut end = conflicts.0;
+            for i in conflicts.0..conflicts.1 {
+                let location = self.locations[i as usize];
+                if self.covers(scope, [location, location]) {
+                    suspects.push(location);
+                } else {
+                    self.locations[end as usize] = location;
+                    end += 1;
+                }
             }
-            if is_empty {
+            if !suspects.is_empty() {
+                let scope = self.rows(scope).to_vec();
+                self.open.push(Suspect { loan, accesses: suspects, scope });
+                conflicts.1 = end;
+            }
+            if conflicts.0 == conflicts.1 {
                 // If nothing is listed, nobody verifies the scope. This is the location where there is nothing.
                 conflicts = Rows(0, 1);
             }

@@ -35,7 +35,9 @@ axioms.
 | `check_written_out`, same file | The short form of the facts, which `vp-rustc` uses, gives the same answer as the long one of the official engine |
 | `checkBoth_correct` in [AlphaCheck.lean](../verified-polonius/lean/VP/AlphaCheck.lean) | The same for both sets of rules together: exactly those accesses are reported that both forbid |
 | `accept_sound` in [QuickScope.lean](../verified-polonius/lean/VP/QuickScope.lean) | If the quick check accepts the outline of a function, there is no error by the official rules. For a closure it says which relations the function around it has to prove |
-| `split_correct` in [Split.lean](../verified-polonius/lean/VP/Split.lean) | The two can share the work: if the quick check accepts a function without some of its loans, then the exact checker finds all errors from the facts about these loans alone |
+| `suspected` in [Split.lean](../verified-polonius/lean/VP/Split.lean) | The two can share the work: if the quick check accepts a function except for some suspected errors, then there is no other error |
+| `errors_confirmed`, same file | If the exact checker finds the suspected errors of a loan in an excerpt of the function, then these are the errors of this loan |
+| `errors_correct`, same file | What it finds in excerpts, together with what it finds about the other accesses in the facts about everything that their loans can get to, is what is wrong. (`relations_confirmed` and `relations_correct` say the same about wrong lifetimes) |
 
 These theorems are about the programs that run. Lean compiles the same definitions that the proofs speak about, from the raw
 bytes of the input to the answer.
@@ -83,7 +85,7 @@ For the proof of the checker:
   [compared line by line and with 18.5 million inputs](../results/rules-check/README.md);
 * the code that passes tables in and the answer out: [capi/](../verified-polonius/capi),
   [rust/](../verified-polonius/rust/verified-polonius) and [Ffi.lean](../verified-polonius/lean/VP/Ffi.lean);
-* rustc's part: the facts and outlines, with our [repairs and faster parts](../verified-polonius/rustc/README.md).
+* rustc's part: the facts, outlines and excerpts, with our [repairs and faster parts](../verified-polonius/rustc/README.md).
 
 For the proof that the rules are enough:
 

@@ -40,7 +40,8 @@ The words that come up again and again, in the sense in which this project uses 
 | **outline** | A short description of a function, together with a proposed answer: where each lifetime matters, and where each loan can be used |
 | **quick check** | The proved program `accept`. It verifies an outline. "Yes" means that there are no errors; "no" means that it does not know |
 | **exact checker** | The proved programs `check` and `checkBoth`. They find exactly the errors that the rules define |
-| **open loan** | A loan that seems to be in conflict with something. The quick check leaves it to the exact checker |
+| **suspect** | What may be an error according to the quick check, for example an access that seems to be in conflict with a loan. The exact checker decides about it |
+| **excerpt** | A few statements around a suspect. An error that the exact checker finds there is an error of the function |
 | **compact facts** | Facts in which a relation that holds everywhere is one row and not one for each point |
 | **condition** | A relation between lifetimes that a closure needs, and that the function around it has to prove |
 | **both ways** | A test build, `vp-rustc-compare`, does everything twice: in the fast way and in the usual one of rustc. The results have to be the same |

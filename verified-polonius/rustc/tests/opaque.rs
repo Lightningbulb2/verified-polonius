@@ -90,6 +90,52 @@ impl Shape for u32 {
     }
 }
 
+// rust-lang/rust#163886, #151861: two lifetimes in the bounds of `impl Trait`, but neither of them says that the value
+// borrows something. The default borrow checker accepts these.
+
+trait Get {
+    type Out: Display;
+    fn get(self) -> Self::Out;
+}
+impl<'a> Get for &'a u32 {
+    type Out = &'a u32;
+    fn get(self) -> &'a u32 {
+        self
+    }
+}
+
+fn two_bounds<'a, 'b, T: Get>(value: T) -> impl Display + 'a + 'b
+where
+    T::Out: 'a + 'b,
+{
+    value.get()
+}
+
+fn show_value(value: impl Display) {
+    println!("{value}");
+}
+
+fn gone_before_use() {
+    let found;
+    {
+        let list = vec![1];
+        found = two_bounds(&list[0]); //~ ERROR `list` does not live long enough
+    }
+    show_value(found);
+}
+
+fn changed_before_use(mut x: u32) {
+    let found = two_bounds(&x);
+    x += 1; //~ ERROR cannot assign to `x` because it is borrowed
+    show_value(found);
+}
+
+fn changed_after_use(mut x: u32) {
+    let found = two_bounds(&x);
+    show_value(found);
+    x += 1;
+}
+
 // Correct, although the default borrow checker rejects both.
 
 fn found_later<'a>(map: &'a mut HashMap<u32, String>) -> impl Display + use<'a> {

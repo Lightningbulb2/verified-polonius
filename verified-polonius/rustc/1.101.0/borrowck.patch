@@ -111,6 +111,74 @@
 +    let Ok(()) = root_cx.do_mir_borrowck() else { unreachable!("the conditions are exact") };
      root_cx.consumer.unwrap().bodies
  }
+--- a/src/dataflow.rs
++++ b/src/dataflow.rs
+@@ -19,7 +19,8 @@
+ // computed individually with `iterate_to_fixpoint`. Because it's faster that way than having a
+ // single analysis where the domain has three components.
+ pub(crate) struct Borrowck<'a, 'tcx> {
+-    pub(crate) borrows: Borrows<'a, 'tcx>,
++    /// `None` if nobody needs to know which loans are live, because Polonius has found the errors.
++    pub(crate) borrows: Option<Borrows<'a, 'tcx>>,
+     pub(crate) uninits: MaybeUninitializedPlaces<'a, 'tcx>,
+     pub(crate) ever_inits: EverInitializedPlaces<'a, 'tcx>,
+ }
+@@ -31,7 +32,10 @@
+ 
+     fn bottom_value(&self, body: &mir::Body<'tcx>) -> Self::Domain {
+         BorrowckDomain {
+-            borrows: self.borrows.bottom_value(body),
++            borrows: match &self.borrows {
++                Some(borrows) => borrows.bottom_value(body),
++                None => MixedBitSet::new_empty(0),
++            },
+             uninits: self.uninits.bottom_value(body),
+             ever_inits: self.ever_inits.bottom_value(body),
+         }
+@@ -48,7 +52,9 @@
+         stmt: &mir::Statement<'tcx>,
+         loc: Location,
+     ) {
+-        self.borrows.apply_early_statement_effect(&mut state.borrows, stmt, loc);
++        if let Some(borrows) = &self.borrows {
++            borrows.apply_early_statement_effect(&mut state.borrows, stmt, loc);
++        }
+         self.uninits.apply_early_statement_effect(&mut state.uninits, stmt, loc);
+         self.ever_inits.apply_early_statement_effect(&mut state.ever_inits, stmt, loc);
+     }
+@@ -59,7 +65,9 @@
+         stmt: &mir::Statement<'tcx>,
+         loc: Location,
+     ) {
+-        self.borrows.apply_primary_statement_effect(&mut state.borrows, stmt, loc);
++        if let Some(borrows) = &self.borrows {
++            borrows.apply_primary_statement_effect(&mut state.borrows, stmt, loc);
++        }
+         self.uninits.apply_primary_statement_effect(&mut state.uninits, stmt, loc);
+         self.ever_inits.apply_primary_statement_effect(&mut state.ever_inits, stmt, loc);
+     }
+@@ -70,7 +78,9 @@
+         term: &mir::Terminator<'tcx>,
+         loc: Location,
+     ) {
+-        self.borrows.apply_early_terminator_effect(&mut state.borrows, term, loc);
++        if let Some(borrows) = &self.borrows {
++            borrows.apply_early_terminator_effect(&mut state.borrows, term, loc);
++        }
+         self.uninits.apply_early_terminator_effect(&mut state.uninits, term, loc);
+         self.ever_inits.apply_early_terminator_effect(&mut state.ever_inits, term, loc);
+     }
+@@ -81,7 +91,9 @@
+         term: &mir::Terminator<'tcx>,
+         loc: Location,
+     ) {
+-        self.borrows.apply_primary_terminator_effect(&mut state.borrows, term, loc);
++        if let Some(borrows) = &self.borrows {
++            borrows.apply_primary_terminator_effect(&mut state.borrows, term, loc);
++        }
+         self.uninits.apply_primary_terminator_effect(&mut state.uninits, term, loc);
+         self.ever_inits.apply_primary_terminator_effect(&mut state.ever_inits, term, loc);
+     }
 --- a/src/handle_placeholders.rs
 +++ b/src/handle_placeholders.rs
 @@ -3,14 +3,13 @@
@@ -125,14 +193,13 @@
  use rustc_middle::mir::ConstraintCategory;
  use rustc_middle::ty::{RegionVid, UniverseIndex};
 -use tracing::{debug, trace};
--
 +use tracing::debug;
-+
+ 
 +use crate::constraints::graph::NormalConstraintGraph;
  use crate::constraints::{ConstraintSccIndex, OutlivesConstraintSet};
  use crate::consumers::OutlivesConstraint;
  use crate::diagnostics::UniverseInfo;
-@@ -25,40 +24,15 @@
+@@ -25,42 +24,17 @@
  /// A set of outlives constraints after rewriting to remove
  /// higher-kinded constraints.
  pub(crate) struct LoweredConstraints<'tcx> {
@@ -146,8 +213,8 @@
      pub(crate) liveness_constraints: LivenessValues,
      pub(crate) universe_causes: FxIndexMap<UniverseIndex, UniverseInfo<'tcx>>,
      pub(crate) placeholder_indices: PlaceholderIndices<'tcx>,
--}
--
+ }
+ 
 -/// A Visitor for SCC annotation construction.
 -pub(crate) struct SccAnnotations<'d, 'tcx, A: scc::Annotation> {
 -    pub(crate) scc_to_annotation: IndexVec<ConstraintSccIndex, A>,
@@ -172,9 +239,11 @@
 -
 -    type Ann = RegionTracker;
 -    type SccIdx = ConstraintSccIndex;
- }
- 
+-}
+-
  #[derive(Copy, Debug, Clone, PartialEq, Eq)]
+ struct PlaceholderReachability {
+     /// The largest-universed placeholder we can reach
 @@ -98,6 +72,46 @@
  }
  
@@ -234,8 +303,7 @@
 -        self.representative = self.representative.min(other.representative);
 -        self.update_reachable(other);
 -    }
--
-+
+ 
 +    /// Merges the annotation of something reachable into this one.
      fn update_reachable(&mut self, other: &Self) {
          self.max_nameable_universe = self.max_nameable_universe.min(other.max_nameable_universe);
@@ -265,10 +333,6 @@
 -        };
 -
 -        let definition = RegionDefinition { origin, universe: info.universe, external_name: None };
--
--        has_placeholders |= matches!(origin, NllRegionVariableOrigin::Placeholder(_));
--        definitions.push(definition);
--    }
 +    let mut has_universes = false;
 +    let mut definitions: IndexVec<_, _> = var_infos
 +        .iter()
@@ -279,7 +343,10 @@
 +            };
 +            has_universes |= !info.universe.is_root()
 +                || matches!(origin, NllRegionVariableOrigin::Placeholder(_));
-+
+ 
+-        has_placeholders |= matches!(origin, NllRegionVariableOrigin::Placeholder(_));
+-        definitions.push(definition);
+-    }
 +            RegionDefinition { origin, universe: info.universe, external_name: None }
 +        })
 +        .collect();
@@ -375,7 +442,7 @@
          type_tests,
          liveness_constraints,
          universe_causes,
-@@ -314,16 +317,14 @@
+@@ -314,8 +317,8 @@
  }
  
  pub(crate) fn rewrite_placeholder_outlives<'tcx>(
@@ -386,17 +453,18 @@
      fr_static: RegionVid,
      outlives_constraints: &mut OutlivesConstraintSet<'tcx>,
  ) -> bool {
-     // Changed to `true` if we added any constraints and need to
+@@ -323,8 +326,6 @@
      // recompute SCCs.
      let mut added_constraints = false;
--
--    let annotations = &annotations.scc_to_annotation;
  
+-    let annotations = &annotations.scc_to_annotation;
+-
      for scc in sccs.all_sccs() {
          // No point in adding 'static: 'static!
+         if scc == sccs.scc(fr_static) {
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -20,8 +20,9 @@
+@@ -20,15 +20,16 @@
  
  use borrow_set::LocalsStateAtExit;
  use polonius_engine::AllFacts;
@@ -405,9 +473,18 @@
  use rustc_abi::FieldIdx;
 +use rustc_attr_ir::find_attr;
  use rustc_data_structures::frozen::Frozen;
- use rustc_data_structures::fx::{FxIndexMap, FxIndexSet};
+-use rustc_data_structures::fx::{FxIndexMap, FxIndexSet};
++use rustc_data_structures::fx::{FxHashMap, FxIndexMap, FxIndexSet};
  use rustc_data_structures::graph::dominators::Dominators;
-@@ -58,6 +59,7 @@
+ use rustc_hir as hir;
+ use rustc_hir::CRATE_HIR_ID;
+ use rustc_hir::def_id::LocalDefId;
+-use rustc_index::bit_set::MixedBitSet;
++use rustc_index::bit_set::{DenseBitSet, MixedBitSet};
+ use rustc_index::{IndexSlice, IndexVec};
+ use rustc_infer::infer::outlives::env::RegionBoundPairs;
+ use rustc_infer::infer::{
+@@ -58,19 +59,22 @@
      AccessKind, BorrowckDiagnosticsBuffer, IllegalMoveOriginKind, MoveError, RegionName,
  };
  use crate::implied_bounds::mir_borrowck_implied_outlives_bounds;
@@ -415,7 +492,11 @@
  use crate::path_utils::*;
  use crate::place_ext::PlaceExt;
  use crate::places_conflict::{PlaceConflictBias, places_conflict};
-@@ -68,9 +70,10 @@
+ use crate::polonius::PoloniusContext;
+ use crate::polonius::legacy::{
++    RichLocation,
+     PoloniusFacts, PoloniusFactsExt, PoloniusLocationTable, PoloniusOutput,
+ };
  use crate::prefixes::PrefixSet;
  use crate::region_infer::RegionInferenceContext;
  use crate::region_infer::opaque_types::DeferredOpaqueTypeError;
@@ -427,7 +508,7 @@
  use crate::type_check::{Locations, MirTypeckRegionConstraints, MirTypeckResults};
  
  mod borrow_set;
-@@ -79,8 +82,11 @@
+@@ -79,8 +83,11 @@
  mod dataflow;
  mod def_use;
  mod diagnostics;
@@ -439,7 +520,7 @@
  mod nll;
  mod path_utils;
  mod place_ext;
-@@ -94,6 +100,7 @@
+@@ -94,6 +101,7 @@
  mod type_check;
  mod universal_regions;
  mod used_muts;
@@ -447,7 +528,7 @@
  
  /// A public API provided for the Rust compiler consumers.
  pub mod consumers;
-@@ -140,9 +147,16 @@
+@@ -140,9 +148,16 @@
          Ok(tcx.arena.alloc(opaque_types))
      } else {
          let tainted_by_errors = Default::default();
@@ -467,7 +548,7 @@
      }
  }
  
-@@ -298,7 +312,7 @@
+@@ -298,7 +313,7 @@
      infcx: BorrowckInferCtxt<'tcx>,
      body_owned: Body<'tcx>,
      promoted: IndexVec<Promoted, Body<'tcx>>,
@@ -476,7 +557,7 @@
      borrow_set: BorrowSet<'tcx>,
      location_table: PoloniusLocationTable,
      location_map: Rc<DenseLocationMap>,
-@@ -310,6 +324,8 @@
+@@ -310,6 +325,8 @@
      deferred_opaque_type_errors: Vec<DeferredOpaqueTypeError<'tcx>>,
      polonius_facts: Option<AllFacts<RustcFacts>>,
      polonius_context: Option<PoloniusContext<'tcx>>,
@@ -485,7 +566,7 @@
  }
  
  /// Start borrow checking by collecting the region constraints for
-@@ -334,15 +350,17 @@
+@@ -334,15 +351,17 @@
      // will have a lifetime tied to the inference context.
      let mut body_owned = input_body.clone();
      let mut promoted = input_promoted.to_owned();
@@ -506,7 +587,7 @@
  
      let location_map = Rc::new(DenseLocationMap::new(body));
  
-@@ -359,18 +377,19 @@
+@@ -359,18 +378,19 @@
          known_type_outlives_obligations,
          deferred_closure_requirements,
          polonius_context,
@@ -527,16 +608,15 @@
      CollectRegionConstraintsResult {
          infcx,
          body_owned,
-@@ -387,15 +406,29 @@
+@@ -387,15 +407,29 @@
          deferred_opaque_type_errors: Default::default(),
          polonius_facts,
          polonius_context,
--    }
 +        local_regions,
 +        local_use_map,
-+    }
-+}
-+
+     }
+ }
+ 
 +/// The result of [borrowck_solve_region_constraints] for one body.
 +struct SolvedBody<'tcx> {
 +    infcx: BorrowckInferCtxt<'tcx>,
@@ -548,8 +628,8 @@
 +    deferred_opaque_type_errors: Vec<DeferredOpaqueTypeError<'tcx>>,
 +    /// Without the closure requirements.
 +    nll_output: nll::NllOutput<'tcx>,
- }
- 
++}
++
  /// Using the region constraints computed by [borrowck_collect_region_constraints]
  /// and the additional constraints from [BorrowCheckRootCtxt::handle_opaque_type_uses],
 -/// compute the region graph and actually check for any borrowck errors.
@@ -562,7 +642,7 @@
      CollectRegionConstraintsResult {
          infcx,
          body_owned,
-@@ -412,24 +445,18 @@
+@@ -412,24 +446,18 @@
          deferred_opaque_type_errors,
          polonius_facts,
          polonius_context,
@@ -592,7 +672,7 @@
          root_cx,
          &infcx,
          body,
-@@ -441,23 +468,82 @@
+@@ -441,23 +469,82 @@
          constraints,
          polonius_facts,
          polonius_context,
@@ -678,7 +758,7 @@
  
      let movable_coroutine = body.coroutine.is_some()
          && tcx.coroutine_movability(def.to_def_id()) == hir::Movability::Movable;
-@@ -469,7 +555,7 @@
+@@ -469,7 +556,7 @@
          // This assumes that we won't use some of the fields of the `promoted_mbcx`
          // when detecting and reporting move errors. While it would be nice to move
          // this check out of `MirBorrowckCtxt`, actually doing so is far from trivial.
@@ -687,7 +767,23 @@
          let mut promoted_mbcx = MirBorrowckCtxt {
              root_cx,
              infcx: &infcx,
-@@ -542,41 +628,43 @@
+@@ -491,6 +578,7 @@
+             region_names: RefCell::default(),
+             next_region_name: RefCell::new(1),
+             polonius_output: None,
++            only_loans: false,
+             move_errors: Vec::new(),
+             diags_buffer,
+             polonius_context: polonius_context.as_ref(),
+@@ -532,6 +620,7 @@
+         move_errors: Vec::new(),
+         diags_buffer,
+         polonius_output: polonius_output.as_deref(),
++        only_loans: false,
+         polonius_context: polonius_context.as_ref(),
+     };
+ 
+@@ -542,41 +631,52 @@
          mbcx.report_region_errors(nll_errors);
      }
  
@@ -698,8 +794,17 @@
 -        &flow_results,
 -        &mut mbcx,
 -    );
-+    if !mbcx.visit_without_errors() {
-+        let flow_results = get_flow_results(tcx, body, &move_data, &borrow_set, &regioncx);
++    if mbcx.visit_except_loans() {
++        mbcx.visit_loan_errors();
++    } else {
++        // Polonius knows which loans are live, but not at a `BackwardIncompatibleDropHint`.
++        let is_drop_hint =
++            |stmt: &Statement<'_>| matches!(stmt.kind, StatementKind::BackwardIncompatibleDropHint { .. });
++        let needs_borrows = mbcx.polonius_output.is_none()
++            || tcx.sess.opts.unstable_opts.dump_mir_dataflow
++            || body.basic_blocks.iter().any(|block| block.statements.iter().any(is_drop_hint));
++        let borrows = needs_borrows.then_some(&borrow_set);
++        let flow_results = get_flow_results(tcx, body, &move_data, borrows, &regioncx);
 +        visit_results(
 +            body,
 +            traversal::reverse_postorder(body).map(|(bb, _)| bb),
@@ -763,20 +868,66 @@
  
      if let Some(guar) = infcx.tainted_by_errors() {
          root_cx.set_tainted_by_errors(guar);
-@@ -597,9 +685,9 @@
+@@ -597,28 +697,28 @@
          );
      }
  
 -    debug!("do_mir_borrowck: result = {:#?}", result);
--
--    result
 +    debug!("do_mir_borrowck: used_mut_upvars = {:#?}", used_mut_upvars);
-+
+ 
+-    result
 +    used_mut_upvars
  }
  
  fn get_flow_results<'a, 'tcx>(
-@@ -736,7 +824,7 @@
+     tcx: TyCtxt<'tcx>,
+     body: &'a Body<'tcx>,
+     move_data: &'a MoveData<'tcx>,
+-    borrow_set: &'a BorrowSet<'tcx>,
++    borrow_set: Option<&'a BorrowSet<'tcx>>,
+     regioncx: &RegionInferenceContext<'tcx>,
+ ) -> Results<'tcx, Borrowck<'a, 'tcx>> {
+     // We compute these three analyses individually, but them combine them into
+     // a single results so that `mbcx` can visit them all together.
+-    let borrows = {
++    let borrows = borrow_set.map(|borrow_set| {
+         let _timer = tcx.prof.generic_activity("borrowck_dataflow_borrows");
+         Borrows::new(tcx, body, regioncx, borrow_set).iterate_to_fixpoint(
+             tcx,
+             body,
+             Some("borrowck"),
+         )
+-    };
++    });
+     let uninits = {
+         let _timer = tcx.prof.generic_activity("borrowck_dataflow_maybe_uninits");
+         MaybeUninitializedPlaces::new(tcx, body, move_data).iterate_to_fixpoint(
+@@ -632,16 +732,20 @@
+         EverInitializedPlaces::new(body, move_data).iterate_to_fixpoint(tcx, body, Some("borrowck"))
+     };
+ 
++    let (borrows, borrow_states) = match borrows {
++        Some(borrows) => (Some(borrows.analysis), borrows.entry_states),
++        None => (None, IndexVec::from_fn_n(|_| MixedBitSet::new_empty(0), body.basic_blocks.len())),
++    };
+     let analysis = Borrowck {
+-        borrows: borrows.analysis,
++        borrows,
+         uninits: uninits.analysis,
+         ever_inits: ever_inits.analysis,
+     };
+ 
+-    assert_eq!(borrows.entry_states.len(), uninits.entry_states.len());
+-    assert_eq!(borrows.entry_states.len(), ever_inits.entry_states.len());
++    assert_eq!(borrow_states.len(), uninits.entry_states.len());
++    assert_eq!(borrow_states.len(), ever_inits.entry_states.len());
+     let entry_states: EntryStates<_> =
+-        itertools::izip!(borrows.entry_states, uninits.entry_states, ever_inits.entry_states)
++        itertools::izip!(borrow_states, uninits.entry_states, ever_inits.entry_states)
+             .map(|(borrows, uninits, ever_inits)| BorrowckDomain { borrows, uninits, ever_inits })
+             .collect();
+ 
+@@ -736,7 +840,7 @@
      root_cx: &'a BorrowCheckRootCtxt<'diag, 'tcx>,
      infcx: &'a BorrowckInferCtxt<'tcx>,
      body: &'a Body<'tcx>,
@@ -785,7 +936,16 @@
  
      /// Map from MIR `Location` to `LocationIndex`; created
      /// when MIR borrowck begins.
-@@ -1003,7 +1091,7 @@
+@@ -795,6 +899,8 @@
+ 
+     /// Results of Polonius analysis.
+     polonius_output: Option<&'a PoloniusOutput>,
++    /// While `visit_loan_errors` runs: everything else about the accesses has been checked before.
++    only_loans: bool,
+     /// When using `-Zpolonius=next`: the data used to compute errors and diagnostics.
+     polonius_context: Option<&'a PoloniusContext<'tcx>>,
+ }
+@@ -1003,7 +1109,7 @@
              TerminatorKind::Yield { value: _, resume: _, resume_arg: _, drop: _ } => {
                  if self.movable_coroutine {
                      // Look for any active borrows to locals
@@ -794,7 +954,7 @@
                          let borrow = &self.borrow_set[i];
                          self.check_for_local_borrow(borrow, span);
                      }
-@@ -1020,7 +1108,7 @@
+@@ -1020,7 +1126,7 @@
                          // Often, the storage will already have been killed by an explicit
                          // StorageDead, but we don't always emit those (notably on unwind paths),
                          // so this "extra check" serves as a kind of backup.
@@ -803,7 +963,11 @@
                              let borrow = &self.borrow_set[i];
                              self.check_for_invalidation_at_exit(loc, borrow, span);
                          }
-@@ -1225,7 +1313,8 @@
+@@ -1222,10 +1328,12 @@
+             // `unused_mut` lint, which is likely incorrect once the access place error has been
+             // resolved.
+             if rw == ReadOrWrite::Write(WriteKind::Mutate)
++                && !self.only_loans
                  && let Ok(root_place) =
                      self.is_mutable(place_span.0.as_ref(), is_local_mutation_allowed)
              {
@@ -813,7 +977,76 @@
              }
  
              return;
-@@ -1415,7 +1504,8 @@
+@@ -1264,6 +1372,45 @@
+         }
+     }
+ 
++    /// Reports the errors that Polonius found. `visit_except_loans` has checked that there are no others, so this only
++    /// visits the statements with such an error, in the order in which all are visited otherwise.
++    fn visit_loan_errors(&mut self) {
++        let Some(polonius) = self.polonius_output else { return };
++        let mut errors: FxHashMap<BasicBlock, Vec<usize>> = FxHashMap::default();
++        #[allow(rustc::potential_query_instability)] // sorted below
++        for &point in polonius.errors.keys() {
++            if let RichLocation::Start(location) = self.location_table.to_rich_location(point) {
++                errors.entry(location.block).or_default().push(location.statement_index);
++            }
++        }
++        if errors.is_empty() {
++            return;
++        }
++
++        // Nobody looks at the state if it is only about loans.
++        let state = BorrowckDomain {
++            borrows: MixedBitSet::new_empty(0),
++            uninits: MixedBitSet::new_empty(0),
++            ever_inits: DenseBitSet::new_empty(0),
++        };
++        self.only_loans = true;
++        let body = self.body;
++        for (block, data) in traversal::reverse_postorder(body) {
++            let Some(mut indices) = errors.remove(&block) else { continue };
++            indices.sort_unstable();
++            for statement_index in indices {
++                let location = Location { block, statement_index };
++                if let Some(stmt) = data.statements.get(statement_index) {
++                    self.visit_after_early_statement_effect(&state, stmt, location);
++                } else {
++                    self.visit_after_early_terminator_effect(&state, data.terminator(), location);
++                    self.visit_after_primary_terminator_effect(&state, data.terminator(), location);
++                }
++            }
++        }
++        self.only_loans = false;
++    }
++
+     #[instrument(level = "debug", skip(self, state))]
+     fn check_access_for_conflict(
+         &mut self,
+@@ -1275,6 +1422,12 @@
+     ) -> bool {
+         let mut error_reported = false;
+ 
++        // Nearly everywhere, Polonius has nothing to say, and a place can be borrowed thousands of times.
++        if let Some(polonius) = &self.polonius_output
++            && polonius.errors_at(self.location_table.start_index(location)).is_empty()
++        {
++            return false;
++        }
+         let borrows_in_scope = self.borrows_in_scope(location, state);
+         debug!(?borrows_in_scope, ?location);
+ 
+@@ -1405,6 +1558,9 @@
+         place: Place<'tcx>,
+         state: &BorrowckDomain,
+     ) {
++        if self.only_loans {
++            return;
++        }
+         let tcx = self.infcx.tcx;
+         // If this type does not need `Drop`, then treat it like a `StorageDead`.
+         // This is needed because we track the borrows of refs to thread locals,
+@@ -1415,7 +1571,8 @@
              AccessDepth::Shallow(None)
          };
  
@@ -823,7 +1056,7 @@
  
          // This is a very simplified version of `Self::check_access_for_conflict`.
          // We are here checking on BIDs and specifically still-live borrows of data involving the BIDs.
-@@ -1621,15 +1711,7 @@
+@@ -1621,15 +1778,7 @@
                      AggregateKind::Closure(def_id, _)
                      | AggregateKind::CoroutineClosure(def_id, _)
                      | AggregateKind::Coroutine(def_id, _) => {
@@ -840,18 +1073,18 @@
                      }
                      AggregateKind::Adt(..)
                      | AggregateKind::Array(..)
-@@ -1647,6 +1729,21 @@
-             }
+@@ -1650,6 +1799,24 @@
+         }
+     }
  
-             Rvalue::CopyForDeref(_) => bug!("`CopyForDeref` in borrowck"),
-+        }
-+    }
-+
 +    fn propagate_closure_used_mut_upvars(
 +        &mut self,
 +        def_id: LocalDefId,
 +        operands: &IndexSlice<FieldIdx, Operand<'tcx>>,
 +    ) {
++        if self.only_loans {
++            return;
++        }
 +        let used_mut_upvars = self.root_cx.used_mut_upvars(def_id);
 +        debug!("{:?} used_mut_upvars={:?}", def_id, used_mut_upvars);
 +        // FIXME: We're cloning the `SmallVec` here to avoid borrowing `root_cx`
@@ -859,10 +1092,53 @@
 +        // be unnecessary.
 +        for field in used_mut_upvars.clone() {
 +            self.propagate_closure_used_mut_upvar(&operands[field]);
-         }
++        }
++    }
++
+     fn propagate_closure_used_mut_upvar(&mut self, operand: &Operand<'tcx>) {
+         let propagate_closure_used_mut_place = |this: &mut Self, place: Place<'tcx>| {
+             // We have three possibilities here:
+@@ -1897,6 +2064,9 @@
      }
  
-@@ -2433,7 +2530,8 @@
+     fn check_movable_place(&mut self, location: Location, place: Place<'tcx>) {
++        if self.only_loans {
++            return;
++        }
+         use IllegalMoveOriginKind::*;
+ 
+         let body = self.body;
+@@ -2141,6 +2311,9 @@
+         place_span: (PlaceRef<'tcx>, Span),
+         state: &BorrowckDomain,
+     ) {
++        if self.only_loans {
++            return;
++        }
+         let maybe_uninits = &state.uninits;
+ 
+         // Bad scenarios:
+@@ -2240,6 +2413,9 @@
+         (place, span): (Place<'tcx>, Span),
+         state: &BorrowckDomain,
+     ) {
++        if self.only_loans {
++            return;
++        }
+         debug!("check_if_assigned_path_is_moved place: {:?}", place);
+ 
+         // None case => assigning to `x` does not require `x` be initialized.
+@@ -2415,6 +2591,9 @@
+             "check_access_permissions({:?}, {:?}, is_local_mutation_allowed: {:?})",
+             place, kind, is_local_mutation_allowed
+         );
++        if self.only_loans {
++            return false;
++        }
+ 
+         let error_access;
+         let the_place_err;
+@@ -2433,7 +2612,8 @@
                  };
                  match self.is_mutable(place.as_ref(), is_local_mutation_allowed) {
                      Ok(root_place) => {
@@ -872,7 +1148,7 @@
                          return false;
                      }
                      Err(place_err) => {
-@@ -2445,7 +2543,8 @@
+@@ -2445,7 +2625,8 @@
              Reservation(WriteKind::Mutate) | Write(WriteKind::Mutate) => {
                  match self.is_mutable(place.as_ref(), is_local_mutation_allowed) {
                      Ok(root_place) => {
@@ -882,7 +1158,7 @@
                          return false;
                      }
                      Err(place_err) => {
-@@ -2534,15 +2633,13 @@
+@@ -2534,15 +2715,13 @@
      }
  
      /// Adds the place into the used mutable variables set
@@ -918,7 +1194,7 @@
  use rustc_mir_dataflow::points::DenseLocationMap;
  use rustc_session::config::MirIncludeSpans;
  use tracing::{debug, instrument};
-@@ -22,13 +22,17 @@
+@@ -22,13 +22,18 @@
  use crate::consumers::RustcFacts;
  use crate::diagnostics::RegionErrors;
  use crate::handle_placeholders::compute_sccs_applying_placeholder_outlives_constraints;
@@ -926,10 +1202,11 @@
  use crate::polonius::PoloniusContext;
  use crate::polonius::legacy::{
 -    PoloniusFacts, PoloniusFactsExt, PoloniusLocationTable, PoloniusOutput,
++    Part,
 +    PoloniusFacts, PoloniusFactsExt, PoloniusLocationTable, PoloniusOutput, Subset,
  };
 -use crate::region_infer::RegionInferenceContext;
-+use crate::region_infer::quick::{self, Answer, Conditions, Loans};
++use crate::region_infer::quick::{self, Conditions};
 +use crate::region_infer::{RegionInferenceContext, RegionInferenceContextInner};
 +use crate::renumber::LocalRegions;
  use crate::type_check::MirTypeckRegionConstraints;
@@ -938,7 +1215,7 @@
  use crate::universal_regions::UniversalRegions;
  use crate::{
      BorrowCheckRootCtxt, BorrowckInferCtxt, ClosureOutlivesSubject, ClosureRegionRequirements,
-@@ -57,7 +61,7 @@
+@@ -57,7 +62,7 @@
      infcx: &BorrowckInferCtxt<'tcx>,
      body: &mut Body<'tcx>,
      promoted: &mut IndexSlice<Promoted, Body<'tcx>>,
@@ -947,7 +1224,7 @@
      let def = body.source.def_id().expect_local();
  
      debug!(?def);
-@@ -66,13 +70,13 @@
+@@ -66,13 +71,13 @@
      let universal_regions = UniversalRegions::new(infcx, def);
  
      // Replace all remaining regions with fresh inference variables.
@@ -963,7 +1240,7 @@
  }
  
  /// Computes the closure requirements given the current inference state.
-@@ -102,11 +106,17 @@
+@@ -102,12 +107,18 @@
          universal_region_relations.clone(),
          location_map,
          body,
@@ -973,16 +1250,17 @@
  
      closure_region_requirements
  }
-+
+ 
 +/// Which checker answers; tests can choose another one. With `tcx.env_var`, every incremental session would check one
 +/// function again, although nothing has changed.
 +static ALGORITHM: LazyLock<String> = LazyLock::new(|| {
 +    std::env::var("POLONIUS_ALGORITHM").unwrap_or_else(|_| "Verified".to_owned())
 +});
- 
++
  /// Computes the (non-lexical) regions from the input MIR.
  ///
-@@ -116,13 +126,15 @@
+ /// This may result in errors being reported.
+@@ -116,13 +127,15 @@
      infcx: &BorrowckInferCtxt<'tcx>,
      body: &Body<'tcx>,
      location_table: &PoloniusLocationTable,
@@ -999,12 +1277,10 @@
  ) -> NllOutput<'tcx> {
      let polonius_output = root_cx.consumer.as_ref().map_or(false, |c| c.polonius_output())
          || infcx.tcx.sess.opts.unstable_opts.polonius.is_legacy_enabled();
-@@ -131,18 +143,6 @@
-         constraints,
-         &universal_region_relations,
+@@ -133,18 +146,6 @@
          infcx,
--    );
--
+     );
+ 
 -    // If requested, emit legacy polonius facts.
 -    polonius::legacy::emit_facts(
 -        &mut polonius_facts,
@@ -1015,10 +1291,12 @@
 -        move_data,
 -        &universal_region_relations,
 -        &lowered_constraints,
-     );
- 
+-    );
+-
      // If requested for `-Zpolonius=next`, compute loan liveness information.
-@@ -162,8 +162,64 @@
+     // This is done prior to `RegionInferenceContext::new`, because we may add
+     // additional liveness constraints.
+@@ -162,8 +163,58 @@
          );
      }
  
@@ -1035,12 +1313,10 @@
 +    let run_polonius = |polonius_facts: &mut PoloniusFacts,
 +                        regioncx: &RegionInferenceContextInner<'tcx>,
 +                        subsets: Vec<Subset>| {
-+        let mut loans = Loans::new_filled(borrow_set.len());
 +        if only_verified
 +            && polonius_output
 +            && let Some(local_use_map) = local_use_map
 +        {
-+            let _prof_timer = infcx.tcx.prof.generic_activity("polonius_quick_check");
 +            let drops = &mut polonius_facts.drop_of_var_derefs_origin;
 +            drops.sort_unstable();
 +            drops.dedup();
@@ -1057,15 +1333,11 @@
 +                drops,
 +                may_have_conditions: is_nested && !root_cx.is_exact(),
 +            };
-+            match function.check() {
-+                Answer::Accepted(conditions) => {
-+                    if !conditions.is_empty() {
-+                        root_cx.set_estimated();
-+                    }
-+                    return Some((Box::new(crate::verified::empty()), conditions));
-+                }
-+                Answer::Open(open) => loans = open,
++            let (output, conditions) = function.decide(location_table);
++            if !conditions.is_empty() {
++                root_cx.set_estimated();
 +            }
++            return Some((Box::new(output), conditions));
 +        }
 +
 +        let mut everywhere = only_verified.then(Vec::new);
@@ -1076,7 +1348,7 @@
 +            location_table,
 +            body,
 +            borrow_set,
-+            &loans,
++            &Part::everything(borrow_set.len()),
 +            move_data,
 +            regioncx,
 +            &subsets,
@@ -1085,7 +1357,7 @@
          if infcx.tcx.sess.opts.unstable_opts.nll_facts {
              let def_id = body.source.def_id();
              let def_path = infcx.tcx.def_path(def_id);
-@@ -173,24 +229,34 @@
+@@ -173,24 +224,35 @@
          }
  
          if polonius_output {
@@ -1096,8 +1368,9 @@
 -            Some(Box::new(Output::compute(polonius_facts, algorithm, false)))
 +            let output = if algorithm == "Verified" {
 +                let directions =
-+                    crate::verified::directions(infcx.tcx, body, regioncx.universal_regions());
-+                crate::verified::compute(polonius_facts, everywhere, location_table, &directions)
++                    crate::verified::directions(infcx.tcx, body, polonius_facts, regioncx.universal_regions());
++                let num_points = location_table.all_points().count();
++                crate::verified::compute(polonius_facts, everywhere, num_points, &directions, None)
 +            } else {
 +                Output::compute(polonius_facts, Algorithm::from_str(algorithm).unwrap(), false)
 +            };
@@ -1127,9 +1400,16 @@
      NllOutput {
 --- a/src/polonius/legacy/accesses.rs
 +++ b/src/polonius/legacy/accesses.rs
-@@ -6,26 +6,41 @@
+@@ -1,32 +1,65 @@
++use rustc_index::bit_set::DenseBitSet;
+ use rustc_middle::mir::visit::{MutatingUseContext, PlaceContext, Visitor};
+ use rustc_middle::mir::{Body, Local, Location, Place};
+ use rustc_middle::ty::TyCtxt;
+ use rustc_mir_dataflow::move_paths::{LookupResult, MoveData};
+ use tracing::debug;
  
- use super::{LocationIndex, PoloniusFacts, PoloniusLocationTable};
+-use super::{LocationIndex, PoloniusFacts, PoloniusLocationTable};
++use super::{LocationIndex, Part, PoloniusFacts, PoloniusLocationTable};
  use crate::def_use::{self, DefUse};
 -use crate::universal_regions::UniversalRegions;
 +use crate::live::LiveRegions;
@@ -1147,44 +1427,76 @@
      move_data: &MoveData<'tcx>,
 -    universal_regions: &UniversalRegions<'tcx>,
 +    regioncx: &RegionInferenceContextInner<'tcx>,
++    part: &Part,
 +    with_paths: bool,
  ) {
 -    let mut extractor = AccessFactsExtractor { facts, move_data, location_table };
-+    let mut extractor = AccessFactsExtractor { facts, move_data, location_table, with_paths };
-     extractor.visit_body(body);
+-    extractor.visit_body(body);
++    // The variables that have a region of the part.
++    let mut variables = DenseBitSet::new_empty(body.local_decls.len());
++    facts.drop_of_var_derefs_origin.iter().for_each(|&(local, _)| _ = variables.insert(local));
  
 +    let mut live = LiveRegions::new(tcx);
      for (local, local_decl) in body.local_decls.iter_enumerated() {
          debug!("add use_of_var_derefs_origin facts - local={:?}, type={:?}", local, local_decl.ty);
 -        tcx.for_each_free_region(&local_decl.ty, |region| {
 -            let region_vid = universal_regions.to_region_vid(region);
+-            facts.use_of_var_derefs_origin.push((local, region_vid.into()));
 +        live.for_each(local_decl.ty, |region| {
 +            let region_vid = regioncx.to_region_vid(region);
-             facts.use_of_var_derefs_origin.push((local, region_vid.into()));
++            if part.has(region_vid) {
++                facts.use_of_var_derefs_origin.push((local, region_vid.into()));
++                variables.insert(local);
++            }
          });
+     }
++    let variables = (!with_paths).then_some(variables);
++    let mut extractor =
++        AccessFactsExtractor { facts, move_data, location_table, variables, with_paths };
++    for location in part.locations(body) {
++        let data = &body.basic_blocks[location.block];
++        if let Some(statement) = data.statements.get(location.statement_index) {
++            extractor.visit_statement(statement, location);
++        } else {
++            extractor.visit_terminator(data.terminator(), location);
++        }
 +    }
 +
 +    // Some regions matter everywhere, but maybe no variable has them (rust-lang/rust#160669). Here one more
 +    // variable has them, which is used everywhere.
 +    let universal_regions = regioncx.universal_regions();
 +    let regions = regioncx.liveness_constraints.without_variable().iter();
-+    let mut regions = regions.filter(|&&it| !universal_regions.is_universal_region(it)).peekable();
++    let wanted = |it| !universal_regions.is_universal_region(it) && part.has(it);
++    let mut regions = regions.filter(|&&it| wanted(it)).peekable();
 +    if regions.peek().is_some() {
 +        let variable = body.local_decls.next_index();
 +        facts.use_of_var_derefs_origin.extend(regions.map(|&region| (variable, region.into())));
 +        facts.var_used_at.extend(location_table.all_points().map(|point| (variable, point)));
-     }
++    }
  }
  
-@@ -34,6 +49,7 @@
+ /// MIR visitor extracting point-wise facts about accesses.
+@@ -34,6 +67,9 @@
      facts: &'a mut PoloniusFacts,
      move_data: &'a MoveData<'tcx>,
      location_table: &'a PoloniusLocationTable,
++    /// Only these, if this is given.
++    variables: Option<DenseBitSet<Local>>,
 +    with_paths: bool,
  }
  
  impl<'tcx> AccessFactsExtractor<'_, 'tcx> {
-@@ -63,6 +79,9 @@
+@@ -44,6 +80,9 @@
+ 
+ impl<'a, 'tcx> Visitor<'tcx> for AccessFactsExtractor<'a, 'tcx> {
+     fn visit_local(&mut self, local: Local, context: PlaceContext, location: Location) {
++        if self.variables.as_ref().is_some_and(|variables| !variables.contains(local)) {
++            return;
++        }
+         match def_use::categorize(context) {
+             Some(DefUse::Def) => {
+                 debug!("AccessFactsExtractor - emit def");
+@@ -63,6 +102,9 @@
  
      fn visit_place(&mut self, place: &Place<'tcx>, context: PlaceContext, location: Location) {
          self.super_place(place, context, location);
@@ -1196,7 +1508,7 @@
              PlaceContext::NonMutatingUse(_)
 --- a/src/polonius/legacy/loan_invalidations.rs
 +++ b/src/polonius/legacy/loan_invalidations.rs
-@@ -1,49 +1,229 @@
+@@ -1,49 +1,232 @@
 -use std::ops::ControlFlow;
 -
 -use rustc_data_structures::graph::dominators::Dominators;
@@ -1209,11 +1521,10 @@
  
 -use super::{PoloniusFacts, PoloniusLocationTable};
 -use crate::borrow_set::BorrowSet;
-+use super::{LoansOf, PoloniusFacts, PoloniusLocationTable};
++use super::{LoansOf, Part, PoloniusFacts, PoloniusLocationTable};
 +use crate::borrow_set::{BorrowData, BorrowSet, TwoPhaseActivation};
  use crate::path_utils::*;
 +use crate::places_conflict::{self, PlaceConflictBias};
-+use crate::region_infer::quick::Loans;
  use crate::{
      AccessDepth, Activation, ArtificialField, BorrowIndex, Deep, LocalMutationIsAllowed, Read,
      ReadKind, ReadOrWrite, Reservation, Shallow, Write, WriteKind,
@@ -1240,7 +1551,7 @@
      body: &Body<'tcx>,
      location_table: &PoloniusLocationTable,
      borrow_set: &BorrowSet<'tcx>,
-+    loans: &Loans,
++    part: &Part,
 +    loans_of: &LoansOf,
 +    all_facts: bool,
  ) {
@@ -1248,17 +1559,18 @@
 -    let mut visitor =
 -        LoanInvalidationsGenerator { facts, borrow_set, tcx, location_table, body, dominators };
 -    visitor.visit_body(body);
--}
--
--struct LoanInvalidationsGenerator<'a, 'tcx> {
-+    let locations = body.basic_blocks.iter_enumerated().flat_map(|(block, data)| {
-+        let statements = 0..=data.statements.len();
-+        statements.map(move |statement_index| Location { block, statement_index })
-+    });
++    let loans = &part.loans;
++    let locations = part.locations(body);
 +    let borrows = || loans.iter().map(|loan| &borrow_set[loan]);
 +    for_each_access(tcx, body, borrow_set, borrows(), all_facts, locations, |access| {
++        // Activations come from everywhere.
++        if !part.contains(access.location) {
++            return;
++        }
 +        let check = |loan| {
-+            if access.conflicts_with(tcx, body, borrow_set, loan, all_facts) {
++            if part.asks_about(loan, access.location)
++                && access.conflicts_with(tcx, body, borrow_set, loan, all_facts)
++            {
 +                let point = location_table.start_index(access.location);
 +                facts.loan_invalidated_at.push((point, loan));
 +            }
@@ -1366,8 +1678,9 @@
 +        }
 +        true
 +    }
-+}
-+
+ }
+ 
+-struct LoanInvalidationsGenerator<'a, 'tcx> {
 +/// Is this a coroutine that may be moved while it is suspended? Then it must not have borrows of its own
 +/// variables at a `yield`.
 +fn is_movable(tcx: TyCtxt<'_>, body: &Body<'_>) -> bool {
@@ -1426,9 +1739,6 @@
 +
 +struct AccessFinder<'a, 'tcx, F> {
      borrow_set: &'a BorrowSet<'tcx>,
--}
--
--/// Visits the whole MIR and generates `invalidates()` facts.
 +    /// The `local_bit`s of all borrowed variables: most accesses are to other ones.
 +    borrowed: u64,
 +    /// The same for `&mut`: only these are invalidated when the variable is read.
@@ -1438,8 +1748,9 @@
 +    /// Whether every `yield` does, see `emit_loan_invalidations`.
 +    all_facts: bool,
 +    found: F,
-+}
-+
+ }
+ 
+-/// Visits the whole MIR and generates `invalidates()` facts.
 +/// Finds all accesses in the MIR.
  /// Most of the code implementing this was stolen from `borrow_check/mod.rs`.
 -impl<'a, 'tcx> Visitor<'tcx> for LoanInvalidationsGenerator<'a, 'tcx> {
@@ -1451,16 +1762,16 @@
          match &statement.kind {
              StatementKind::Assign((lhs, rhs)) => {
                  self.consume_rvalue(location, rhs);
-@@ -69,6 +249,8 @@
-             | StatementKind::PlaceMention(..)
+@@ -70,6 +253,8 @@
              // Doesn't have any language semantics
              | StatementKind::Coverage(..)
-+            // Does not actually affect borrowck
-+            | StatementKind::ConstEvalCounter
              // Does not actually affect borrowck
++            | StatementKind::ConstEvalCounter
++            // Does not actually affect borrowck
              | StatementKind::StorageLive(..)
              // Does not affect borrowck
-@@ -81,19 +263,13 @@
+             | StatementKind::BackwardIncompatibleDropHint { .. } => {}
+@@ -81,19 +266,13 @@
                      LocalMutationIsAllowed::Yes,
                  );
              }
@@ -1473,18 +1784,16 @@
          }
 -
 -        self.super_statement(statement, location);
--    }
--
+     }
+ 
 -    fn visit_terminator(&mut self, terminator: &Terminator<'tcx>, location: Location) {
 -        self.check_activations(location);
 -
-+    }
-+
 +    fn check_terminator(&mut self, terminator: &Terminator<'tcx>, location: Location) {
          match &terminator.kind {
              TerminatorKind::SwitchInt { discr, targets: _ } => {
                  self.consume_operand(location, discr);
-@@ -128,6 +304,7 @@
+@@ -128,6 +307,7 @@
                  for arg in args {
                      self.consume_operand(location, &arg.node);
                  }
@@ -1492,7 +1801,7 @@
              }
              TerminatorKind::Assert { cond, expected: _, msg, target: _, unwind: _ } => {
                  self.consume_operand(location, cond);
-@@ -140,13 +317,11 @@
+@@ -140,13 +320,11 @@
              TerminatorKind::Yield { value, resume, resume_arg, drop: _ } => {
                  self.consume_operand(location, value);
  
@@ -1511,7 +1820,7 @@
                  }
  
                  self.mutate_place(location, *resume_arg, Deep);
-@@ -154,14 +329,7 @@
+@@ -154,14 +332,7 @@
              TerminatorKind::UnwindResume
              | TerminatorKind::Return
              | TerminatorKind::CoroutineDrop => {
@@ -1527,27 +1836,24 @@
              }
              TerminatorKind::InlineAsm {
                  asm_macro: _,
-@@ -203,12 +371,13 @@
+@@ -203,12 +374,13 @@
                  // no data used, thus irrelevant to borrowck
              }
          }
--
--        self.super_terminator(terminator, location);
--    }
--}
--
--impl<'a, 'tcx> LoanInvalidationsGenerator<'a, 'tcx> {
 +    }
-+
+ 
+-        self.super_terminator(terminator, location);
 +    /// Invalidates all borrows of local places.
 +    fn invalidate_local_data(&mut self, location: Location, is_exit: bool) {
 +        (self.found)(Access { location, kind: AccessKind::End { is_exit } });
-+    }
-+
+     }
+-}
+ 
+-impl<'a, 'tcx> LoanInvalidationsGenerator<'a, 'tcx> {
      /// Simulates mutation of a place.
      fn mutate_place(&mut self, location: Location, place: Place<'tcx>, kind: AccessDepth) {
          self.access_place(
-@@ -270,8 +439,9 @@
+@@ -270,8 +442,9 @@
                  let access_kind = (
                      Deep,
                      if mutability == Mutability::Mut {
@@ -1559,7 +1865,7 @@
                          }))
                      } else {
                          Read(ReadKind::Borrow(BorrowKind::Shared))
-@@ -345,86 +515,20 @@
+@@ -345,86 +518,20 @@
      ) {
          let (sd, rw) = kind;
          // note: not doing check_access_permissions checks because they don't generate invalidates
@@ -1635,18 +1941,16 @@
 -    fn emit_loan_invalidated_at(&mut self, b: BorrowIndex, l: Location) {
 -        let lidx = self.location_table.start_index(l);
 -        self.facts.loan_invalidated_at.push((lidx, b));
--    }
--
--    fn check_activations(&mut self, location: Location) {
--        // Two-phase borrow support: For each activation that is newly
--        // generated at this statement, check if it interferes with
 +        debug!("access_place(location={:?}, place={:?}, sd={:?}, rw={:?})", location, place, sd, rw);
 +        let borrowed = if let Read(_) = rw { self.mutably_borrowed } else { self.borrowed };
 +        if borrowed & local_bit(place.local) != 0 {
 +            (self.found)(Access { location, kind: AccessKind::Place(place, sd, rw) });
 +        }
-+    }
-+
+     }
+ 
+-    fn check_activations(&mut self, location: Location) {
+-        // Two-phase borrow support: For each activation that is newly
+-        // generated at this statement, check if it interferes with
 +    fn check_activations(&mut self) {
 +        // Two-phase borrow support: For each activation, check if it interferes with
          // another borrow.
@@ -1661,7 +1965,7 @@
              assert!(match borrow.kind {
 --- a/src/polonius/legacy/loan_kills.rs
 +++ b/src/polonius/legacy/loan_kills.rs
-@@ -1,148 +1,96 @@
+@@ -1,148 +1,99 @@
 -use rustc_middle::mir::visit::Visitor;
 -use rustc_middle::mir::{
 -    Body, Local, Location, Place, PlaceRef, ProjectionElem, Rvalue, Statement, StatementKind,
@@ -1674,51 +1978,50 @@
 -use super::{PoloniusFacts, PoloniusLocationTable};
 -use crate::borrow_set::BorrowSet;
 -use crate::places_conflict;
-+use super::{LoansOf, PoloniusFacts, PoloniusLocationTable};
++use super::{LoansOf, Part, PoloniusFacts, PoloniusLocationTable};
 +use crate::borrow_set::{BorrowData, BorrowSet};
 +use crate::{AccessDepth, places_conflict};
  
 -/// Emit `loan_killed_at` and `cfg_edge` facts at the same time.
+-pub(super) fn emit_loan_kills<'tcx>(
+-    tcx: TyCtxt<'tcx>,
 +/// Emit `cfg_edge` facts.
 +pub(super) fn emit_cfg_edges(
-+    facts: &mut PoloniusFacts,
-+    body: &Body<'_>,
-+    location_table: &PoloniusLocationTable,
-+) {
-+    let start = |location| location_table.start_index(location);
-+    for (block, data) in body.basic_blocks.iter_enumerated() {
-+        for statement_index in 0..data.statements.len() {
-+            let location = Location { block, statement_index };
-+            let mid = location_table.mid_index(location);
-+            facts.cfg_edge.push((start(location), mid));
-+            facts.cfg_edge.push((mid, start(location.successor_within_block())));
-+        }
-+        let location = Location { block, statement_index: data.statements.len() };
-+        let mid = location_table.mid_index(location);
-+        facts.cfg_edge.push((start(location), mid));
-+        for successor in data.terminator().successors() {
-+            facts.cfg_edge.push((mid, start(successor.start_location())));
-+        }
-+    }
-+}
-+
-+/// Emit `loan_killed_at` facts.
- pub(super) fn emit_loan_kills<'tcx>(
-     tcx: TyCtxt<'tcx>,
      facts: &mut PoloniusFacts,
-     body: &Body<'tcx>,
+-    body: &Body<'tcx>,
++    body: &Body<'_>,
      location_table: &PoloniusLocationTable,
-     borrow_set: &BorrowSet<'tcx>,
-+    loans_of: &LoansOf,
+-    borrow_set: &BorrowSet<'tcx>,
++    part: &Part,
  ) {
 -    let mut visitor = LoanKillsGenerator { borrow_set, tcx, location_table, facts, body };
 -    for (bb, data) in body.basic_blocks.iter_enumerated() {
 -        visitor.visit_basic_block_data(bb, data);
--    }
--}
--
++    let start = |location| location_table.start_index(location);
++    for (block, range) in part.ranges(body) {
++        let data = &body.basic_blocks[block];
++        for statement_index in range.clone() {
++            let location = Location { block, statement_index };
++            let mid = location_table.mid_index(location);
++            facts.cfg_edge.push((start(location), mid));
++            if statement_index + 1 < range.end {
++                facts.cfg_edge.push((mid, start(location.successor_within_block())));
++            } else if statement_index == data.statements.len() {
++                for successor in data.terminator().successors() {
++                    let successor = successor.start_location();
++                    if part.contains(successor) {
++                        facts.cfg_edge.push((mid, start(successor)));
++                    }
++                }
++            }
++        }
+     }
+ }
+ 
 -struct LoanKillsGenerator<'a, 'tcx> {
--    tcx: TyCtxt<'tcx>,
++/// Emit `loan_killed_at` facts.
++pub(super) fn emit_loan_kills<'tcx>(
+     tcx: TyCtxt<'tcx>,
 -    facts: &'a mut PoloniusFacts,
 -    location_table: &'a PoloniusLocationTable,
 -    borrow_set: &'a BorrowSet<'tcx>,
@@ -1741,7 +2044,20 @@
 -        // If there are borrows on this now dead local, we need to record them as `killed`.
 -        if let StatementKind::StorageDead(local) = statement.kind {
 -            self.record_killed_borrows_for_local(local, location);
--        }
++    facts: &mut PoloniusFacts,
++    body: &Body<'tcx>,
++    location_table: &PoloniusLocationTable,
++    borrow_set: &BorrowSet<'tcx>,
++    part: &Part,
++    loans_of: &LoansOf,
++) {
++    for location in part.locations(body) {
++        let Some(place) = overwritten_place(body, location) else { continue };
++        for &loan in loans_of.get(&place.local).into_iter().flatten() {
++            if is_killed(tcx, body, &borrow_set[loan], place) {
++                facts.loan_killed_at.push((loan, location_table.mid_index(location)));
++            }
+         }
 -
 -        self.super_statement(statement, location);
 -    }
@@ -1751,8 +2067,9 @@
 -        // `(*X).foo` and so forth.
 -        self.record_killed_borrows_for_place(*place, location);
 -        self.super_assign(place, rvalue, location);
--    }
--
+     }
++}
+ 
 -    fn visit_terminator(&mut self, terminator: &Terminator<'tcx>, location: Location) {
 -        // Also record CFG facts here.
 -        self.facts.cfg_edge.push((
@@ -1767,18 +2084,33 @@
 -                self.location_table.mid_index(location),
 -                self.location_table.start_index(successor_block.start_location()),
 -            ));
--        }
++/// The variable that dies at this location, or the place that gets a new value. This kills loans.
++pub(crate) fn overwritten_place<'tcx>(body: &Body<'tcx>, location: Location) -> Option<Place<'tcx>> {
++    let data = &body.basic_blocks[location.block];
++    if let Some(statement) = data.statements.get(location.statement_index) {
++        match statement.kind {
++            // If there are borrows on this now dead local, we need to record them as `killed`.
++            StatementKind::StorageDead(local) => Some(Place::from(local)),
++            // When we see `X = ...`, then kill borrows of
++            // `(*X).foo` and so forth.
++            StatementKind::Assign((place, _)) => Some(place),
++            _ => None,
+         }
 -
--        // A `Call` terminator's return value can be a local which has borrows,
--        // so we need to record those as `killed` as well.
++    } else if let TerminatorKind::Call { destination, .. } = data.terminator().kind {
+         // A `Call` terminator's return value can be a local which has borrows,
+         // so we need to record those as `killed` as well.
 -        if let TerminatorKind::Call { destination, .. } = terminator.kind {
 -            self.record_killed_borrows_for_place(destination, location);
 -        }
 -
 -        self.super_terminator(terminator, location);
--    }
--}
--
++        Some(destination)
++    } else {
++        None
+     }
+ }
+ 
 -impl<'tcx> LoanKillsGenerator<'_, 'tcx> {
 -    /// Records the borrows on the specified place as `killed`. For example, when assigning to a
 -    /// local, or on a call's return destination.
@@ -1823,19 +2155,11 @@
 -                            self.facts.loan_killed_at.push((borrow_index, location_index));
 -                        }
 -                    }
-+    for (block, data) in body.basic_blocks.iter_enumerated() {
-+        for statement_index in 0..=data.statements.len() {
-+            let location = Location { block, statement_index };
-+            let Some(place) = overwritten_place(body, location) else { continue };
-+            for &loan in loans_of.get(&place.local).into_iter().flatten() {
-+                if is_killed(tcx, body, &borrow_set[loan], place) {
-+                    facts.loan_killed_at.push((loan, location_table.mid_index(location)));
-                 }
-             }
-         }
-     }
-+}
- 
+-                }
+-            }
+-        }
+-    }
+-
 -    /// Records the borrows on the specified local as `killed`.
 -    fn record_killed_borrows_for_local(&mut self, local: Local, location: Location) {
 -        if let Some(borrow_indices) = self.borrow_set.borrows_on_local(local) {
@@ -1844,27 +2168,8 @@
 -            for &borrow_index in borrow_indices {
 -                self.facts.loan_killed_at.push((borrow_index, location_index));
 -            }
-+/// The variable that dies at this location, or the place that gets a new value. This kills loans.
-+pub(crate) fn overwritten_place<'tcx>(body: &Body<'tcx>, location: Location) -> Option<Place<'tcx>> {
-+    let data = &body.basic_blocks[location.block];
-+    if let Some(statement) = data.statements.get(location.statement_index) {
-+        match statement.kind {
-+            // If there are borrows on this now dead local, we need to record them as `killed`.
-+            StatementKind::StorageDead(local) => Some(Place::from(local)),
-+            // When we see `X = ...`, then kill borrows of
-+            // `(*X).foo` and so forth.
-+            StatementKind::Assign((place, _)) => Some(place),
-+            _ => None,
-         }
-+    } else if let TerminatorKind::Call { destination, .. } = data.terminator().kind {
-+        // A `Call` terminator's return value can be a local which has borrows,
-+        // so we need to record those as `killed` as well.
-+        Some(destination)
-+    } else {
-+        None
-     }
- }
-+
+-        }
+-    }
 +/// Whether a loan is killed when `place` gets a new value. They have to be about the same variable.
 +pub(crate) fn is_killed<'tcx>(
 +    tcx: TyCtxt<'tcx>,
@@ -1887,10 +2192,53 @@
 +            AccessDepth::Deep,
 +            places_conflict::PlaceConflictBias::NoOverlap,
 +        )
-+}
+ }
+--- a/src/polonius/legacy/location.rs
++++ b/src/polonius/legacy/location.rs
+@@ -1,3 +1,5 @@
++use std::ops::Range;
++
+ use rustc_index::IndexVec;
+ use rustc_middle::mir::{BasicBlock, Body, Location};
+ use tracing::debug;
+@@ -49,6 +51,18 @@
+         Self { num_points, statements_before_block }
+     }
+ 
++    /// The numbers if there are only these statements, in this order. The other methods must only be asked about them,
++    /// and there is no way back.
++    pub(super) fn of_part(&self, ranges: &[(BasicBlock, Range<usize>)]) -> Self {
++        let mut num_points = 0usize;
++        let mut statements_before_block = IndexVec::from_elem(usize::MAX / 2, &self.statements_before_block);
++        for (block, range) in ranges {
++            statements_before_block[*block] = num_points.wrapping_sub(range.start * 2);
++            num_points += range.len() * 2;
++        }
++        Self { num_points, statements_before_block }
++    }
++
+     pub fn all_points(&self) -> impl Iterator<Item = LocationIndex> {
+         (0..self.num_points).map(LocationIndex::from_usize)
+     }
+@@ -56,13 +70,13 @@
+     pub fn start_index(&self, location: Location) -> LocationIndex {
+         let Location { block, statement_index } = location;
+         let start_index = self.statements_before_block[block];
+-        LocationIndex::from_usize(start_index + statement_index * 2)
++        LocationIndex::from_usize(start_index.wrapping_add(statement_index * 2))
+     }
+ 
+     pub fn mid_index(&self, location: Location) -> LocationIndex {
+         let Location { block, statement_index } = location;
+         let start_index = self.statements_before_block[block];
+-        LocationIndex::from_usize(start_index + statement_index * 2 + 1)
++        LocationIndex::from_usize(start_index.wrapping_add(statement_index * 2 + 1))
+     }
+ 
+     pub fn to_rich_location(&self, index: LocationIndex) -> RichLocation {
 --- a/src/polonius/legacy/mod.rs
 +++ b/src/polonius/legacy/mod.rs
-@@ -3,67 +3,95 @@
+@@ -3,74 +3,118 @@
  //! Will be removed in the future, once the in-tree `-Zpolonius=next` implementation reaches feature
  //! parity.
  
@@ -1910,7 +2258,6 @@
 -use crate::handle_placeholders::LoweredConstraints;
 +use crate::live::LiveRegions;
 +use crate::region_infer::RegionInferenceContextInner;
-+use crate::region_infer::quick::Loans;
 +use crate::type_check::Locations;
  use crate::type_check::free_region_relations::UniversalRegionRelations;
  use crate::universal_regions::UniversalRegions;
@@ -1925,6 +2272,10 @@
  pub use self::location::*;
  mod facts;
  pub use self::facts::*;
++mod excerpt;
++mod part;
++pub(crate) use self::excerpt::Open;
++pub(crate) use self::part::{Accesses, Part};
  
 -/// When requested, emit most of the facts needed by polonius:
 +/// Emit the facts needed by polonius:
@@ -1937,12 +2288,13 @@
  /// - access facts such as variable definitions, uses, drops, and path accesses
 -/// - outlives constraints
 +/// - outlives constraints, and `subsets`, which hold without a constraint
- ///
--/// The rest of the facts are emitted during typeck and liveness.
-+/// What is about a loan is left out if it is none of the `loans`.
++///
++/// If only a `part` of the function matters, what is about the rest of it is left out. Then `location_table` has the
++/// numbers for this part.
 +///
 +/// Only the facts about regions that destructors use are there already, from the type check.
-+///
+ ///
+-/// The rest of the facts are emitted during typeck and liveness.
 +/// With `everywhere`, outlives constraints that hold at all points go there, see [`Everywhere`].
  pub(crate) fn emit_facts<'tcx>(
 -    facts: &mut Option<PoloniusFacts>,
@@ -1952,20 +2304,19 @@
      location_table: &PoloniusLocationTable,
      body: &Body<'tcx>,
      borrow_set: &BorrowSet<'tcx>,
-+    loans: &Loans,
++    part: &Part,
      move_data: &MoveData<'tcx>,
 -    universal_region_relations: &UniversalRegionRelations<'tcx>,
 -    constraints: &LoweredConstraints<'tcx>,
--) {
++    regioncx: &RegionInferenceContextInner<'tcx>,
++    subsets: &[Subset],
+ ) {
 -    let Some(facts) = facts else {
 -        // We don't do anything if there are no facts to fill.
 -        return;
 -    };
-+    regioncx: &RegionInferenceContextInner<'tcx>,
-+    subsets: &[Subset],
-+) {
      let _prof_timer = tcx.prof.generic_activity("polonius_fact_generation");
-     emit_move_facts(facts, body, location_table, move_data);
+-    emit_move_facts(facts, body, location_table, move_data);
 -    emit_universal_region_facts(facts, borrow_set, universal_region_relations);
 -    loan_kills::emit_loan_kills(tcx, facts, body, location_table, borrow_set);
 -    loan_invalidations::emit_loan_invalidations(tcx, facts, body, location_table, borrow_set);
@@ -1978,47 +2329,126 @@
 -        &universal_region_relations.universal_regions,
 -    );
 -    emit_outlives_facts(facts, location_table, constraints);
--}
++    // Whoever does not want `everywhere` wants the facts as they always were.
++    let all_facts = everywhere.is_none();
++    let has = |region: PoloniusRegionVid| part.has(region.into());
++    facts.drop_of_var_derefs_origin.retain(|&(_, region)| has(region));
++    // Only destructors ask whether a variable is initialized.
++    if all_facts || !facts.drop_of_var_derefs_origin.is_empty() {
++        emit_move_facts(facts, body, location_table, move_data, part);
++    }
 +    emit_universal_region_facts(facts, borrow_set, &regioncx.universal_region_relations);
-+    loan_kills::emit_cfg_edges(facts, body, location_table);
++    facts.universal_region.retain(|&region| has(region));
++    loan_kills::emit_cfg_edges(facts, body, location_table, part);
 +    let mut loans_of = LoansOf::default();
++    let loans = &part.loans;
 +    for loan in loans.iter() {
 +        let borrow = &borrow_set[loan];
 +        let point = location_table.mid_index(borrow.reserve_location);
 +        facts.loan_issued_at.push((borrow.region.into(), loan, point));
 +        loans_of.entry(borrow.borrowed_place.local).or_default().push(loan);
 +    }
-+    // Whoever does not want `everywhere` wants the facts as they always were.
-+    let all_facts = everywhere.is_none();
 +    if !loans.is_empty() {
-+        loan_kills::emit_loan_kills(tcx, facts, body, location_table, borrow_set, &loans_of);
++        loan_kills::emit_loan_kills(tcx, facts, body, location_table, borrow_set, part, &loans_of);
 +        loan_invalidations::emit_loan_invalidations(
 +            tcx,
 +            facts,
 +            body,
 +            location_table,
 +            borrow_set,
-+            loans,
++            part,
 +            &loans_of,
 +            all_facts,
 +        );
 +    }
-+    emit_access_facts(tcx, facts, body, location_table, move_data, regioncx, all_facts);
++    emit_access_facts(tcx, facts, body, location_table, move_data, regioncx, part, all_facts);
 +    for constraint in regioncx.constraints.outlives() {
-+        let subset = (constraint.sup, constraint.sub, constraint.locations);
-+        emit_subset(facts, everywhere, location_table, subset);
++        if part.has(constraint.sup) && part.has(constraint.sub) {
++            let subset = (constraint.sup, constraint.sub, constraint.locations);
++            emit_subset(facts, everywhere, location_table, part, subset);
++        }
 +    }
 +    for &subset in subsets {
-+        emit_subset(facts, everywhere, location_table, subset);
++        if part.has(subset.0) && part.has(subset.1) {
++            emit_subset(facts, everywhere, location_table, part, subset);
++        }
 +    }
-+}
-+
+ }
+ 
 +/// The loans that facts are wanted for, by the borrowed variable, and in order.
 +type LoansOf = FxHashMap<Local, Vec<BorrowIndex>>;
- 
++
  /// Emit facts needed for move/init analysis: moves and assignments.
  fn emit_move_facts(
-@@ -191,34 +219,32 @@
+     facts: &mut PoloniusFacts,
+     body: &Body<'_>,
+     location_table: &PoloniusLocationTable,
+     move_data: &MoveData<'_>,
++    part: &Part,
+ ) {
+     facts.path_is_var.extend(move_data.rev_lookup.iter_locals_enumerated().map(|(l, r)| (r, l)));
+ 
+@@ -80,7 +124,8 @@
+         }
+     }
+ 
+-    let fn_entry_start = location_table.start_index(Location::START);
++    let fn_entry_start =
++        part.contains(Location::START).then(|| location_table.start_index(Location::START));
+ 
+     // initialized_at
+     for init in move_data.inits.iter() {
+@@ -101,11 +146,13 @@
+                         // The initialization happened in (or rather, when arriving at)
+                         // the successors, but not in the unwind block.
+                         let first_statement = successor.start_location();
+-                        facts
+-                            .path_assigned_at_base
+-                            .push((init.path, location_table.start_index(first_statement)));
++                        if part.contains(first_statement) {
++                            facts
++                                .path_assigned_at_base
++                                .push((init.path, location_table.start_index(first_statement)));
++                        }
+                     }
+-                } else {
++                } else if part.contains(location) {
+                     // In all other cases, the initialization just happens at the
+                     // midpoint, like any other effect.
+                     facts
+@@ -116,7 +163,9 @@
+             // Arguments are initialized on function entry
+             InitLocation::Argument(local) => {
+                 assert!(body.local_kind(local) == LocalKind::Arg);
+-                facts.path_assigned_at_base.push((init.path, fn_entry_start));
++                if let Some(fn_entry_start) = fn_entry_start {
++                    facts.path_assigned_at_base.push((init.path, fn_entry_start));
++                }
+             }
+         }
+     }
+@@ -125,14 +174,18 @@
+         if body.local_kind(local) != LocalKind::Arg {
+             // Non-arguments start out deinitialised; we simulate this with an
+             // initial move:
+-            facts.path_moved_at_base.push((path, fn_entry_start));
++            facts.path_moved_at_base.extend(fn_entry_start.map(|point| (path, point)));
+         }
+     }
+ 
+     // moved_out_at
+     // deinitialisation is assumed to always happen!
+     facts.path_moved_at_base.extend(
+-        move_data.move_outs.iter().map(|mo| (mo.path, location_table.mid_index(mo.source))),
++        move_data
++            .move_outs
++            .iter()
++            .filter(|mo| part.contains(mo.source))
++            .map(|mo| (mo.path, location_table.mid_index(mo.source))),
+     );
+ }
+ 
+@@ -191,34 +244,35 @@
      debug!("emit_drop_facts(local={:?}, kind={:?}", local, kind);
      let Some(facts) = facts.as_mut() else { return };
      let _prof_timer = tcx.prof.generic_activity("polonius_fact_generation");
@@ -2032,7 +2462,6 @@
 -/// Emit facts about the outlives constraints: the `subset` base relation, i.e. not a transitive
 -/// closure.
 -fn emit_outlives_facts<'tcx>(
--    facts: &mut PoloniusFacts,
 +/// Outlives constraints that hold at all points, as pairs `(sup, sub)`. The official engine needs a
 +/// `subset_base` fact for each point instead, which is most of its input.
 +pub(crate) type Everywhere = Vec<(PoloniusRegionVid, PoloniusRegionVid)>;
@@ -2042,11 +2471,13 @@
 +
 +/// Emits a fact of the `subset` base relation, i.e. not a transitive closure.
 +fn emit_subset(
-+    facts: &mut PoloniusFacts,
+     facts: &mut PoloniusFacts,
 +    everywhere: &mut Option<Everywhere>,
      location_table: &PoloniusLocationTable,
 -    constraints: &LoweredConstraints<'tcx>,
--) {
++    part: &Part,
++    (sup, sub, locations): Subset,
+ ) {
 -    facts.subset_base.extend(constraints.outlives_constraints.outlives().iter().flat_map(
 -        |constraint: &OutlivesConstraint<'_>| {
 -            if let Some(from_location) = constraint.locations.from_location() {
@@ -2064,18 +2495,17 @@
 -            }
 -        },
 -    ));
--}
-+    (sup, sub, locations): Subset,
-+) {
 +    let (sup, sub) = (sup.into(), sub.into());
 +    if let Some(location) = locations.from_location() {
-+        facts.subset_base.push((sup, sub, location_table.mid_index(location)));
++        if part.contains(location) {
++            facts.subset_base.push((sup, sub, location_table.mid_index(location)));
++        }
 +    } else if let Some(everywhere) = everywhere {
 +        everywhere.push((sup, sub));
 +    } else {
 +        facts.subset_base.extend(location_table.all_points().map(|point| (sup, sub, point)));
 +    }
-+}
+ }
 --- a/src/polonius/mod.rs
 +++ b/src/polonius/mod.rs
 @@ -44,7 +44,6 @@
@@ -2132,15 +2562,15 @@
  mod region_context;
  mod reverse_sccs;
  
-@@ -55,8 +57,6 @@
-         }
+@@ -56,8 +58,6 @@
      }
  }
--
--pub(crate) type ConstraintSccs = Sccs<RegionVid, ConstraintSccIndex>;
  
+-pub(crate) type ConstraintSccs = Sccs<RegionVid, ConstraintSccIndex>;
+-
  #[derive(Debug)]
  pub(crate) struct RegionDefinition<'tcx> {
+     /// What kind of variable is this -- a free region? existential
 @@ -131,6 +131,9 @@
      /// The span to blame.
      pub span: Span,
@@ -2250,16 +2680,16 @@
      let tcx = infcx.tcx;
      let mut errors = Vec::new();
      for &(key, hidden_type) in opaque_types {
-@@ -549,6 +567,9 @@
-                 } else {
+@@ -550,6 +568,9 @@
                      unreachable!("non-defining use in defining scope");
                  }
-+            }
+             }
 +            if is_estimated {
 +                return Err(NeedsExactConditions);
-             }
++            }
              errors.push(DeferredOpaqueTypeError::NonDefiningUseInDefiningScope {
                  span: hidden_type.span,
+                 opaque_type_key: key,
 @@ -618,7 +639,7 @@
              );
          }
@@ -2310,7 +2740,7 @@
  use crate::type_check::MirTypeckRegionConstraints;
  use crate::type_check::free_region_relations::UniversalRegionRelations;
  use crate::universal_regions::UniversalRegions;
-@@ -43,35 +41,27 @@
+@@ -43,36 +41,28 @@
      ) -> RegionCtxt<'a, 'tcx> {
          let mut outlives_constraints = constraints.outlives_constraints.clone();
          let universal_regions = &universal_region_relations.universal_regions;
@@ -2352,11 +2782,12 @@
 +            scc_annotations =
 +                RegionTracker::annotate_sccs(&constraint_sccs, &definitions, has_universes);
          }
--
--        let scc_annotations = scc_annotations.scc_to_annotation;
  
+-        let scc_annotations = scc_annotations.scc_to_annotation;
+-
          // Unlike the `RegionInferenceContext`, we only care about free regions
          // and fully ignore liveness and placeholders.
+         let placeholder_indices = Default::default();
 --- a/src/region_infer/region_context.rs
 +++ b/src/region_infer/region_context.rs
 @@ -1,9 +1,10 @@
@@ -2450,7 +2881,7 @@
              scc_annotations,
              type_tests,
              liveness_constraints,
-@@ -131,14 +140,16 @@
+@@ -131,8 +140,6 @@
          debug!("placeholder_indices: {:#?}", placeholder_indices);
          debug!("type tests: {:#?}", type_tests);
  
@@ -2459,16 +2890,17 @@
          if cfg!(debug_assertions) {
              sccs_info(infcx, &constraint_sccs);
          }
- 
+@@ -140,6 +147,10 @@
          let mut scc_values =
              RegionValues::new(location_map, universal_regions.len(), placeholder_indices);
-+
+ 
 +        // `'static` outlives every region, so its value contains the whole CFG, as universal
 +        // regions do anyway, and all the other elements that we add below.
 +        let static_scc = constraint_sccs.scc(universal_regions.fr_static);
- 
++
          // Initializes the region variables with their initial live points.
          for (region, definition) in definitions.iter_enumerated() {
+             let scc = constraint_sccs.scc(region);
 @@ -152,10 +163,12 @@
                  NllRegionVariableOrigin::FreeRegion => {
                      // Add `end(X)` into the set for X.
@@ -2609,12 +3041,10 @@
          }
  
 -        None
--    }
--
--    /// Finds some region R such that `fr1: R` and `R` is live at `location`.
 +        (context, None)
-+    }
-+
+     }
+ 
+-    /// Finds some region R such that `fr1: R` and `R` is live at `location`.
 +    /// The path on which `r` was reached.
 +    fn constraint_path_in(
 +        &self,
@@ -2676,10 +3106,9 @@
          assert!(from_region != to_region, "Trying to blame a region for itself!");
  
          let path = self.constraint_path_between_regions(from_region, to_region).unwrap();
--
 +        self.best_blame_on_path(path, from_region, from_region_origin, to_region)
 +    }
-+
+ 
 +    /// The same if the path is known already.
 +    fn best_blame_on_path(
 +        &self,
@@ -2703,12 +3132,10 @@
              // Walk each SCC `B` such that `A: B`...
              for &scc_b in self.inner.constraint_sccs.successors(scc_a) {
                  debug!(?scc_b);
-@@ -894,6 +968,147 @@
-         scc_b: ConstraintSccIndex,
-     ) -> bool {
+@@ -896,6 +970,147 @@
          self.scc_annotations[scc_a].can_name_all_placeholders(self.scc_annotations[scc_b])
-+    }
-+
+     }
+ 
 +    /// Relations that rustc relies on where no constraint says so. By itself, Polonius would forget them,
 +    /// and with them which borrows a type contains.
 +    ///
@@ -2848,9 +3275,11 @@
 +            }
 +        }
 +        subsets
-     }
- 
++    }
++
      /// Once regions have been propagated, this method is used to see
+     /// whether the "type tests" produced by typeck were satisfied;
+     /// type tests encode type-outlives relationships like `T:
 @@ -1018,7 +1233,7 @@
          propagated_outlives_requirements: &mut Vec<ClosureOutlivesRequirement<'tcx>>,
      ) -> bool {
@@ -2868,8 +3297,6 @@
              .collect();
          subset_errors.sort();
          subset_errors.dedup();
--
--        for &(longer_fr, shorter_fr) in subset_errors.into_iter() {
 +        if propagated_outlives_requirements.is_some() {
 +            self.drop_implied_errors(&mut subset_errors);
 +        }
@@ -2880,7 +3307,8 @@
 +        let mut searched = None;
 +        let mut paths = [const { OnceCell::new() }; 2];
 +        let mut reported = FxIndexSet::default();
-+
+ 
+-        for &(longer_fr, shorter_fr) in subset_errors.into_iter() {
 +        for (longer_fr, shorter_fr) in subset_errors {
              debug!(
                  "check_polonius_subset_errors: subset_error longer_fr={:?},\
@@ -2922,12 +3350,10 @@
                      fr_origin: NllRegionVariableOrigin::FreeRegion,
                      is_reported: true,
                  });
-@@ -1461,6 +1704,68 @@
-                 }
-             }
+@@ -1463,6 +1706,68 @@
          }
-+    }
-+
+     }
+ 
 +    /// Which region to name when `longer_fr` has to outlive `shorter_fr`, but does not? Usually `shorter_fr`. But the
 +    /// error can follow from `subsets_without_constraint`. Then no constraints lead there, and nothing could explain
 +    /// it. They lead to another region that is known to outlive `shorter_fr`, so this is an error as well.
@@ -2988,10 +3414,12 @@
 +                && (first_sup == first_sub || known.contains(&(first_sup, first_sub)));
 +            !is_implied
 +        });
-     }
- 
++    }
++
      /// Checks the final value for the free region `fr` to see if it
-@@ -1553,9 +1858,26 @@
+     /// grew too large. In particular, examine what `end(X)` points
+     /// wound up in `fr`'s final value; for each `end(X)` where `X !=
+@@ -1553,17 +1858,35 @@
              self.try_propagate_universal_region_error(
                  longer_fr,
                  shorter_fr,
@@ -3002,8 +3430,8 @@
                  propagated_outlives_requirements,
              )
          }
-+    }
-+
+     }
+ 
 +    /// Whom to blame if the creator of a closure does not guarantee `longer_fr: shorter_fr`.
 +    fn blame_for_path(
 +        &self,
@@ -3015,10 +3443,11 @@
 +        let best_blame = self.best_blame_on_path(path, longer_fr, origin, shorter_fr);
 +        let OutlivesConstraint { category, span, .. } = best_blame.constraint();
 +        (*category, *span)
-     }
- 
++    }
++
      /// Attempt to propagate a region error (e.g. `'a: 'b`) that is not met to a closure's
-@@ -1564,6 +1886,7 @@
+     /// creator. If we cannot, then the caller should report an error to the user.
+     fn try_propagate_universal_region_error(
          &self,
          longer_fr: RegionVid,
          shorter_fr: RegionVid,
@@ -3131,13 +3560,10 @@
      /// Returns whether `region` is marked live at the given
      /// [`location`][rustc_middle::mir::Location].
      pub(crate) fn is_live_at(&self, region: RegionVid, location: Location) -> bool {
-@@ -208,6 +224,22 @@
-     #[inline]
-     pub(crate) fn location_map(&self) -> &DenseLocationMap {
-         &self.location_map
-+    }
-+}
-+
+@@ -211,6 +227,22 @@
+     }
+ }
+ 
 +/// Adds `points` to a row. Most rows get points only once, and copying them is a lot cheaper than a
 +/// union with nothing.
 +fn union_row<N: Idx>(
@@ -3151,9 +3577,12 @@
 +        }
 +    } else {
 +        matrix.union_row(row, points);
-     }
- }
- 
++    }
++}
++
+ /// Maps from `ty::PlaceholderRegion` values that are used in the rest of
+ /// rustc to the internal `PlaceholderIndex` values that are used in
+ /// NLL.
 @@ -321,7 +353,7 @@
  
      /// Merge a row of liveness into our points.
@@ -3267,7 +3696,7 @@
          debug!("constant: {:#?}", constant);
 --- a/src/root_cx.rs
 +++ b/src/root_cx.rs
-@@ -22,8 +22,14 @@
+@@ -22,9 +22,15 @@
  use crate::type_check::{Locations, constraint_conversion};
  use crate::{
      ClosureRegionRequirements, CollectRegionConstraintsResult, PropagatedBorrowCheckResults,
@@ -3275,14 +3704,15 @@
 +    SolvedBody, borrowck_check_solved_body, borrowck_collect_region_constraints,
 +    borrowck_solve_region_constraints,
  };
-+
+ 
 +/// Somewhere is an error, but maybe only because the conditions of a closure are stricter than those of Polonius.
 +/// See [`BorrowCheckRootCtxt::do_mir_borrowck`].
 +#[derive(Debug)]
 +pub(super) struct NeedsExactConditions;
- 
++
  /// The shared context used by both the root as well as all its nested
  /// items.
+ pub(super) struct BorrowCheckRootCtxt<'diag, 'tcx: 'diag> {
 @@ -42,6 +48,12 @@
      collect_region_constraints_results:
          FxIndexMap<LocalDefId, CollectRegionConstraintsResult<'tcx>>,
@@ -3314,12 +3744,10 @@
              tainted_by_errors,
              consumer,
          }
-@@ -77,6 +93,27 @@
- 
-     pub(super) fn dcx(&self) -> DiagCtxtHandle<'diag> {
+@@ -79,6 +95,27 @@
          self.tcx.dcx().into_taintable(&self.tainted_by_errors)
-+    }
-+
+     }
+ 
 +    pub(super) fn is_exact(&self) -> bool {
 +        self.is_exact
 +    }
@@ -3339,9 +3767,11 @@
 +        nested_body_def_id: LocalDefId,
 +    ) -> &Option<ClosureRegionRequirements<'tcx>> {
 +        &self.propagated_borrowck_results[&nested_body_def_id].closure_requirements
-     }
- 
++    }
++
      pub(super) fn used_mut_upvars(
+         &self,
+         nested_body_def_id: LocalDefId,
 @@ -97,7 +134,8 @@
          }
      }
@@ -3498,10 +3928,9 @@
  
          // We handle opaque type uses for all bodies together.
 -        self.handle_opaque_type_uses();
--
--        // Now walk over all bodies which depend on opaque types and finish borrowck.
 +        self.handle_opaque_type_uses()?;
-+
+ 
+-        // Now walk over all bodies which depend on opaque types and finish borrowck.
 +        // Now walk over all bodies which depend on opaque types and solve their regions.
          //
          // We first apply the final closure requirements from nested bodies which also
@@ -3518,10 +3947,9 @@
  
 -            let result = borrowck_check_region_constraints(self, diags_buffer, input);
 -            self.propagated_borrowck_results.insert(def_id, result);
--        }
--        diags_buffer.emit_errors();
 +            self.solve(def_id, input)?;
-+        }
+         }
+-        diags_buffer.emit_errors();
 +        Ok(())
      }
  }
@@ -3701,12 +4129,10 @@
      }
  
      pub(super) fn instantiate_canonical<T>(
-@@ -120,6 +251,29 @@
-     {
-         let (instantiated, _) = self.infcx.instantiate_canonical(span, canonical);
+@@ -122,6 +253,29 @@
          instantiated
-+    }
-+
+     }
+ 
 +    /// Whether proving `ty: Sized` takes the fast path of `ProvePredicate`. Asking this first
 +    /// avoids interning a trait ref and a predicate for almost every assignment.
 +    pub(super) fn is_trivially_sized(&self, ty: Ty<'tcx>) -> bool {
@@ -3728,9 +4154,11 @@
 +                    | TypeFlags::HAS_ERROR,
 +            )
 +            && ty.is_trivially_pure_clone_copy()
-     }
- 
++    }
++
      #[instrument(skip(self), level = "debug")]
+     pub(super) fn prove_trait_ref(
+         &mut self,
 @@ -154,17 +308,6 @@
          }
      }
@@ -4225,7 +4653,7 @@
  }
  
  // The `Appearance::next` field effectively embeds a linked list within `Appearances`.
-@@ -92,20 +97,24 @@
+@@ -92,22 +97,26 @@
              first_use_at: nones.clone(),
              first_drop_at: nones,
              appearances: IndexVec::new(),
@@ -4247,14 +4675,16 @@
 +        LocalUseMapBuild { local_use_map: &mut local_use_map, location_map }.visit_body(body);
  
          local_use_map
-+    }
-+
+     }
+ 
 +    /// Whether we keep track of `local`.
 +    pub(crate) fn covers(&self, local: Local) -> bool {
 +        self.locals.contains(local)
-     }
- 
++    }
++
      pub(crate) fn defs(&self, local: Local) -> impl Iterator<Item = PointIndex> {
+         appearances_iter(self.first_def_at[local], &self.appearances)
+             .map(move |aa| self.appearances[aa].point_index)
 @@ -127,20 +136,11 @@
  struct LocalUseMapBuild<'me> {
      local_use_map: &'me mut LocalUseMap,
@@ -4419,9 +4849,8 @@
      if let Some(polonius_context) = &mut typeck.polonius_context {
          polonius_context.deferred_liveness = deferred_liveness;
          polonius_context.local_use_map = Some(local_use_map);
--    }
 +        return None;
-+    }
+     }
 +    Some(local_use_map)
  }
  
@@ -4599,7 +5028,7 @@
              }
          }
  
-@@ -556,9 +563,15 @@
+@@ -556,10 +563,16 @@
  
          // Reverse DFS. But for drops, we do it a bit differently.
          // The stack only ever stores *terminators of blocks*. Within
@@ -4607,15 +5036,16 @@
 +        // a block, we go back over all statements at once.
          while let Some(term_point) = self.stack.pop() {
              self.compute_drop_live_points_for_block(mpi, term_point);
-+        }
+         }
 +
 +        // The points of a block come after those of the blocks before it.
 +        for block in self.drop_live_blocks.iter() {
 +            let last = self.location_map.terminator(block);
 +            self.drop_live_at.append_range(self.drop_live_starts[block]..=last);
-         }
++        }
      }
  
+     /// Executes one iteration of the drop-live analysis loop.
 @@ -570,9 +583,9 @@
      /// The point `term_point` represents some terminator in the MIR,
      /// where the local `mpi` is drop-live on entry to that terminator.
@@ -4652,7 +5082,8 @@
 -                debug!("compute_drop_live_points_for_block: def site");
 -                return;
 -            }
--
++        debug_assert!(self.drop_live_blocks.contains(block));
+ 
 -            if self.use_live_at.contains(p) {
 -                debug!("compute_drop_live_points_for_block: use-live at {:?}", p);
 -                return;
@@ -4662,9 +5093,6 @@
 -                debug!("compute_drop_live_points_for_block: already drop-live");
 -                return;
 -            }
--        }
-+        debug_assert!(self.drop_live_blocks.contains(block));
-+
 +        // Otherwise, look backwards through the statements in the
 +        // block. One of them may be either a definition or use
 +        // live point. The last such one is where we stop. This is the only
@@ -4676,7 +5104,7 @@
 +            debug!("compute_drop_live_points_for_block: def site or use-live at {:?}", stop);
 +            self.drop_live_starts[block] = stop + 1;
 +            return;
-+        }
+         }
 +        self.drop_live_starts[block] = entry_point;
  
          let body = self.body;
@@ -4874,11 +5302,10 @@
          let mut liveness_constraints =
              LivenessValues::without_specific_points(Rc::new(DenseLocationMap::new(promoted_body)));
          let mut deferred_closure_requirements = Default::default();
--
++        let type_tests_before = self.constraints.type_tests.len();
+ 
 -        // Don't try to add borrow_region facts for the promoted MIR as they refer
 -        // to the wrong locations.
-+        let type_tests_before = self.constraints.type_tests.len();
-+
          let mut swap_constraints = |this: &mut Self| {
 -            mem::swap(this.polonius_facts, polonius_facts);
              mem::swap(&mut this.constraints.outlives_constraints, &mut constraints);
@@ -5026,18 +5453,18 @@
              if let Err(terr) =
                  self.sub_types(op_arg_ty, *fn_arg, term_location.to_locations(), category)
              {
-@@ -2188,6 +2213,11 @@
- 
+@@ -2189,6 +2214,11 @@
      fn ensure_place_sized(&mut self, ty: Ty<'tcx>, span: Span) {
          let tcx = self.tcx();
-+
+ 
 +        // This does not depend on regions and is true for almost all types.
 +        if ty.has_trivial_sizedness(tcx, SizedTraitKind::Sized) {
 +            return;
 +        }
- 
++
          // Erase the regions from `ty` to get a global type. The
          // `Sized` bound in no way depends on precise regions, so this
+         // shouldn't affect `is_sized`.
 @@ -2361,26 +2391,7 @@
          borrowed_place: &Place<'tcx>,
      ) {
@@ -5076,11 +5503,10 @@
  
          debug!(
              "add_generic_reborrow_constraint({:?}, {:?}, {:?}, {:?})",
-@@ -2512,22 +2522,6 @@
-         let [dst_arg, ..] = *dst_args.as_slice() else { bug!() };
+@@ -2513,22 +2523,6 @@
          let ty::GenericArgKind::Lifetime(dst_region) = dst_arg.kind() else { bug!() };
          constraints.liveness_constraints.add_location(dst_region.as_var(), location);
--
+ 
 -        // In Polonius mode, we also push a `loan_issued_at` fact
 -        // linking the loan to the region.
 -        if let Some(polonius_facts) = polonius_facts {
@@ -5096,6 +5522,7 @@
 -                }
 -            }
 -        }
- 
+-
          if mutability.is_not() {
              // When performing a CoerceShared reborrow, we have to take into account lifetimes on
+             // the trait definition. The trait impl should therefore be:

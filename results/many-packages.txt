@@ -1,0 +1,50 @@
+The 20,000 most used packages of crates.io, in their newest version, and everything that they need, 2026-12-30. Each crate was compiled
+by the released rustc, by vp-rustc, and by the compiler that does everything twice (rustc/compare.rs), all with warnings, in a sandbox
+without network. A crate that is needed with several sets of features counts several times.
+
+== packages
+    20,000 most used packages
+       150 have no library
+        40 cannot be resolved, or not for this system
+       298 cannot be resolved together with others
+    19,512 prepared
+    18,267 of these checked
+     1,259 not: a build script of theirs, or of something that they need, does not find a system library or a tool here,
+           or something does not compile with the released rustc either
+
+== crates of these packages and of what they need
+   146,051 crates of 29,490 packages, 23,312 of them macros and build scripts
+       437 do not compile with the released rustc
+         0 for which vp-rustc says something else
+         8 the same if both only check; the released rustc also had to generate code or link: neptune 11.0.0 build_script_build, bellperson 0.27.0 build_script_build, sqlx-conditional-queries-macros 0.4.0 sqlx_conditional_queries_macros, bellperson 0.27.0 build_script_build, neptune 11.0.0 build_script_build, halo2curves 0.8.0 halo2curves, neptune 11.0.0 build_script_build, bellperson 0.27.0 build_script_build
+
+== functions
+91,166,680 functions have an outline
+91,166,680 of these outlines describe the function
+89,699,136 are accepted by the quick check
+ 1,467,544 more are accepted under conditions
+         0 have errors according to the exact checker
+         0 more functions have no outline
+
+== work: instructions that the whole compiler needs
+   122,357 libraries: vp-rustc / rustc together 0.9427, smallest 0.1235 (pep-508), median 0.9444, largest 1.2048 (sqlformat)
+        19 of them need more with vp-rustc than with rustc:
+           1.2048 sqlformat 0.1.8
+           1.1998 sqlformat 0.2.6
+           1.0289 sqlformat 0.3.5
+           1.0216 sqlformat 0.5.1
+           1.0147 ccm 0.6.1
+           1.0145 ccm 0.5.0
+           1.0144 ccm 0.6.1
+           1.0142 ccm 0.6.1
+           1.0126 ccm 0.6.1
+           1.0125 ccm 0.5.0
+           1.0123 ccm 0.6.1
+           1.0122 ccm 0.6.1
+           1.0120 ccm 0.6.1
+           1.0117 ccm 0.5.0
+           1.0112 ccm 0.6.1
+           1.0090 leptos_icons 0.7.1
+           1.0001 malachite-base 0.15.0
+           1.0001 bevy_polyline 0.15.0
+           1.0001 bevy_polyline 0.15.0

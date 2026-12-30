@@ -1,6 +1,6 @@
-1. 14329 lines in 33 files, no forbidden word
+1. 15043 lines in 35 files, no forbidden word
 2. compiled from scratch, no warnings
-3. 3171 theorems checked; 0 declarations use other axioms
+3. 3265 theorems checked; 0 declarations use other axioms
 4. every proof replayed by leanchecker, which also found the planted false theorem
 
 What is proved:
@@ -19,10 +19,21 @@ What is proved:
           ∀ a b p, Spec.SubsetError f a b p → conditions = true ∧ c.Condition a b
     theorem no_errors (d : c.Describes f) (h : accept c = true) :
         (∀ l p, ¬ Spec.LoanError f l p) ∧ ∀ a b p, ¬ Spec.SubsetError f a b p
-    theorem split_correct {f₁ f₂ : Facts} {c : Outline} {conditions : Bool} {out : Output}
-        (h₁ : f.Only (fun l => ¬ S l) f₁) (hc : c.Describes f₁) (ha : Quick.accept c conditions = true)
-        (h₂ : f.Only S f₂) (ho : Alpha.checkBoth f₂ d = some out) :
-        (∀ l p, (l, p) ∈ out.loanErrors ↔ Alpha.BothError f d l p) ∧
-          (∀ a b p, (a, b, p) ∈ out.subsetErrors ↔ SubsetError f a b p) ∧
-          ∀ m p, (m, p) ∈ out.moveErrors ↔ MoveError f m p
+    theorem suspected (h₁ : f.Except E f₁) (hc : c.Describes f₁) (ha : Quick.accept c conditions = true)
+        (h : LoanError f l p) : E l p
+    theorem errors_confirmed (h₁ : f.Except E f₁) (hc : c.Describes f₁) (ha : Quick.accept c conditions = true)
+        (h₂ : f.Excerpt O pos f₂) (hd : d.Part O d') (ho : Alpha.checkBoth f₂ d' = some out)
+        (all : ∀ p, E l p → ∃ p', pos p' = p ∧ (l, p') ∈ out.loanErrors) (p : Nat) :
+        (∃ p', pos p' = p ∧ (l, p') ∈ out.loanErrors) ↔ Alpha.BothError f d l p
+    theorem errors_correct (h₁ : f.Except E f₁) (hc : c.Describes f₁) (ha : Quick.accept c conditions = true)
+        (hf : ∀ l p, Found l p → Alpha.BothError f d l p) (all : ∀ p, E l p → Found l p ∨ S l ∧ A l p)
+        (h₂ : f.Part S A O pos f₂) (hd : d.Part O d') (ho : Alpha.checkBoth f₂ d' = some out) (p : Nat) :
+        (Found l p ∨ ∃ p', pos p' = p ∧ (l, p') ∈ out.loanErrors) ↔ Alpha.BothError f d l p
+    theorem relations_confirmed (h₁ : f.Except E f₁) (hc : c.Describes f₁) (ha : Quick.accept c true = true)
+        (h₂ : f.Excerpt O pos f₂) (ho : Alpha.checkBoth f₂ d' = some out)
+        (all : ∀ a b, c.Condition a b → ∃ p, (a, b, p) ∈ out.subsetErrors) (a b : Nat) :
+        (∃ p, (a, b, p) ∈ out.subsetErrors) ↔ ∃ p, SubsetError f a b p
+    theorem relations_correct (h₂ : f.Part S A O pos f₂) (hu : ∀ o, f.universal_region.Has o → O o)
+        (hp : ∀ p, ∃ p', pos p' = p) (ho : Alpha.checkBoth f₂ d' = some out) (a b p : Nat) :
+        (∃ p', pos p' = p ∧ (a, b, p') ∈ out.subsetErrors) ↔ SubsetError f a b p
     theorem describes_iff (hp : pathsOk f (owners f) = true) : describes c f = true ↔ c.Describes f

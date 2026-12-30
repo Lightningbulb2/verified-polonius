@@ -2,34 +2,34 @@ Measured on 2026-12-30 on a Ryzen 9 5900XT, a desktop with little else running, 
 compiler, 1.101.0, and vp-rustc the one in this repository.
 
 == borrow checking alone (rustc's activity MIR_borrow_checking), the crates of corpus/mini, one compiler at a time
-rustc                   median 1.051 s   smallest 1.023   largest 1.074   (9 runs)
-vp-rustc                median 0.897 s   smallest 0.880   largest 0.918   (9 runs)
-rustc -Zpolonius=next   median 1.105 s   smallest 1.084   largest 1.125   (9 runs)
+rustc                   median 0.969 s   smallest 0.964   largest 0.984   (9 runs)
+vp-rustc                median 0.842 s   smallest 0.830   largest 0.858   (9 runs)
+rustc -Zpolonius=next   median 1.022 s   smallest 1.015   largest 1.038   (9 runs)
 
 == of that: writing the outlines, the quick check and the exact checker
-vp-rustc                median 0.023 s   smallest 0.022   largest 0.023   (9 runs)
+vp-rustc                median 0.022 s   smallest 0.022   largest 0.023   (9 runs)
 
 == the borrow checker's own work: the query mir_borrowck without mir_promoted, which builds the MIR
-rustc                   median 0.657 s   smallest 0.642   largest 0.720   (9 runs)
-vp-rustc                median 0.515 s   smallest 0.496   largest 0.522   (9 runs)
-rustc -Zpolonius=next   median 0.713 s   smallest 0.695   largest 0.743   (9 runs)
+rustc                   median 0.612 s   smallest 0.609   largest 0.620   (9 runs)
+vp-rustc                median 0.476 s   smallest 0.468   largest 0.481   (9 runs)
+rustc -Zpolonius=next   median 0.665 s   smallest 0.658   largest 0.678   (9 runs)
 
 == cargo check, corpus/mini: 7 crates and what they need
-rustc       1.6 s (1.5 to 1.6), processor     3.6 s, largest process 0.29 GB; 7 runs
-vp-rustc    1.5 s (1.5 to 1.6), processor     3.5 s, largest process 0.29 GB; 7 runs
+rustc       1.5 s (1.5 to 1.6), processor     3.4 s, largest process 0.29 GB; 7 runs
+vp-rustc    1.4 s (1.4 to 1.4), processor     3.3 s, largest process 0.29 GB; 7 runs
 
 == cargo check, corpus/crates: 1,289 packages
-rustc      62.4 s (61.6 to 62.6), processor  1439.0 s, largest process 1.04 GB; 3 runs
-vp-rustc   60.7 s (60.1 to 61.1), processor  1375.0 s, largest process 1.01 GB; 3 runs
+rustc      55.9 s (55.7 to 55.9), processor  1343.2 s, largest process 1.03 GB; 5 runs
+vp-rustc   54.1 s (53.9 to 54.5), processor  1291.4 s, largest process 0.99 GB; 5 runs
 
 == instructions that the compiler needs for each library of corpus/crates (`cargo check`, user code)
 1293 libraries; 0 need more with vp-rustc than with rustc
-all together, in billions: rustc 1944.0, vp-rustc 1831.6 (0.9421)
-vp-rustc / rustc: smallest 0.7577, quarter 0.9306, median 0.9409, three quarters 0.9517, largest 0.9981
+all together, in billions: rustc 1944.5, vp-rustc 1832.7 (0.9425)
+vp-rustc / rustc: smallest 0.7580, quarter 0.9310, median 0.9411, three quarters 0.9518, largest 0.9981
 
 == the same for some of these libraries, compiled in other ways
-check,                     30 libraries: vp-rustc / rustc 0.9385, smallest 0.9207 (toml_edit), largest 0.9690 (syn)
-with the lints for 2024,   30 libraries: vp-rustc / rustc 0.9545, smallest 0.9208 (toml_edit), largest 0.9817 (syn)
-build, optimized,          11 libraries: vp-rustc / rustc 0.9871, smallest 0.9563 (either), largest 0.9901 (regex_syntax)
-build,                     11 libraries: vp-rustc / rustc 0.9620, smallest 0.9513 (hex), largest 0.9733 (percent_encoding)
-with an error,             30 libraries: vp-rustc / rustc 0.9279, smallest 0.9172 (toml_edit), largest 0.9856 (fnv)
+check,                     30 libraries: vp-rustc / rustc 0.9386, smallest 0.9212 (toml_edit), largest 0.9691 (syn)
+with the lints for 2024,   30 libraries: vp-rustc / rustc 0.9559, smallest 0.9214 (toml_edit), largest 0.9804 (syn)
+build, optimized,          12 libraries: vp-rustc / rustc 0.9866, smallest 0.9565 (either), largest 0.9902 (regex_syntax)
+build,                     12 libraries: vp-rustc / rustc 0.9613, smallest 0.9479 (smallvec), largest 0.9723 (percent_encoding)
+with an error,             30 libraries: vp-rustc / rustc 0.9278, smallest 0.9174 (toml_edit), largest 0.9757 (fnv)

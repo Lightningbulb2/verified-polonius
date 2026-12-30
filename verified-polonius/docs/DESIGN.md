@@ -35,12 +35,30 @@ In our largest collection, 968,673 functions, it says yes to every one. But it c
 points. So there are correct functions where a conflict seems to remain, and in a wrong one it does remain. Then the
 exact checker decides.
 
-**Open loans.** That would take long for a function with thousands of borrows and one mistake. So rustc leaves the loans
-with such a conflict *open*: the outline says that nothing is in conflict with them, and describes the function without
-these loans. The quick check proves that all the others are in no error. Then rustc writes down facts about the open
-ones only, and `split_correct` ([Split.lean](../lean/VP/Split.lean)) proves that the errors found in these facts are the
-errors of the function. If a relation between lifetimes is not declared and cannot be a condition, the quick check
-proves the same about the loans, and the exact checker only has to find out which relations are missing.
+**Suspects.** It would take long to do that for all of a function with thousands of borrows and one mistake. So rustc
+leaves the accesses that still seem to be in conflict with a loan out of the outline. If the quick check accepts the
+rest, then there is no other error (`suspected` in [Split.lean](../lean/VP/Split.lean)). The same goes for relations
+between lifetimes that are not declared and cannot be conditions: the outline says which ones may be missing, and
+`accept_sound` that there are no others.
+
+**Excerpts.** What is left is to find out whether the suspects are errors. Mostly, a few statements show that: the loan,
+a way from there to the access, and a way from the access to where a reference with this loan is used. The way to the
+access goes through the statements that put the loan into this reference, and not through one that ends the loan. For a
+missing relation, it is a chain of constraints and a way through the statements where they come from, in the order in
+which control gets there. rustc looks for such ways and writes down facts about these places only. Each excerpt is about
+at most eight loans, because the exact checker follows every loan through all of it. Even so it can be a long way, so
+rustc leaves out the points where nothing happens to the variables and loans in question: one edge stands for the whole
+way through them. `Facts.Excerpt` ([Excerpt.lean](../lean/VP/Excerpt.lean)) says what has to be true of the result:
+everything that it says is true in the function, and at its points no definition, move or kill is missing. Then every
+error in it is one in the function. So if the exact checker finds all that is suspected about a loan there, the answer
+is complete (`errors_confirmed`, `relations_confirmed`). It does not matter how rustc chose the excerpt. A bad choice
+only costs time. For what is not confirmed, rustc tries a second excerpt with more in it.
+
+**Parts.** If the excerpts do not show that an access is an error, then perhaps it is none. So rustc writes down facts
+about everything that its loan can get to: the regions that it may flow into, the variables that have such a region, and
+the places where one of these is live (`Facts.Part`, [Part.lean](../lean/VP/Part.lean)). Of the accesses, it mentions
+only those that are still open. About these, the exact checker finds in the part what it would find in the whole
+function. With the errors from the excerpts (`error_confirmed`), that is everything (`errors_correct`).
 
 **Conditions.** A closure often needs a relation between lifetimes which only its creator can prove, the function
 around it. rustc then checks that in the creator. Polonius would find out exactly which relations a closure needs. The
@@ -58,7 +76,9 @@ functions need that; the largest that we have seen has 804 lifetimes.
 borrow or conflict was left out. It says nothing about the answer in it. A wrong answer cannot do harm, as it is
 verified. That rustc's outlines fulfill this cannot be proved in Lean, because Rust code makes them. It is tested:
 `OutlineTest.lean` contains a program that finds out whether `Describes` holds for an outline and the facts of
-the same function, and a proof that its answer is always right (`describes_iff`).
+the same function, and a proof that its answer is always right (`describes_iff`). `Facts.Excerpt` and `Facts.Part` say
+the same of excerpts and parts. The test for these is a compiler that also asks the exact checker about the whole
+function every time, and compares the answers ([compare.rs](../rustc/compare.rs)).
 
 **How it is called.** The code of the quick check needs nothing that Lean's runtime has to prepare, so `vp-rustc` starts
 this runtime only when a function needs the exact checker. Lean's own library is not set up even then, because the

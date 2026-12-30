@@ -1,0 +1,103 @@
+bench/errors.sh crates: a mistake in every second place of the libraries of 1,289 packages where that is possible, 2026-12-30.
+
+== ends: `let _: &'static _ = &x;`
+1,234 libraries with errors
+all together, in billions of instructions: rustc 2240.4, vp-rustc 2879.0 (1.2851)
+vp-rustc / rustc: smallest 0.8790, median 1.0826, largest 4.1571
+   970 of the libraries need more than 1 times the work
+   571 of the libraries need more than 1.1 times the work
+    55 of the libraries need more than 1.5 times the work
+    10 of the libraries need more than 2 times the work
+
+The largest factors, and the billions of instructions of rustc and of vp-rustc:
+  4.1571  icu_collator 2.3.1                       2.35     9.76
+  3.7947  cranelift-codegen-meta 0.139.1           3.64    13.81
+  3.3985  nu-protocol 0.118.0                     22.29    75.74
+  3.2811  html5ever 0.40.1                         2.62     8.61
+  3.0186  dot 0.1.4                                0.22     0.67
+  2.8382  naga 31.0.1                             62.15   176.40
+  2.4140  weezl 0.2.1                              0.66     1.60
+  2.3716  ra_ap_hir_ty 0.0.373                    25.24    59.86
+  2.3326  gix-revision 0.53.0                      0.93     2.16
+  2.1068  comrak 1.4.0                            26.38    55.59
+  1.8748  nu-parser 0.118.0                        6.64    12.46
+  1.8745  wasm-bindgen-macro-support 0.2.131       7.06    13.24
+  1.8210  zune-jpeg 0.5.19                         4.98     9.06
+  1.7976  annotate-snippets 0.12.18                1.41     2.54
+  1.7850  boa_parser 0.22.0                        4.52     8.08
+  1.7712  zlib-rs 0.6.10                           4.01     7.11
+  1.7711  zlib-rs 0.6.10                           4.01     7.11
+  1.7659  ariadne 0.6.0                            0.98     1.72
+  1.7526  sha2 0.11.3                              1.05     1.84
+  1.7476  jxl-render 0.12.4                        3.53     6.17
+  1.7167  harfrust 0.5.2                           7.61    13.07
+  1.7151  addr2line 0.27.1                         0.93     1.60
+  1.6956  rustybuzz 0.20.1                         5.85     9.92
+  1.6830  ra_ap_hir 0.0.373                        7.36    12.38
+  1.6796  wgpu-core 31.0.1                        12.85    21.59
+  1.6719  dissimilar 1.0.11                        0.43     0.71
+  1.6708  guillotiere 0.7.0                        0.32     0.54
+  1.6697  rustc-demangle 0.1.28                    0.67     1.11
+  1.6589  egui 0.38.1                             10.46    17.35
+  1.6546  lexical-parse-float 1.0.6                0.87     1.44
+  1.6352  rustfft 6.4.1                           13.20    21.59
+  1.6232  nu-engine 0.118.0                        2.98     4.83
+  1.6100  harfrust 0.15.0                          8.52    13.71
+  1.6100  quinn-proto 0.11.19                      6.34    10.21
+  1.6026  ra_ap_ide_completion 0.0.373             5.21     8.34
+  1.5985  insta 1.49.0                             2.01     3.21
+  1.5910  ryu 1.0.23                               0.28     0.45
+  1.5902  ra_ap_hir-ide 0.0.373                    5.67     9.01
+  1.5868  pulldown-cmark 0.13.6                    2.84     4.50
+  1.5835  harfrust 0.16.2                          9.07    14.37
+
+== borrows: `let _ = &mut x;`
+1,234 libraries with errors
+all together, in billions of instructions: rustc 1865.2, vp-rustc 1814.2 (0.9727)
+vp-rustc / rustc: smallest 0.8633, median 0.9627, largest 2.0444
+   104 of the libraries need more than 1 times the work
+    11 of the libraries need more than 1.1 times the work
+     1 of the libraries need more than 1.5 times the work
+     1 of the libraries need more than 2 times the work
+
+The largest factors, and the billions of instructions of rustc and of vp-rustc:
+  2.0444  ariadne 0.6.0                            0.69     1.41
+  1.2837  idna 1.1.0                               0.39     0.50
+  1.2497  dissimilar 1.0.11                        0.26     0.33
+  1.2130  notify 9.0.1                             0.86     1.05
+  1.1840  nu-parser 0.118.0                        3.84     4.54
+  1.1468  ra-ap-rustc_abi 0.170.1                  1.31     1.50
+  1.1442  zune-jpeg 0.5.19                         3.46     3.96
+  1.1388  glifo 0.6.0                              0.77     0.88
+  1.1348  string_cache_codegen 0.11.2              0.26     0.29
+  1.1302  pico-args 0.5.0                          0.12     0.13
+  1.1015  gix-diff 0.71.0                          1.27     1.40
+  1.0926  jxl-jbr 0.2.1                            0.84     0.92
+  1.0887  jxl-render 0.12.4                        2.76     3.00
+  1.0816  logos-codegen 0.16.2                     1.33     1.44
+  1.0788  alloc-no-stdlib 2.0.4                    0.07     0.08
+  1.0716  gix-refspec 0.48.0                       0.40     0.42
+  1.0680  png 0.18.1                               1.55     1.66
+  1.0666  miniz_oxide 0.9.1                        0.84     0.90
+  1.0666  regalloc2 0.15.4                         2.94     3.13
+  1.0643  annotate-snippets 0.12.18                0.98     1.04
+  1.0626  ra-ap-rustc_pattern_analysis 0.170.1     0.87     0.93
+  1.0623  wasm-bindgen-macro-support 0.2.131       5.93     6.30
+  1.0588  gix-packetline 0.24.2                    0.24     0.26
+  1.0553  ra_ap_ide_completion 0.0.373             3.58     3.77
+  1.0546  skrifa 0.49.0                            4.60     4.85
+  1.0538  lscolors 0.21.0                          0.20     0.21
+  1.0531  taffy 0.17.0                             3.63     3.82
+  1.0504  filtra_kernels 0.1.1                     1.11     1.16
+  1.0495  gix-status 0.38.0                        0.61     0.64
+  1.0483  fdeflate 0.3.7                           0.39     0.41
+  1.0462  cov-mark 2.2.0                           0.07     0.08
+  1.0453  zune-inflate 0.2.56                      0.84     0.87
+  1.0427  gix-traverse 0.65.0                      0.69     0.72
+  1.0416  ra_ap_hir_ty 0.0.373                    21.35    22.24
+  1.0411  vello_common 0.4.0                       2.05     2.13
+  1.0404  plotters-backend 0.3.7                   0.32     0.33
+  1.0379  ra-ap-rustc_index 0.170.1                0.52     0.54
+  1.0372  naga 31.0.1                             25.83    26.79
+  1.0363  transpose 0.2.3                          0.09     0.09
+  1.0362  actix-server 2.11.0                      1.17     1.21

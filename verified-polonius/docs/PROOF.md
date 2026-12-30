@@ -1,6 +1,6 @@
 # Reading the proof
 
-The proof is about 14,000 lines of Lean 4, code included, and uses nothing but Lean's own library.
+The proof is about 15,000 lines of Lean 4, code included, and uses nothing but Lean's own library.
 `scripts/audit.sh` checks all of it again.
 
 ## Where to start
@@ -13,7 +13,8 @@ The proof is about 14,000 lines of Lean 4, code included, and uses nothing but L
    Its theorem, `accept_sound` in [QuickScope.lean](../lean/VP/QuickScope.lean), is only worth as much as this file.
 4. [Alpha.lean](../lean/VP/Alpha.lean): the rules of `-Zpolonius=next`. The theorem for both rule sets together is
    `checkBoth_correct` in [AlphaCheck.lean](../lean/VP/AlphaCheck.lean). [Split.lean](../lean/VP/Split.lean) joins it
-   with the quick check: `split_correct` says that each of them can decide about a part of the loans.
+   with the quick check: only what this suspects can be wrong (`suspected`), and an excerpt or a part of the function is
+   enough to find out (`errors_confirmed`, `errors_correct`).
 5. [DESIGN.md](DESIGN.md): how the stages work and why they miss nothing.
 6. [Theory.lean](../lean/VP/Theory.lean): the arguments of the design as theorems about the rules.
 
@@ -51,7 +52,9 @@ Each file uses only what the theorems of the files before it say, not how they a
 | `QuickFlow.lean` | | a set of locations that the check accepts is not left by control flow |
 | `QuickLive.lean` | | wherever a loan is live, its region matters |
 | `QuickScope.lean` | | no illegal access; `accept_sound`, and `no_errors` if conditions are not allowed |
-| `Split.lean` | | `split_correct`: if the quick check accepts the function without some loans, then the exact checker needs facts only about these loans |
+| `Excerpt.lean` | | what an excerpt is; errors in it are errors of the function, also if an edge stands for a way where nothing happens |
+| `Part.lean` | | what the part is that some loans can get to; the accesses that it mentions are errors there if they are errors of the function |
+| `Split.lean` | | the answer for a function that the quick check does not accept: only what it suspects can be wrong (`suspected`), and that is wrong if the exact checker finds it in an excerpt (`error_confirmed`, `errors_confirmed`, `relations_confirmed`) or in a part (`errors_correct`, `relations_correct`) |
 | `OutlineTest.lean` | `describes`, for `outlinetest` | `describes_sound`: what it accepts describes the function. `describes_iff`: and it accepts every outline that does, if each path belongs to one variable, as in all facts of rustc |
 
 `Ffi.lean`, `QuickFfi.lean` and `Bundle.lean` pass tables in and the answer out. They are not covered by the
