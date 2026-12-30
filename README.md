@@ -3,6 +3,15 @@
 A borrow checker for Rust with a machine-checked proof. It accepts more correct programs than Rust's own borrow checker,
 and in nearly all cases it takes no longer.
 
+## How it was made
+
+The code, the proofs and this documentation were written by Claude, an AI model made by Anthropic, in December 2026, at the
+request of the owner of this repository. For the proofs that matters little: Lean checks them, whoever wrote them. It matters
+for the definitions, for the changes to rustc, and for the text. So far, **nobody who knows rustc's borrow checker well has
+reviewed them.** If you do, an issue about anything that looks wrong is very welcome.
+
+## What it does
+
 Rust rejects this function, although nothing is wrong with it:
 
 ```rust
@@ -129,13 +138,6 @@ The two parts have their own, deeper documentation:
 | [results/](results) | what the tests and measurements printed |
 | [docs/](docs) | the documentation of the whole |
 | [verified-polonius-build/](verified-polonius-build) | empty at first: here the scripts put what they download and build |
-
-## How it was made
-
-The code, the proofs and this documentation were written by Claude, an AI model made by Anthropic, in December 2026, at the
-request of the owner of this repository. For the proofs that matters little: Lean checks them, whoever wrote them. It matters
-for the definitions, for the changes to rustc, and for the text. So far, **nobody who knows rustc's borrow checker well has
-reviewed them.** If you do, an issue about anything that looks wrong is very welcome.
 
 ## License
 
