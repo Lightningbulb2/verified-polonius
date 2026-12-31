@@ -86,7 +86,7 @@ programs, and has less to do. `vp-rustc` is the same compiler except for borrow 
 | `cargo check`, 7 crates and what they need | 1.5 s | 1.4 s |
 | `cargo check`, 1,289 packages: our largest collection | 55.9 s | **54.1 s** |
 | processor time for that | 1,343 s | **1,291 s** |
-| work for each of the 1,293 libraries in it | 100% | **76% to 99.8%** |
+| work for each of the 1,283 libraries in it | 100% | **76% to 99.8%** |
 | memory of its largest process | 1.03 GB | **0.99 GB** |
 | 48 programs with very large functions, work for each | 100% | **7% to 99%** |
 | the same with a mistake in them, for each of 262 | 100% | **7% to 100%**, for two of them 110% and 114% |
@@ -95,13 +95,15 @@ programs, and has less to do. `vp-rustc` is the same compiler except for borrow 
 The scripts are `bench/accepted.sh`, `bench/cargo-check.sh`, `bench/in-rustc.sh`, `bench/unusual.sh` and
 `bench/errors.sh`. The times are medians of three to nine runs on a Ryzen 9 5900XT, with all compilers in turn and only
 a desktop beside them ([speed.txt](../results/speed.txt)). Times differ from day to day, for both compilers. "Work" does
-not: it is the number of instructions that the whole compiler needs. For all 1,293 libraries together `vp-rustc` needs
+not: it is the number of instructions that the whole compiler needs. For all 1,283 libraries together `vp-rustc` needs
 5.8% less. The scripts also show:
 
 * Polonius alpha, `-Zpolonius=next`, accepts 21 of the 26 and takes 1.11 s for the nine crates.
 * With the official engine they take 30 s, 29 s of it in the engine.
-* Both compile all 1,289 packages except `redb`, which refuses to be built with the features chosen here.
-* Each of the 1,293 libraries takes less work than with Rust itself. Of the 122,357 libraries among the 20,000 most used
+* Both compile all 1,289 packages except `redb`, which refuses to be built with the features chosen here. 87 of the others
+  are macros. The remaining 1,201 make 1,283 libraries, because cargo compiles 82 of them twice: once for macros and build
+  scripts, and once for the program.
+* Each of the 1,283 libraries takes less work than with Rust itself. Of the 104,267 libraries among the 20,000 most used
   packages and what they need, all but 19 do; these take up to 20% more. Hundreds of errors in one function can take
   more, too: see [Speed of unusual programs](rustc/README.md#speed-of-unusual-programs).
 

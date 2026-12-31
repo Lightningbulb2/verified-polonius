@@ -1,6 +1,6 @@
 The 20,000 most used packages of crates.io, in their newest version, and everything that they need, 2026-12-30. Each crate was compiled
 by the released rustc, by vp-rustc, and by the compiler that does everything twice (rustc/compare.rs), all with warnings, in a sandbox
-without network. A crate that is needed with several sets of features counts several times.
+without network. A crate that is needed with several sets of features or dependencies counts several times.
 
 == packages
     20,000 most used packages
@@ -13,7 +13,8 @@ without network. A crate that is needed with several sets of features counts sev
            or something does not compile with the released rustc either
 
 == crates of these packages and of what they need
-   146,051 crates of 29,490 packages, 23,312 of them macros and build scripts
+   127,961 crates of 29,440 packages, 23,312 of them macros and build scripts
+    32,346 different ones
        437 do not compile with the released rustc
          0 for which vp-rustc says something else
          8 the same if both only check; the released rustc also had to generate code or link: neptune 11.0.0 build_script_build, bellperson 0.27.0 build_script_build, sqlx-conditional-queries-macros 0.4.0 sqlx_conditional_queries_macros, bellperson 0.27.0 build_script_build, neptune 11.0.0 build_script_build, halo2curves 0.8.0 halo2curves, neptune 11.0.0 build_script_build, bellperson 0.27.0 build_script_build
@@ -27,7 +28,7 @@ without network. A crate that is needed with several sets of features counts sev
          0 more functions have no outline
 
 == work: instructions that the whole compiler needs
-   122,357 libraries: vp-rustc / rustc together 0.9427, smallest 0.1235 (pep-508), median 0.9444, largest 1.2048 (sqlformat)
+   104,267 libraries: vp-rustc / rustc together 0.9427, smallest 0.1235 (pep-508), median 0.9464, largest 1.2048 (sqlformat)
         19 of them need more with vp-rustc than with rustc:
            1.2048 sqlformat 0.1.8
            1.1998 sqlformat 0.2.6

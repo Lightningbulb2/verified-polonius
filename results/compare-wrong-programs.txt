@@ -1,6 +1,7 @@
 The same as compare-crates.txt for wrong programs. The compiler that does everything twice, in the fast way and in the usual one, and
 stops if the two do not fit together, is compared with vp-rustc: they have to print the same. Then outlinetest compares the outlines
 with the facts. A library was compiled several times if a change made it wrong for another reason, and each time counts here.
+Not counted are 10 calls of the compiler with a few lines that are no library: some build scripts find out with them what it can do.
 
 == all of rustc's tests in tests/ui (rustc/compare-ui.py)
 DIFFERENT: reborrow/custom_marker_mut_field_borrow.rs: crash, now rejected
@@ -20,8 +21,8 @@ DIFFERENT: reborrow/custom_marker_place_conflict_field.rs: crash, now rejected
         0 more functions have no outline, because rustc saw that the quick check would say no
 
 == real libraries with inserted errors (rustc/insert-errors.sh crates borrows)
-   1234 libraries
- 848438 borrows added
+   1224 libraries
+ 843989 borrows added
    6577 functions with wrong borrows or lifetimes, says the compiler that does everything twice
       0 functions that only the compiler that does everything twice rejects
       0 functions that only vp-rustc rejects
@@ -46,8 +47,8 @@ something else is printed: rustfft-6.4.1
 crash or out of time: rustfft-6.4.1: the compiler that does everything twice None, vp-rustc 1
 something else is printed: rustpython-parser-0.4.0
 crash or out of time: rustpython-parser-0.4.0: the compiler that does everything twice None, vp-rustc 1
-   1234 libraries
- 848441 borrows added
+   1224 libraries
+ 843992 borrows added
  116500 functions with wrong borrows or lifetimes, says the compiler that does everything twice
       0 functions that only the compiler that does everything twice rejects
       0 functions that only vp-rustc rejects

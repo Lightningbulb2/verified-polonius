@@ -1,5 +1,6 @@
 rustc/insert-errors.sh: errors inserted into real libraries. "rustc" is the released one. A line "function that only rustc rejects"
 names a function for which only rustc reports a wrong borrow or a wrong lifetime.
+Not counted are 10 calls of the compiler with a few lines that are no library: some build scripts find out with them what it can do.
 
 == insert-errors.sh crates borrows
 line that only rustc rejects: actix-server-2.11.0: src/accept.rs:281
@@ -48,8 +49,8 @@ line that only rustc rejects: tower-0.5.3: src/buffer/worker.rs:183
 line that only rustc rejects: wasmparser-0.264.0: src/readers/core/types.rs:2180
 line that only rustc rejects: wasmparser-0.264.0: src/readers/core/types.rs:2192
 line that only rustc rejects: wgpu-core-31.0.1: src/command/bundle.rs:1960
-   1234 libraries
- 848438 borrows added
+   1224 libraries
+ 843989 borrows added
    6584 functions with wrong borrows or lifetimes, says rustc
       7 functions that only rustc rejects
       0 functions that only vp-rustc rejects
@@ -448,8 +449,8 @@ line that only rustc rejects: zip-9.10.1: src/read/stream.rs:440
 line that only vp-rustc rejects: zmij_ecma-1.0.23: src/lib.rs:522
 line that only rustc rejects: zruntime-0.2.5: src/process/mod.rs:736
 line that only rustc rejects: zune-jpeg-0.5.19: src/decoder.rs:2981
-   1234 libraries
- 848438 borrows added
+   1224 libraries
+ 843989 borrows added
  120823 functions with wrong borrows or lifetimes, says rustc
       0 functions that only rustc rejects
       0 functions that only vp-rustc rejects
@@ -460,8 +461,8 @@ line that only rustc rejects: zune-jpeg-0.5.19: src/decoder.rs:2981
 == insert-errors.sh crates lifetimes 0.5 6
 function that only rustc rejects: object-0.39.1: src/read/coff/comdat.rs:76
 function that only rustc rejects: ratatui-core-0.1.2: src/text/text.rs:555
-    789 libraries
-  28025 lifetimes exchanged
+    781 libraries
+  27929 lifetimes exchanged
   19713 functions with wrong borrows or lifetimes, says rustc
       2 functions that only rustc rejects
       0 functions that only vp-rustc rejects

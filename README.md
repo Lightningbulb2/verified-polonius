@@ -55,8 +55,8 @@ This repository contains
 | rejects, of the 9 wrong programs there | 9 | 9 |
 | borrow checking of nine well-known crates | 0.97 s | **0.84 s** |
 | `cargo check` of 1,289 packages from crates.io | 55.9 s | **54.1 s** |
-| work for each of the 1,293 libraries in them | 100 % | **76 to 99.8 %** |
-| the same answer as Rust for 146,051 crates, from the 20,000 most used packages | | **yes, for every one** |
+| work for each library in them | 100 % | **76 to 99.8 %** |
+| the same answer as Rust for 127,961 crates, from the 20,000 most used packages | | **yes, for every one** |
 | work for each of 48 programs with very large functions | 100 % | **7 to 99 %** |
 | the same with a mistake in them, for each of 262 | 100 % | **7 to 100 %**, for two of them 110 and 114 % |
 | proof that the checker follows its rules | no | yes |

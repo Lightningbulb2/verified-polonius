@@ -23,9 +23,9 @@ rustc      55.9 s (55.7 to 55.9), processor  1343.2 s, largest process 1.03 GB; 
 vp-rustc   54.1 s (53.9 to 54.5), processor  1291.4 s, largest process 0.99 GB; 5 runs
 
 == instructions that the compiler needs for each library of corpus/crates (`cargo check`, user code)
-1293 libraries; 0 need more with vp-rustc than with rustc
-all together, in billions: rustc 1944.5, vp-rustc 1832.7 (0.9425)
-vp-rustc / rustc: smallest 0.7580, quarter 0.9310, median 0.9411, three quarters 0.9518, largest 0.9981
+1283 libraries; 0 need more with vp-rustc than with rustc
+all together, in billions: rustc 1944.1, vp-rustc 1832.4 (0.9425)
+vp-rustc / rustc: smallest 0.7580, quarter 0.9309, median 0.9410, three quarters 0.9522, largest 0.9979
 
 == the same for some of these libraries, compiled in other ways
 check,                     30 libraries: vp-rustc / rustc 0.9386, smallest 0.9212 (toml_edit), largest 0.9691 (syn)

@@ -1,8 +1,8 @@
 # Results
 
 What the tests and measurements printed, so that you can compare it with what the documentation says. Paths of temporary
-folders were taken out, some files got a heading, and some have fewer columns or lines than what was printed. Nothing else was
-changed.
+folders were taken out, some files got a heading, and some have fewer columns or lines than what was printed. In two files,
+the numbers of libraries and of inserted errors were corrected afterwards, and the files say how. Nothing else was changed.
 
 The tables say which script made a file. How to run the scripts: [docs/usage.md](../docs/usage.md#repeating-the-tests-and-measurements).
 

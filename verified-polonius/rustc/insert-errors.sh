@@ -11,16 +11,19 @@
 #   lifetimes   puts other lifetimes into a SHARE of all signatures. Most of these are wrong then, or the callers.
 #
 # Prints what only one of the two compilers rejects: the first lines of functions, and except for lifetimes also the
-# lines with errors. (Several places can be to blame for a wrong lifetime.) With the path of another VP_RUSTC, one with a
-# change for example, that one is taken in place of rustc, and everything they print is compared. `mini` takes half a
+# lines with errors. (Several places can be to blame for a wrong lifetime.) With the path of another VP_RUSTC, one with
+# a change for example, that one is taken in place of rustc, and everything they print is compared. `mini` takes half a
 # minute, `crates` about 4 minutes and 3 GB, with `ends` 10 minutes. Needs rustc/build.sh. JOBS=N limits the compilers
 # that run at once. Nothing but build scripts and procedural macros is run.
 set -euo pipefail
 
-# As RUSTC_WRAPPER: runs the compiler, and writes down how it was called for a library.
+# As RUSTC_WRAPPER: runs the compiler, and writes down how it was called for a library. What comes from the standard
+# input (" - ") is none: some build scripts compile a few such lines to find out what the compiler can do.
 if [[ ${VP_CALLS-} ]]; then
     "$@"
-    if [[ " $* " == *" --crate-name "* && " $* " != *" build_script_"* && " $* " != *" proc-macro "* ]]; then
+    args=" $* "
+    if [[ $args == *" --crate-name "* && $args != *" build_script_"* && $args != *" proc-macro "* &&
+        $args != *" - "* ]]; then
         call=$(mktemp "$VP_CALLS/XXXXXXXXXX") # not the number of the process: these repeat
         printf '%s\0' "$PWD" "${@:2}" > "$call.args"
         env -0 | grep -zv '^PATH=\|^VP_\|^RUSTC' > "$call.env"

@@ -202,13 +202,14 @@ compiled by the released rustc, by `vp-rustc`, and by the compiler that does eve
 
 * 18,267 of the packages could be checked. The others have no library, do not fit this system or each other, need a
   program or a library that is not there, or do not even compile with the released rustc. With what they need, that
-  makes 146,051 crates.
+  makes 127,961 crates. One that is needed with several sets of features or dependencies counts several times: there are
+  32,346 different ones.
 * `vp-rustc` gives the same answer as the released rustc for every one of them, and prints the same messages.
 * All 91,166,680 functions have an outline that describes them. The quick check accepts every one, 1,467,544 of them
   under conditions. The exact checker, asked in addition, finds no error in any of them.
 * `vp-rustc` needs 5.7% less work for all libraries together.
 
-**Inserted errors.** `insert-errors.sh crates` adds `let _ = &mut x;` in 848,438 places of 1,234 real libraries. That
+**Inserted errors.** `insert-errors.sh crates` adds `let _ = &mut x;` in 843,989 places of 1,224 real libraries. That
 is wrong where a borrow of `x` is still needed. `vp-rustc` rejects no line that the released rustc accepts. The other way
 round there are 39 of 11,909:
 
@@ -222,14 +223,14 @@ Counted by function, that is 7 of 6,584. Both reject these 7, but `vp-rustc` onl
 This speaks for ordinary code only. It finds none of the mistakes above: we know those from the reports of others and from
 thinking about which facts are needed.
 
-With `--kind lifetimes`, the same script exchanges lifetimes in function signatures, 28,025 in 789 libraries. The released
-rustc rejects 19,713 functions, `vp-rustc` all of these except two, and no other. The two are correct: in `object`, a
-variable holds a reference with one lifetime first and with another one later, and in `ratatui-core` a borrow is only
-needed in one branch.
+With `--kind lifetimes`, the same script exchanges lifetimes in function signatures, 27,929 in 781 libraries. The
+released rustc rejects 19,713 functions, `vp-rustc` all of these except two, and no other. The two are correct: in
+`object`, a variable holds a reference with one lifetime first and with another one later, and in `ratatui-core` a
+borrow is only needed in one branch.
 
 **The end of a function.** Number 11 makes rustc accept more, so it was tested on its own:
 
-* `insert-errors.sh crates ends` adds `let _: &'static _ = &x;` in the same 848,438 places. That is wrong if `x` goes
+* `insert-errors.sh crates ends` adds `let _: &'static _ = &x;` in the same 843,989 places. That is wrong if `x` goes
   away at the end of a block or of the function. The released rustc rejects 120,823 functions then, and `vp-rustc`
   exactly the same ones.
 * Of the 485,697 lines that the released rustc rejects in these functions, `vp-rustc` does not mention 384. They are
@@ -310,13 +311,13 @@ lifetimes at once. It counts the instructions that the whole compiler needs to c
   the outline and the checks come on top.
 * **Hundreds of errors in one function can take more.** `bench/errors.sh` puts a mistake into every second place of real
   libraries where that is possible ([speed-errors.txt](../../results/speed-errors.txt)). If these are borrows that
-  conflict with others, `vp-rustc` needs 3% less work than Rust for all 1,234 libraries together. If they are references
+  conflict with others, `vp-rustc` needs 3% less work than Rust for all 1,224 libraries together. If they are references
   that would have to be valid forever, it needs 29% more. Half of the libraries take at most 8% more then, and the worst
   one, `icu_collator`, 4.2 times as much. The exact checker confirms nearly all of these errors in small excerpts. But
   for a few suspects it needs a large part of a function, mostly because they turn out to be allowed.
 * In ordinary code an error costs nothing extra. We inserted one into each of 30 libraries, and `vp-rustc` needs less work
   for every one of them, 93% in total.
-* **A few libraries without any mistake take more,** 19 of the 122,357 libraries among the 20,000 most used
+* **A few libraries without any mistake take more,** 19 of the 104,267 libraries among the 20,000 most used
   packages and what they need. Two versions of `sqlformat` take 20% more, and the others at most 3%. In `sqlformat`, one
   function has 67,291 lifetimes, and we have to find out which of those in its `impl Fn` types outlive each other. In
   others, a closure needs something from the function around it which this function cannot promise in the same words, so
