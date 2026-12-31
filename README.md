@@ -5,10 +5,16 @@ and in nearly all cases it takes no longer.
 
 ## How it was made
 
-The code, the proofs and this documentation were written by Claude, an AI model made by Anthropic, in December 2026, at the
-request of the owner of this repository. For the proofs that matters little: Lean checks them, whoever wrote them. It matters
-for the definitions, for the changes to rustc, and for the text. So far, **nobody who knows rustc's borrow checker well has
-reviewed them.** If you do, an issue about anything that looks wrong is very welcome.
+This was an experiment by someone who has no idea what they are doing. I had Claude chew on this for a few days with my extra usage.
+I had it do a couple complete rewrites for a better proof, so another pass looking for a better proof could be useful because the final session ended with this:
+
+`vp-rustc doesn't beat Rust in every case yet. With hundreds of errors, some suspicious accesses turn out to be allowed, and proving that takes a large part of the function. Improving this would need a new, faster checker with its own proof.`
+
+
+**If you know what you're doing and find this project fit/interesting, I'd encourage you to fork this and take it (or parts of it) for official integration. I will archive this and link to it here, if that happens.**
+
+> [!NOTE]
+> ***The code, the proofs and the rest of this documentation was written by Claude.***
 
 ## What it does
 
